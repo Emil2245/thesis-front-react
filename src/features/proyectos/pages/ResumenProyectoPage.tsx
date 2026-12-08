@@ -296,7 +296,7 @@ function FranjaTotales({
         </div>
       ) : (
         componentes.map((c) => (
-          <div key={c.etiqueta} className="flex flex-col gap-1 bg-card p-4">
+          <div key={c.etiqueta} className="flex flex-col justify-between gap-1 bg-card p-4">
             <span className="text-xs text-muted-foreground">
               {c.etiqueta} · {formatearPorcentaje(c.porcentaje)}
             </span>
