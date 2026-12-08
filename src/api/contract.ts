@@ -700,7 +700,10 @@ export interface RubroPatchRequest {
 }
 
 export interface ResumenComponentesResponse {
+  /** Costo directo por componente (sin CI). */
   porComponente: Record<string, Decimal>;
+  /** CI y neto del truncamiento: `Σ porComponente + costoIndirecto == totalGeneral`. */
+  costoIndirecto: Decimal;
   totalGeneral: Decimal;
   ivaReferencial: Decimal;
   totalConIva: Decimal;
