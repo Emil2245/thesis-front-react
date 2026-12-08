@@ -13,6 +13,7 @@ export const COMPONENTE_META: Record<string, { label: string; color: string }> =
   MANO_OBRA: { label: "Mano de obra", color: "bg-exito" },
   MATERIAL: { label: "Material", color: "bg-advertencia" },
   TRANSPORTE: { label: "Transporte", color: "bg-muted-foreground" },
+  COSTO_INDIRECTO: { label: "Costos indirectos", color: "bg-primary" },
 };
 
 export function ResumenComponentes({ data, isLoading }: ResumenComponentesProps) {
@@ -25,6 +26,11 @@ export function ResumenComponentes({ data, isLoading }: ResumenComponentesProps)
     const numVal = Number(val);
     const pct = total > 0 ? numVal / total : 0;
     return { ...meta, total: val, pct };
+  });
+  items.push({
+    ...COMPONENTE_META.COSTO_INDIRECTO,
+    total: data.costoIndirecto,
+    pct: total > 0 ? Number(data.costoIndirecto) / total : 0,
   });
 
   return (
@@ -43,7 +49,7 @@ export function ResumenComponentes({ data, isLoading }: ResumenComponentesProps)
           ))}
         </div>
 
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-2 lg:grid-cols-4">
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-2 lg:grid-cols-5">
           {items.map((item) => (
             <div key={item.label} className="flex flex-col gap-0.5">
               <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
