@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { SeccionTipo } from "@/api/contract";
+import type { InsumoBusquedaResponse, SeccionTipo } from "@/api/contract";
 import { useBusquedaParaApu } from "../hooks/useBusquedaParaApu";
 import {
   Dialog,
@@ -26,7 +26,10 @@ interface SelectorInsumoProps {
   onRestaurarFoco?: () => void;
   proyectoId: string;
   tipo: SeccionTipo;
-  onSeleccionar: (sel: { seccionTipo: SeccionTipo; insumoId: string }) => void;
+  onSeleccionar: (
+    sel: { seccionTipo: SeccionTipo; insumoId: string },
+    insumo: InsumoBusquedaResponse,
+  ) => void;
 }
 
 export function SelectorInsumo({
@@ -98,7 +101,7 @@ export function SelectorInsumo({
                 onClick={() => {
                   // La sección es la del grid que abrió el selector; el backend
                   // la exige (@NotNull) para saber en qué bloque cae la fila.
-                  onSeleccionar({ seccionTipo: tipo, insumoId: r.id });
+                  onSeleccionar({ seccionTipo: tipo, insumoId: r.id }, r);
                   onClose();
                 }}
               >

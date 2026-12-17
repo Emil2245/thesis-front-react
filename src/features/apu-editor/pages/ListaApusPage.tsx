@@ -32,10 +32,14 @@ import {
   Trash2Icon,
   SearchIcon,
   LinkIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
 } from "lucide-react";
+import { Pagination, PaginationContent, PaginationItem } from "@/components/ui/pagination";
 import { formatearMoneda } from "@/lib/decimal";
 import { toast } from "sonner";
 import { ApiError } from "@/api/problem";
+import { notificarError } from "@/lib/manejoErrores";
 
 export function ListaApusPage() {
   // La versión la manda el selector de la barra superior; el id de ruta es del
@@ -46,9 +50,14 @@ export function ListaApusPage() {
   const navigate = useNavigate();
 
   const [q, setQ] = useState("");
+  // La página se recuerda junto a su versión: al cambiar de versión en la barra
+  // superior se vuelve a la primera.
+  const [pagina, setPagina] = useState({ presupuestoId, page: 0 });
+  const page = pagina.presupuestoId === presupuestoId ? pagina.page : 0;
+  const setPage = (nueva: number) => setPagina({ presupuestoId, page: nueva });
   const [crearAbierto, setCrearAbierto] = useState(false);
 
-  const filtros: Record<string, unknown> = {};
+  const filtros: Record<string, unknown> = { page };
   if (q) filtros.q = q;
 
   const { data, isPending } = useApus(presupuestoId, filtros);
@@ -58,11 +67,14 @@ export function ListaApusPage() {
   const manejarEliminar = async (apuId: string) => {
     try {
       await eliminar.mutateAsync(apuId);
+      if (page > 0 && data?.contenido.length === 1) setPage(page - 1);
     } catch (e) {
       if (e instanceof ApiError && e.is("apu-referenciado")) {
         toast.error(
           `No se puede eliminar: el APU está referenciado por otros elementos del presupuesto.`,
         );
+      } else {
+        notificarError(e, "Error al eliminar el APU");
       }
     }
   };
@@ -95,7 +107,10 @@ export function ListaApusPage() {
           className="pl-8"
           placeholder="Buscar por código o descripción…"
           value={q}
-          onChange={(e) => setQ(e.target.value)}
+          onChange={(e) => {
+            setQ(e.target.value);
+            setPage(0);
+          }}
         />
       </div>
 
@@ -110,7 +125,43 @@ export function ListaApusPage() {
           }
         />
       ) : (
-        <TarjetaTabla>
+        <TarjetaTabla
+          pie={
+            <>
+              <span>
+                Mostrando {data.contenido.length} de {data.totalElementos} APUs
+              </span>
+              {data.totalPaginas > 1 && (
+                <Pagination className="mx-0 w-auto">
+                  <PaginationContent>
+                    <PaginationItem>
+                      <Button
+                        variant="outline"
+                        size="icon-sm"
+                        aria-label="Página anterior"
+                        disabled={data.page === 0}
+                        onClick={() => setPage(data.page - 1)}
+                      >
+                        <ChevronLeftIcon />
+                      </Button>
+                    </PaginationItem>
+                    <PaginationItem>
+                      <Button
+                        variant="outline"
+                        size="icon-sm"
+                        aria-label="Página siguiente"
+                        disabled={data.page >= data.totalPaginas - 1}
+                        onClick={() => setPage(data.page + 1)}
+                      >
+                        <ChevronRightIcon />
+                      </Button>
+                    </PaginationItem>
+                  </PaginationContent>
+                </Pagination>
+              )}
+            </>
+          }
+        >
           <Table>
             <TableHeader>
               <TableRow>

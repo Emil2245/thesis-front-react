@@ -74,9 +74,9 @@ function DialogoCrear({
   const [descripcionRubro, setDescripcionRubro] = useState("");
   const [errorGeneral, setErrorGeneral] = useState("");
 
-  const proyectos = useProyectos();
+  const proyectos = useProyectos({ size: 200 });
   const versiones = useVersiones(proyectoId);
-  const apus = useApus(presupuestoId);
+  const apus = useApus(presupuestoId, { size: 200 });
 
   const listaProyectos = proyectos.data?.contenido ?? [];
   const listaVersiones = versiones.data ?? [];
