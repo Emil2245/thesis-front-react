@@ -141,6 +141,44 @@ describe("useExportar — ciclo de clave privada", () => {
     expect(requests[0].key).not.toBe(requests[1].key);
     expect(clicks).toHaveLength(2);
   });
+  // Core ata la clave a la revisión de los datos: reutilizarla tras editar el
+  // presupuesto o el Gantt devuelve 409 `idempotencia-conflicto`.
+  it("una exportación terminada no presta su clave a la siguiente", async () => {
+    const claves: string[] = [];
+    server.use(
+      http.post(`${API}/documentos/cronograma/${PRESUPUESTO_V1}/exportaciones`, ({ request }) => {
+        const clave = request.headers.get("Idempotency-Key") ?? "";
+        if (claves.includes(clave))
+          return HttpResponse.json(
+            {
+              codigo: "idempotencia-conflicto",
+              mensaje: "La clave ya pertenece a otra exportación",
+            },
+            { status: 409 },
+          );
+        claves.push(clave);
+        return HttpResponse.json({
+          operationId: PRESUPUESTO_V1,
+          downloadUrl: `/api/v1/documentos/descargas/${"a".repeat(43)}`,
+          expiresAt: "2026-01-01T00:05:00Z",
+          objectExpiresAt: "2026-01-02T00:00:00Z",
+          filename: "cronograma.xml",
+          mediaType: "application/xml",
+          sizeBytes: 1,
+          sha256: `${"a".repeat(43)}=`,
+          warnings: [],
+        });
+      }),
+    );
+    const { result } = renderHook(() => useExportar(), { wrapper });
+    for (let i = 0; i < 2; i++) {
+      await act(async () => {
+        await result.current.exportarPrivado("cronograma", PRESUPUESTO_V1, { formato: "mspdi" });
+      });
+    }
+    expect(claves).toHaveLength(2);
+    expect(clicks).toHaveLength(2);
+  });
   it.each([
     ["idempotencia-conflicto", 409, true],
     ["exportacion-expirada", 409, true],

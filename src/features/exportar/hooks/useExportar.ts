@@ -171,6 +171,9 @@ export function useExportar() {
           body,
           clave,
         );
+        // Terminada la exportación, su clave queda atada en Core a esta revisión
+        // de los datos: reutilizarla tras editar daría 409 `idempotencia-conflicto`.
+        claves.current.delete(identidad);
         navegarDescarga(respuesta.downloadUrl);
         return respuesta;
       } catch (error) {
