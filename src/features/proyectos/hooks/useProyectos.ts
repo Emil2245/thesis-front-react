@@ -3,6 +3,7 @@ import { getValidado, postValidado, putValidado, del } from "@/api/request";
 import { qk } from "@/api/queryKeys";
 import { paginaDe, proyectoSchema } from "@/api/schemas";
 import type { ProyectoCrearRequest, ProyectoEditarRequest } from "@/api/contract";
+import { notificarError } from "@/lib/manejoErrores";
 
 export function useProyectos(filtros?: Record<string, unknown>) {
   return useQuery({
@@ -37,6 +38,7 @@ export function useEditarProyecto(id: string) {
       qc.invalidateQueries({ queryKey: qk.proyectos() });
       qc.invalidateQueries({ queryKey: qk.proyecto(id) });
     },
+    onError: (error) => notificarError(error, "Error al actualizar el proyecto"),
   });
 }
 
@@ -45,5 +47,6 @@ export function useEliminarProyecto() {
   return useMutation({
     mutationFn: (id: string) => del(`/proyectos/${id}`),
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.proyectos() }),
+    onError: (error) => notificarError(error, "Error al eliminar el proyecto"),
   });
 }

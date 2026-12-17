@@ -4,6 +4,7 @@ import { qk } from "@/api/queryKeys";
 import type { PresupuestoResponse, CapituloMoverRequest } from "@/api/contract";
 import { presupuestoSchema } from "@/api/schemas";
 import { toast } from "sonner";
+import { notificarError } from "@/lib/manejoErrores";
 
 export function useCapituloMutaciones(presupuestoId: string) {
   const queryClient = useQueryClient();
@@ -19,7 +20,7 @@ export function useCapituloMutaciones(presupuestoId: string) {
       onSuccess(data);
       toast.success("Capítulo creado");
     },
-    onError: () => toast.error("Error al crear capítulo"),
+    onError: (error) => notificarError(error, "Error al crear capítulo"),
   });
 
   const editar = useMutation({
@@ -31,7 +32,7 @@ export function useCapituloMutaciones(presupuestoId: string) {
       onSuccess(data);
       toast.success("Capítulo editado");
     },
-    onError: () => toast.error("Error al editar capítulo"),
+    onError: (error) => notificarError(error, "Error al editar capítulo"),
   });
 
   const mover = useMutation({
@@ -45,7 +46,7 @@ export function useCapituloMutaciones(presupuestoId: string) {
       onSuccess(data);
       toast.success("Capítulo movido");
     },
-    onError: () => toast.error("Error al mover capítulo"),
+    onError: (error) => notificarError(error, "Error al mover capítulo"),
   });
 
   const eliminar = useMutation({
@@ -55,7 +56,7 @@ export function useCapituloMutaciones(presupuestoId: string) {
       onSuccess(data);
       toast.success("Capítulo eliminado");
     },
-    onError: () => toast.error("Error al eliminar capítulo"),
+    onError: (error) => notificarError(error, "Error al eliminar capítulo"),
   });
 
   return { crear, editar, mover, eliminar };

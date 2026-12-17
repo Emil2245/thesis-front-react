@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { toast } from "sonner";
 import { useBasesCentrales } from "../hooks/useBasesCentrales";
 import { useBasesPersonales } from "../hooks/useBasesPersonales";
 import { useCopiarBase } from "../hooks/useInsumoMutaciones";
@@ -25,6 +24,7 @@ import { Field } from "@/components/ui/field";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 import type { CopiaBaseResultadoResponse, CopiarBaseRequest } from "@/api/contract";
+import { notificarError } from "@/lib/manejoErrores";
 
 // El valor del select lleva la fuente delante: una base central y una personal
 // son filas distintas del backend y el POST necesita saber cuál es cuál.
@@ -51,7 +51,7 @@ export function DialogoCopiarBase({
   const handleCopy = () => {
     copiar.mutate(separarFuente(baseId), {
       onSuccess: setResultado,
-      onError: () => toast.error("Error al copiar la base"),
+      onError: (error) => notificarError(error, "Error al copiar la base"),
     });
   };
 

@@ -22,7 +22,7 @@ export function useVersionMutaciones(proyectoId: string) {
       invalidateVersiones();
       toast.success("Versión creada");
     },
-    onError: () => toast.error("Error al crear versión"),
+    onError: (error) => notificarError(error, "Error al crear versión"),
   });
 
   const marcarVigente = useMutation({
@@ -32,7 +32,7 @@ export function useVersionMutaciones(proyectoId: string) {
       invalidateVersiones();
       toast.success("Versión vigente actualizada");
     },
-    onError: () => toast.error("Error al cambiar versión vigente"),
+    onError: (error) => notificarError(error, "Error al cambiar versión vigente"),
   });
 
   const eliminar = useMutation({

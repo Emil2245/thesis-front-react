@@ -4,6 +4,7 @@ import { qk } from "@/api/queryKeys";
 import type { AgregarPlantillasRequest, PresupuestoResponse } from "@/api/contract";
 import { toast } from "sonner";
 import { agregarPlantillasResponseSchema, presupuestoSchema } from "@/api/schemas";
+import { notificarError } from "@/lib/manejoErrores";
 
 export function useAgregarDesdePlantillas(presupuestoId: string) {
   const queryClient = useQueryClient();
@@ -51,7 +52,7 @@ export function useRubroMutaciones(presupuestoId: string) {
       onSuccess(data);
       toast.success("Rubro agregado");
     },
-    onError: () => toast.error("Error al agregar rubro"),
+    onError: (error) => notificarError(error, "Error al agregar rubro"),
   });
 
   const actualizarCantidad = useMutation({
@@ -73,7 +74,7 @@ export function useRubroMutaciones(presupuestoId: string) {
       onSuccess(data);
       toast.success("Cantidad actualizada");
     },
-    onError: () => toast.error("Error al actualizar cantidad"),
+    onError: (error) => notificarError(error, "Error al actualizar cantidad"),
   });
 
   const eliminar = useMutation({
@@ -86,7 +87,7 @@ export function useRubroMutaciones(presupuestoId: string) {
       onSuccess(data);
       toast.success("Rubro eliminado");
     },
-    onError: () => toast.error("Error al eliminar rubro"),
+    onError: (error) => notificarError(error, "Error al eliminar rubro"),
   });
 
   return { agregar, actualizarCantidad, eliminar };

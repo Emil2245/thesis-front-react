@@ -106,8 +106,7 @@ export function ResumenProyectoPage() {
                   descripcion={`¿Eliminar "${proyecto.nombreProyecto}"? Esta acción no se puede deshacer.`}
                   textoConfirmar="Eliminar"
                   onConfirmar={() => {
-                    eliminar.mutate(proyectoId);
-                    navigate("/proyectos");
+                    eliminar.mutate(proyectoId, { onSuccess: () => navigate("/proyectos") });
                   }}
                 >
                   <DropdownMenuItem

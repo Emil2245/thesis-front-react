@@ -8,6 +8,7 @@ import type {
   PlantillaApuCrearRequest,
   PlantillaApuEditarRequest,
 } from "@/api/contract";
+import { notificarError } from "@/lib/manejoErrores";
 
 export function usePlantillas(tipo?: string) {
   return useQuery({
@@ -51,6 +52,7 @@ export function useRenombrarPlantilla() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["plantillas-apu"] });
     },
+    onError: (error) => notificarError(error, "Error al renombrar la plantilla"),
   });
 }
 
@@ -61,6 +63,7 @@ export function useEliminarPlantilla() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["plantillas-apu"] });
     },
+    onError: (error) => notificarError(error, "Error al eliminar la plantilla"),
   });
 }
 

@@ -74,17 +74,21 @@ export function DialogoEditarProyecto({
   });
 
   const handleSubmit = form.handleSubmit(async (data) => {
-    await editar.mutateAsync({
-      nombreProyecto: data.nombreProyecto,
-      codigo: data.codigo,
-      descripcion: data.descripcion || undefined,
-      fechaInicio: data.fechaInicio || undefined,
-      plazoEjecucion: data.plazoEjecucion || undefined,
-      plazoUnidad: data.plazoUnidad || undefined,
-      direccionInstitucional: data.direccionInstitucional,
-      subdireccionInstitucional: data.subdireccionInstitucional || undefined,
-      anio: data.anio,
-    });
+    try {
+      await editar.mutateAsync({
+        nombreProyecto: data.nombreProyecto,
+        codigo: data.codigo,
+        descripcion: data.descripcion || undefined,
+        fechaInicio: data.fechaInicio || undefined,
+        plazoEjecucion: data.plazoEjecucion || undefined,
+        plazoUnidad: data.plazoUnidad || undefined,
+        direccionInstitucional: data.direccionInstitucional,
+        subdireccionInstitucional: data.subdireccionInstitucional || undefined,
+        anio: data.anio,
+      });
+    } catch {
+      return; // El hook ya mostró el motivo; el diálogo sigue abierto con lo escrito.
+    }
     toast.success("Proyecto actualizado");
     onClose();
     navigate(`/proyectos/${proyectoId}`);
