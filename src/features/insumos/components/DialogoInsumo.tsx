@@ -1,5 +1,5 @@
-import { useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { useEffect, useState } from "react";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { insumoSchema, type InsumoFormData } from "../schemas";
@@ -14,7 +14,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Field, FieldError } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError } from "@/components/ui/field";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -26,7 +26,7 @@ import {
 import { notificarError } from "@/lib/manejoErrores";
 import type { InsumoResponse } from "@/api/contract";
 import type { DestinoInsumos } from "../destino";
-import { parsearEntradaDecimal } from "@/lib/decimal";
+import { ayudaPrecioExacto, parsearEntradaDecimal, precioParaCampo } from "@/lib/decimal";
 
 function precioLabel(tipo: string): string {
   if (tipo === "MANO_OBRA") return "Jornal/hr";
@@ -58,8 +58,13 @@ export function DialogoInsumo({
   const crear = useCrearInsumo(destino);
   const editar = useEditarInsumo(destino);
 
+  // El formulario guarda el precio exacto; mientras no se escriba en el campo se
+  // muestra a 2 decimales y al guardar vuelve sin redondear.
+  const [precioEditado, setPrecioEditado] = useState(false);
+  const ayudaPrecio = ayudaPrecioExacto(insumo?.precioUnitario);
+
   const form = useForm<InsumoFormData>({
-    resolver: zodResolver(insumoSchema),
+    resolver: zodResolver(insumoSchema(insumo?.precioUnitario)),
     defaultValues: {
       codigo: "",
       descripcion: "",
@@ -72,6 +77,7 @@ export function DialogoInsumo({
   const tipo = form.watch("tipo");
 
   useEffect(() => {
+    setPrecioEditado(false);
     if (insumo) {
       form.reset({
         codigo: insumo.codigo,
@@ -186,13 +192,28 @@ export function DialogoInsumo({
 
           <Field>
             <Label htmlFor="di-precio">{precioLabel(tipo)}</Label>
-            <Input
-              id="di-precio"
-              type="text"
-              inputMode="decimal"
-              placeholder="0.00"
-              {...form.register("precioUnitario")}
+            <Controller
+              control={form.control}
+              name="precioUnitario"
+              render={({ field }) => (
+                <Input
+                  {...field}
+                  id="di-precio"
+                  type="text"
+                  inputMode="decimal"
+                  placeholder="0.00"
+                  value={
+                    insumo && !precioEditado ? precioParaCampo(insumo.precioUnitario) : field.value
+                  }
+                  onChange={(e) => {
+                    setPrecioEditado(true);
+                    field.onChange(e);
+                  }}
+                  aria-describedby={ayudaPrecio ? "di-precio-ayuda" : undefined}
+                />
+              )}
             />
+            {ayudaPrecio && <FieldDescription id="di-precio-ayuda">{ayudaPrecio}</FieldDescription>}
             <FieldError>{form.formState.errors.precioUnitario?.message}</FieldError>
           </Field>
 

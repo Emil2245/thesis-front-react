@@ -6,6 +6,11 @@ import { AlertCircleIcon } from "lucide-react";
 
 interface CeldaEditableProps {
   value: string | null;
+  /** Versión corta de `value` para mostrar y editar. Si el usuario no escribe,
+   *  se confirma `value`, no este texto. */
+  texto?: string;
+  /** Aviso breve sobre el valor (p. ej. los decimales que `texto` no muestra). */
+  ayuda?: string;
   onCommit: (v: string) => Promise<void>;
   editable: boolean;
   className?: string;
@@ -20,6 +25,8 @@ interface CeldaEditableProps {
 
 export function CeldaEditable({
   value,
+  texto,
+  ayuda,
   onCommit,
   editable,
   className,
@@ -27,6 +34,7 @@ export function CeldaEditable({
 }: CeldaEditableProps) {
   const [editando, setEditando] = useState(false);
   const [editVal, setEditVal] = useState("");
+  const [modificado, setModificado] = useState(false);
   const [pendiente, setPendiente] = useState(false);
   const [error, setError] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -35,16 +43,17 @@ export function CeldaEditable({
   // Renderizarlo sólo fuera de edición dejaba un id huérfano al abrir el input.
   const descripcionId = useId();
 
-  const displayValue = value ?? "—";
+  const displayValue = texto ?? value ?? "—";
   const tieneErrorExterno = Boolean(mensajeError);
 
   const iniciarEdicion = useCallback(() => {
     if (!editable || pendiente) return;
-    setEditVal(value ?? "");
+    setEditVal(texto ?? value ?? "");
+    setModificado(false);
     setEditando(true);
     setError(false);
     requestAnimationFrame(() => inputRef.current?.focus());
-  }, [editable, pendiente, value]);
+  }, [editable, pendiente, texto, value]);
 
   const confirmar = useCallback(async () => {
     if (!editando || pendiente) return;
@@ -52,13 +61,13 @@ export function CeldaEditable({
     setPendiente(true);
     setError(false);
     try {
-      await onCommit(editVal);
+      await onCommit(modificado ? editVal : (value ?? ""));
     } catch {
       setError(true);
     } finally {
       setPendiente(false);
     }
-  }, [editando, pendiente, editVal, onCommit]);
+  }, [editando, pendiente, modificado, editVal, value, onCommit]);
 
   const cancelar = useCallback(() => {
     setEditando(false);
@@ -100,7 +109,10 @@ export function CeldaEditable({
         <Input
           ref={inputRef}
           value={editVal}
-          onChange={(e) => setEditVal(e.target.value)}
+          onChange={(e) => {
+            setEditVal(e.target.value);
+            setModificado(true);
+          }}
           onBlur={confirmar}
           onKeyDown={(e) => {
             if (e.key === "Enter") confirmar();
@@ -113,6 +125,7 @@ export function CeldaEditable({
           aria-errormessage={tieneErrorExterno ? descripcionId : undefined}
           className="h-7 text-xs"
         />
+        {ayuda && <span className="block text-xs text-muted-foreground">{ayuda}</span>}
         {nodoMensaje}
       </span>
     );
@@ -126,6 +139,7 @@ export function CeldaEditable({
     <span className={cn("block w-full", className)}>
       <button
         type="button"
+        title={ayuda}
         onClick={iniciarEdicion}
         className={cn(
           "block w-full cursor-pointer rounded px-1 text-left hover:bg-muted",

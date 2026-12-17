@@ -78,4 +78,37 @@ describe("FilaDetalle", () => {
     expect(dataTransfer.getData).toHaveBeenCalled();
     expect(onReordenarFila).toHaveBeenCalledWith(detalles[0].id, 2);
   });
+
+  it("entrar y salir del precio sin escribir confirma el valor exacto importado", async () => {
+    const onEditarCelda = vi.fn(async () => {});
+    const detalle = { ...detalles[0], precioEfectivo: 4.123457 };
+    const { user } = renderConProviders(
+      <table>
+        <tbody>
+          <FilaDetalle
+            fila={{
+              detalle,
+              protegida: false,
+              heredado: true,
+              estado: "estable",
+              mensajesValidacion: {},
+            }}
+            muestraRendimiento={false}
+            onEditarCelda={onEditarCelda}
+            onRestaurarHerencia={vi.fn(async () => {})}
+            onEliminarFila={vi.fn(async () => {})}
+            onReordenarFila={vi.fn(async () => {})}
+            seccionTipo="MATERIAL"
+            indice={0}
+            totalFilas={1}
+          />
+        </tbody>
+      </table>,
+    );
+    const celda = screen.getByRole("button", { name: "Editar valor 4.12" });
+    expect(celda).toHaveAttribute("title", expect.stringContaining("4.123457"));
+    await user.click(celda);
+    await user.tab();
+    expect(onEditarCelda).toHaveBeenCalledWith(detalle.id, "precioOverride", "4.123457");
+  });
 });
