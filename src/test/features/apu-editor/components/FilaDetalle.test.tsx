@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createEvent, fireEvent, screen } from "@testing-library/react";
+import { createEvent, fireEvent, screen, waitFor } from "@testing-library/react";
 import { FilaDetalle } from "@/features/apu-editor/components/FilaDetalle";
 import { apuDetalleFixture } from "@/test/fixtures/apu";
 import { renderConProviders } from "@/test/render";
@@ -108,6 +108,8 @@ describe("FilaDetalle", () => {
     const celda = screen.getByRole("button", { name: "Editar valor 4.12" });
     expect(celda).toHaveAttribute("title", expect.stringContaining("4.123457"));
     await user.click(celda);
+    // El foco llega en el siguiente fotograma; sin él, tabular no saca de la celda.
+    await waitFor(() => expect(screen.getByRole("textbox")).toHaveFocus());
     await user.tab();
     expect(onEditarCelda).toHaveBeenCalledWith(detalle.id, "precioOverride", "4.123457");
   });

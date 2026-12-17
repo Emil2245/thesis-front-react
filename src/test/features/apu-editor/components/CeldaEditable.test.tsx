@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { renderConProviders } from "@/test/render";
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import { CeldaEditable } from "@/features/apu-editor/components/CeldaEditable";
 
 describe("CeldaEditable", () => {
@@ -125,6 +125,8 @@ describe("CeldaEditable", () => {
     await user.click(screen.getByLabelText("Editar valor 4.12"));
     expect(screen.getByDisplayValue("4.12")).toBeInTheDocument();
     expect(screen.getByText("Valor exacto importado: 4.123457")).toBeInTheDocument();
+    // El foco llega en el siguiente fotograma; sin él, tabular no saca de la celda.
+    await waitFor(() => expect(screen.getByRole("textbox")).toHaveFocus());
     await user.tab();
     expect(onCommit).toHaveBeenLastCalledWith("4.123457");
 
