@@ -81,8 +81,10 @@ export function AsistenteImportCsv({
       }
     } catch (err) {
       // No hay ningún `csv-invalido`: los errores de fila vuelven en un 200
-      // con `ImportResultadoResponse.errores[]` (arriba), y un CSV que el
-      // backend no puede procesar sale como `validacion` con su mensaje.
+      // con `ImportResultadoResponse.errores[]` (arriba). Un CSV vacío o
+      // con columnas equivocadas sale hoy como 500 «Error interno del servidor»
+      // (`CsvInsumoParser` lanza `IllegalArgumentException`): el motivo se pierde
+      // en el backend.
       notificarError(err, "Error al importar");
     }
   };

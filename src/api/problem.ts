@@ -5,7 +5,7 @@
  *
  *     record ErrorPayload(String codigo, String mensaje) {}
  *
- * Dos strings, y ninguno de los campos de RFC 7807 —ni el descriptor de clase,
+ * Dos strings —más un `detalles` opcional que sólo pone el lote de plantillas—, y ninguno de los campos de RFC 7807 —ni el descriptor de clase,
  * ni el titular, ni el estado repetido, ni el detalle, ni el array de errores
  * por campo. Los cuatro sitios que construyen errores —`ProblemaException`,
  * `GlobalExceptionMapper`, `SeguridadExceptionMapper`/`ValidacionExceptionMapper`
@@ -30,8 +30,8 @@ export interface Problem {
  * `switch` de `GlobalExceptionMapper.codePorEstatus(status)`, y en el helper
  * privado `AuthService.error(status, codigo, mensaje)`.
  *
- * `insumo-en-uso` y `csv-invalido` NO están: cero apariciones en todo el
- * backend. Ver el plan 063 para qué manda en su lugar cada uno.
+ * `insumo-en-uso` no existía en `c337950`; hoy es el 409 de borrar un insumo
+ * referenciado (`InsumoCrudService.eliminar`). `csv-invalido` sigue sin existir.
  *
  * `export-bloqueado` cayó con ellos contra `c337950` y **volvió** en `5673615`
  * (plan 031 del backend). Desde la etapa 05 lo emite
@@ -59,6 +59,23 @@ export const PROBLEM_TYPES = [
   "vigente-duplicado",
   "version-vigente-protegida",
   "cronograma-ya-existe",
+  "insumo-en-uso",
+  "ci-individual-deshabilitado",
+  "presupuesto-sin-capitulos",
+  "plantilla-lote-fallida",
+  "email-ya-registrado",
+  "usuario-con-proyectos-impedido",
+  // Recursos de administración — 400 con código a medida
+  "tamano-pagina-invalido",
+  "clave-excedida",
+  // ExportReservationService, DownloadTicketService y ProyeccionDocumentoService
+  "idempotencia-conflicto",
+  "exportacion-en-curso",
+  "exportacion-expirada",
+  "exportacion-obsoleta",
+  "exportacion-conflicto",
+  "exportacion-no-confirmada",
+  "export-inconsistente",
   // Excepciones propias del módulo cronograma, con su propio entity
   "segmento-solapado",
   "configuracion-cronograma-requiere-confirmacion",

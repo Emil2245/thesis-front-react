@@ -163,6 +163,9 @@ Estado: todos **corregidos** salvo los marcados 🔴, que son del backend.
 | 34  | `advertencias?: string[]`                                                                                           | `List<AdvertenciaPlantillaResponse>` — objetos `{insumoCodigo, motivo, mensaje}`                                                                                      | `049`        |
 | 35  | Handlers de admin con `{contenido, total, pagina, tamano}`                                                          | `Page<T>` = `{items, total, page, size, totalPaginas}`                                                                                                                | `050`        |
 
+> **Corrección a la fila 30 (2026-12-17).** Contra Core real, borrar un insumo en uso ya devuelve
+> **409 `insumo-en-uso`**. `PROBLEM_TYPES` y el handler de MSW reflejan ese código.
+
 ### 2.4 Tests y capturas que mentían
 
 | #   | Qué                                                                                                                                                                                                                                                                                                                      | Plan  |

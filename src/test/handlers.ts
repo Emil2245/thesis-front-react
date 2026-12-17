@@ -317,7 +317,7 @@ const versionesStub: PresupuestoVersionResponse[] = [
     esVigente: false,
     notas: "Primera versión",
     totalGeneral: asDecimal("1000.000000"),
-    fechaCreacion: "2026-02-01T00:00:00",
+    fechaCreacion: "2026-02-01T00:00:00Z",
   },
   {
     presupuestoId: PRESUPUESTO_V2,
@@ -326,7 +326,7 @@ const versionesStub: PresupuestoVersionResponse[] = [
     origenId: PRESUPUESTO_V1,
     notas: "Segunda versión",
     totalGeneral: asDecimal("1200.000000"),
-    fechaCreacion: "2026-03-01T00:00:00",
+    fechaCreacion: "2026-03-01T00:00:00Z",
   },
 ];
 
@@ -594,6 +594,12 @@ export const handlers = [
       new HttpResponse(null, { status: 204 }),
   ),
   http.post(
+    `${API}/auth/aceptar-invitacion`,
+    async ({ request }) =>
+      (await soloCampos(request, "token", "password", "passwordConfirmacion", "aceptaPolitica")) ??
+      new HttpResponse(null, { status: 204 }),
+  ),
+  http.post(
     `${API}/auth/logout`,
     async ({ request }) =>
       (await soloCampos(request, "refreshToken")) ?? new HttpResponse(null, { status: 204 }),
@@ -601,8 +607,13 @@ export const handlers = [
   http.get(`${API}/perfil`, () => HttpResponse.json(perfilFixture)),
   http.put(
     `${API}/perfil`,
+    // El nombre cambia ya; el correo, sólo cuando se confirme el nuevo.
     async ({ request }) =>
-      (await soloCampos(request, "nombre", "email")) ?? HttpResponse.json(perfilFixture),
+      (await soloCampos(request.clone(), "nombre", "email")) ??
+      HttpResponse.json({
+        ...perfilFixture,
+        nombre: ((await request.json()) as { nombre: string }).nombre,
+      }),
   ),
   http.put(
     `${API}/perfil/password`,
@@ -627,14 +638,10 @@ export const handlers = [
   ),
   http.delete(`${API}/proyectos/:id/insumos/:iid`, ({ params }) => {
     if (params.iid === INSUMO_EN_USO) {
-      // `InsumoCrudService.eliminar` rechaza el borrado con
-      // `ProblemaException.validacion(...)`: 400 y código `validacion`, con el
-      // conteo dentro del mensaje. No existe ningún `insumo-en-uso` (cero
-      // apariciones en el backend) ni 409, y `ErrorPayload` no puede llevar la
-      // lista de usos: son dos strings.
+      // `InsumoCrudService.eliminar`: 409 con el conteo dentro del mensaje.
       return problema(
-        400,
-        "validacion",
+        409,
+        "insumo-en-uso",
         "No se puede eliminar el insumo: está referenciado en 2 parte(s) de APU",
       );
     }
@@ -784,8 +791,8 @@ export const handlers = [
           id: "018f8a1e-0000-7000-8000-000000000099",
           nombre: "Mi plantilla",
           tipo: "PERSONAL",
-          createdAt: "2026-07-23T00:00:00",
-          updatedAt: "2026-07-23T00:00:00",
+          createdAt: "2026-07-23T00:00:00Z",
+          updatedAt: "2026-07-23T00:00:00Z",
         },
         { status: 201 },
       ),
@@ -817,8 +824,8 @@ export const handlers = [
         descripcionRubro: plantillaDetalleFixture.descripcionRubro,
         unidad: plantillaDetalleFixture.unidad,
         tipo: plantillaDetalleFixture.tipo,
-        createdAt: "2026-07-01T00:00:00",
-        updatedAt: "2026-07-01T00:00:00",
+        createdAt: "2026-07-01T00:00:00Z",
+        updatedAt: "2026-07-01T00:00:00Z",
       },
       {
         id: "018f8a1e-0000-7000-8000-000000000002",
@@ -826,8 +833,8 @@ export const handlers = [
         descripcionRubro: "Plantilla personal de replanteo",
         unidad: "m2",
         tipo: "PERSONAL" as const,
-        createdAt: "2026-07-20T00:00:00",
-        updatedAt: "2026-07-20T00:00:00",
+        createdAt: "2026-07-20T00:00:00Z",
+        updatedAt: "2026-07-20T00:00:00Z",
       },
     ].filter((plantilla) => tipos.includes(plantilla.tipo));
     return HttpResponse.json({
@@ -848,8 +855,8 @@ export const handlers = [
           nombre: "Mi plantilla",
           descripcionRubro: "Plantilla personal",
           tipo: "PERSONAL",
-          createdAt: "2026-07-20T00:00:00",
-          updatedAt: "2026-07-20T00:00:00",
+          createdAt: "2026-07-20T00:00:00Z",
+          updatedAt: "2026-07-20T00:00:00Z",
         },
       ]);
     }
@@ -860,8 +867,8 @@ export const handlers = [
         descripcionRubro: plantillaDetalleFixture.descripcionRubro,
         unidad: plantillaDetalleFixture.unidad,
         tipo: plantillaDetalleFixture.tipo,
-        createdAt: "2026-07-01T00:00:00",
-        updatedAt: "2026-07-01T00:00:00",
+        createdAt: "2026-07-01T00:00:00Z",
+        updatedAt: "2026-07-01T00:00:00Z",
       },
     ]);
   }),
@@ -903,8 +910,8 @@ export const handlers = [
         id: "018f8a1e-0000-7000-8000-000000000002",
         nombre: "Renombrada",
         tipo: "PERSONAL",
-        createdAt: "2026-07-20T00:00:00",
-        updatedAt: "2026-07-20T00:00:00",
+        createdAt: "2026-07-20T00:00:00Z",
+        updatedAt: "2026-07-20T00:00:00Z",
       }),
   ),
   http.delete(`${API}/plantillas-apu/:id`, () => new HttpResponse(null, { status: 204 })),
@@ -922,7 +929,7 @@ export const handlers = [
           origenId: PRESUPUESTO_V2,
           notas: "Nueva versión",
           totalGeneral: asDecimal("18500.000000"),
-          fechaCreacion: "2026-07-23T00:00:00",
+          fechaCreacion: "2026-07-23T00:00:00Z",
         },
         { status: 201 },
       ),
@@ -935,7 +942,7 @@ export const handlers = [
       origenId: PRESUPUESTO_V1,
       notas: "Corrección APU hormigón",
       totalGeneral: asDecimal("18500.000000"),
-      fechaCreacion: "2026-07-01T00:00:00",
+      fechaCreacion: "2026-07-01T00:00:00Z",
     }),
   ),
   http.delete(`${API}/presupuestos/:id`, ({ params }) => {

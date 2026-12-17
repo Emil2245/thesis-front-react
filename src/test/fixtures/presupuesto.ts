@@ -129,7 +129,7 @@ export const versionesFixture: PresupuestoVersionResponse[] = [
     esVigente: false,
     notas: "Versión inicial",
     totalGeneral: asDecimal("18000.000000"),
-    fechaCreacion: "2026-06-01T00:00:00",
+    fechaCreacion: "2026-06-01T00:00:00Z",
   },
   {
     presupuestoId: PRESUPUESTO_V2,
@@ -138,7 +138,7 @@ export const versionesFixture: PresupuestoVersionResponse[] = [
     origenId: PRESUPUESTO_V1,
     notas: "Corrección APU hormigón",
     totalGeneral: asDecimal("18500.000000"),
-    fechaCreacion: "2026-07-01T00:00:00",
+    fechaCreacion: "2026-07-01T00:00:00Z",
   },
 ];
 

@@ -85,8 +85,8 @@ describe("ApiError contra el cuerpo real del backend", () => {
    * El catálogo son EXACTAMENTE los códigos que emite `origin/main` @ 5673615.
    * `export-bloqueado` estaba fuera porque en `c337950` el backend no lo
    * emitía; su plan 031 lo trajo de vuelta y hoy lo emite
-   * `CronogramaExportPostResource` (POST de exportación). `insumo-en-uso` y `csv-invalido`
-   * siguen con cero apariciones en todo el repo.
+   * `CronogramaExportPostResource` (POST de exportación). `csv-invalido`
+   * sigue con cero apariciones en todo el repo.
    */
   it("el catálogo son los códigos que el backend emite de verdad", () => {
     expect([...PROBLEM_TYPES].sort()).toEqual(
@@ -110,12 +110,27 @@ describe("ApiError contra el cuerpo real del backend", () => {
         "validacion",
         "version-vigente-protegida",
         "vigente-duplicado",
+        "insumo-en-uso",
+        "ci-individual-deshabilitado",
+        "presupuesto-sin-capitulos",
+        "plantilla-lote-fallida",
+        "email-ya-registrado",
+        "usuario-con-proyectos-impedido",
+        "tamano-pagina-invalido",
+        "clave-excedida",
+        "idempotencia-conflicto",
+        "exportacion-en-curso",
+        "exportacion-expirada",
+        "exportacion-obsoleta",
+        "exportacion-conflicto",
+        "exportacion-no-confirmada",
+        "export-inconsistente",
       ].sort(),
     );
   });
 
   it("no inventa códigos que el backend no emite", () => {
-    for (const inventado of ["insumo-en-uso", "csv-invalido"]) {
+    for (const inventado of ["csv-invalido", "reduccion-periodos-requiere-confirmacion"]) {
       expect(PROBLEM_TYPES).not.toContain(inventado);
     }
   });

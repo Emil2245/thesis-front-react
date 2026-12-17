@@ -16,7 +16,7 @@ export const insumosFixture: InsumoResponse[] = [
     tipo: "MATERIAL",
     unidad: "kg",
     precioUnitario: 12.5,
-    fechaActualizacion: "2026-03-15T00:00:00",
+    fechaActualizacion: "2026-03-15T00:00:00Z",
     desactualizado: false,
   },
   {
@@ -26,7 +26,7 @@ export const insumosFixture: InsumoResponse[] = [
     tipo: "MATERIAL",
     unidad: "m3",
     precioUnitario: 18,
-    fechaActualizacion: "2025-11-20T00:00:00",
+    fechaActualizacion: "2025-11-20T00:00:00Z",
     desactualizado: true,
   },
   {
@@ -36,7 +36,7 @@ export const insumosFixture: InsumoResponse[] = [
     tipo: "MATERIAL",
     unidad: "m3",
     precioUnitario: 22,
-    fechaActualizacion: "2026-01-10T00:00:00",
+    fechaActualizacion: "2026-01-10T00:00:00Z",
     desactualizado: false,
   },
   {
@@ -46,7 +46,7 @@ export const insumosFixture: InsumoResponse[] = [
     tipo: "MANO_OBRA",
     unidad: "h",
     precioUnitario: 8.5,
-    fechaActualizacion: "2026-02-01T00:00:00",
+    fechaActualizacion: "2026-02-01T00:00:00Z",
     desactualizado: false,
   },
   {
@@ -56,7 +56,7 @@ export const insumosFixture: InsumoResponse[] = [
     tipo: "MANO_OBRA",
     unidad: "h",
     precioUnitario: 4.25,
-    fechaActualizacion: "2026-02-01T00:00:00",
+    fechaActualizacion: "2026-02-01T00:00:00Z",
     desactualizado: false,
   },
   {
@@ -66,7 +66,7 @@ export const insumosFixture: InsumoResponse[] = [
     tipo: "EQUIPO",
     unidad: "h",
     precioUnitario: 45,
-    fechaActualizacion: "2026-03-01T00:00:00",
+    fechaActualizacion: "2026-03-01T00:00:00Z",
     desactualizado: false,
   },
   {
@@ -76,7 +76,7 @@ export const insumosFixture: InsumoResponse[] = [
     tipo: "EQUIPO",
     unidad: "h",
     precioUnitario: 25,
-    fechaActualizacion: "2025-09-15T00:00:00",
+    fechaActualizacion: "2025-09-15T00:00:00Z",
     desactualizado: true,
   },
   {
@@ -86,7 +86,7 @@ export const insumosFixture: InsumoResponse[] = [
     tipo: "TRANSPORTE",
     unidad: "viaje",
     precioUnitario: 35,
-    fechaActualizacion: "2026-04-10T00:00:00",
+    fechaActualizacion: "2026-04-10T00:00:00Z",
     desactualizado: false,
   },
 ];
@@ -123,7 +123,7 @@ export const insumosBusquedaFixture: InsumoBusquedaResponse[] = [
     tipo: "MATERIAL",
     unidad: "kg",
     precioUnitario: 12.5,
-    fechaActualizacion: "2026-03-15T00:00:00",
+    fechaActualizacion: "2026-03-15T00:00:00Z",
     desactualizado: false,
     fuente: "PROYECTO",
     baseNombre: null,
@@ -135,7 +135,7 @@ export const insumosBusquedaFixture: InsumoBusquedaResponse[] = [
     tipo: "MANO_OBRA",
     unidad: "h",
     precioUnitario: 8.5,
-    fechaActualizacion: "2026-03-15T00:00:00",
+    fechaActualizacion: "2026-03-15T00:00:00Z",
     desactualizado: false,
     fuente: "PROYECTO",
     baseNombre: null,
@@ -147,7 +147,7 @@ export const insumosBusquedaFixture: InsumoBusquedaResponse[] = [
     tipo: "MATERIAL",
     unidad: "kg",
     precioUnitario: 11.2,
-    fechaActualizacion: "2026-03-15T00:00:00",
+    fechaActualizacion: "2026-03-15T00:00:00Z",
     desactualizado: false,
     fuente: "CENTRAL",
     baseNombre: "Base IESS 2026",

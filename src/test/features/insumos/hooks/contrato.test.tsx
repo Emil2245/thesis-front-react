@@ -145,12 +145,10 @@ describe("contrato de las mutaciones de insumo", () => {
   });
 
   /**
-   * `insumo-en-uso` no existe: cero apariciones en el backend.
-   * `InsumoCrudService.eliminar` rechaza el borrado con
-   * `ProblemaException.validacion(...)` —400, código `validacion`— y mete el
-   * conteo en el mensaje. El cuerpo no trae ni puede traer `usos[]`.
+   * `InsumoCrudService.eliminar` rechaza el borrado con 409 `insumo-en-uso` y
+   * mete el conteo en el mensaje. El cuerpo no trae `usos[]`.
    */
-  it("el borrado de un insumo referenciado vuelve como `validacion` con el motivo", async () => {
+  it("el borrado de un insumo referenciado vuelve como `insumo-en-uso` con el motivo", async () => {
     const { result } = renderHook(() => useEliminarInsumo(destinoProyecto(PROYECTO_ID)), {
       wrapper,
     });
@@ -158,8 +156,8 @@ describe("contrato de las mutaciones de insumo", () => {
     const error = await result.current.mutateAsync(INSUMO_EN_USO).catch((e: unknown) => e);
 
     expect(error).toBeInstanceOf(ApiError);
-    expect((error as ApiError).status).toBe(400);
-    expect((error as ApiError).is("validacion")).toBe(true);
+    expect((error as ApiError).status).toBe(409);
+    expect((error as ApiError).is("insumo-en-uso")).toBe(true);
     expect((error as ApiError).problem.mensaje).toMatch(/referenciado en 2 parte\(s\) de APU/);
     expect((error as ApiError).problem.usos).toBeUndefined();
   });
