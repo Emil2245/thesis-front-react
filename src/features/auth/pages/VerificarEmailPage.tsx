@@ -4,9 +4,19 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/api/problem";
 import { mensajeDeError, notificarError } from "@/lib/manejoErrores";
+import { comprobarSesiones } from "../hooks/useSesion";
+import { leerRefreshGuardado } from "../sesion";
 import { useVerificarEmail, useReenviarVerificacion } from "../hooks/useAuthMutaciones";
 
-type Estado = "revisar" | "verificando" | "exito" | "expirado" | "error";
+type Estado =
+  | "revisar"
+  | "verificando"
+  | "exito"
+  | "sesion-viva"
+  | "sesion-cerrada"
+  | "expirado"
+  | "ocupado"
+  | "error";
 
 export function VerificarEmailPage() {
   const [searchParams] = useSearchParams();
@@ -24,12 +34,17 @@ export function VerificarEmailPage() {
   const enviar = useCallback(
     async (valor: string) => {
       setEstado("verificando");
+      const habiaSesion = leerRefreshGuardado() !== null;
       try {
         await verificar(valor);
-        setEstado("exito");
+        const viva = await comprobarSesiones();
+        setEstado(viva ? "sesion-viva" : habiaSesion ? "sesion-cerrada" : "exito");
       } catch (e) {
         if (e instanceof ApiError && e.is("token-invalido-o-expirado")) {
           setEstado("expirado");
+        } else if (e instanceof ApiError && e.is("email-ya-registrado")) {
+          setMensajeError(e.problem.mensaje);
+          setEstado("ocupado");
         } else {
           setMensajeError(mensajeDeError(e, "No se pudo verificar el correo"));
           setEstado("error");
@@ -94,6 +109,38 @@ export function VerificarEmailPage() {
               <p className="text-exito">¡Correo verificado exitosamente!</p>
               <Link to="/login" className="text-primary underline">
                 Ir a iniciar sesión
+              </Link>
+            </>
+          )}
+
+          {estado === "sesion-viva" && (
+            <>
+              <p className="text-exito">¡Correo verificado exitosamente!</p>
+              <Link to="/" className="text-primary underline">
+                Ir a mis proyectos
+              </Link>
+            </>
+          )}
+
+          {estado === "sesion-cerrada" && (
+            <>
+              <p className="text-exito">¡Correo verificado exitosamente!</p>
+              <p className="text-sm text-muted-foreground">
+                Cerramos tu sesión. Vuelve a entrar con el correo que acabas de confirmar.
+              </p>
+              <Link to="/login" className="text-primary underline">
+                Ir a iniciar sesión
+              </Link>
+            </>
+          )}
+
+          {estado === "ocupado" && (
+            <>
+              <p role="alert" className="text-peligro">
+                {mensajeError}
+              </p>
+              <Link to="/" className="text-primary underline">
+                Volver al inicio
               </Link>
             </>
           )}

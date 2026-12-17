@@ -65,6 +65,7 @@ export const PROBLEM_TYPES = [
   "plantilla-lote-fallida",
   "email-ya-registrado",
   "usuario-con-proyectos-impedido",
+  "ultimo-administrador",
   // Recursos de administración — 400 con código a medida
   "tamano-pagina-invalido",
   "clave-excedida",

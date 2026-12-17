@@ -65,6 +65,22 @@ describe("PerfilPage", () => {
     expect(toast.success).toHaveBeenCalledWith("Perfil actualizado");
   });
 
+  it("al pedir otro correo avisa de que falta confirmarlo y el actual sigue valiendo", async () => {
+    const { user } = renderConProviders(<PerfilPage />);
+
+    const correo = screen.getByLabelText(/correo electrónico/i);
+    await user.clear(correo);
+    await user.type(correo, "ana.nueva@ejemplo.ec");
+    await user.click(screen.getByRole("button", { name: /guardar cambios/i }));
+
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith(
+        `Confirma el enlace que enviamos a ana.nueva@ejemplo.ec. Hasta entonces tu correo sigue siendo ${usuarioFixture.email}.`,
+      ),
+    );
+    await waitFor(() => expect(correo).toHaveValue(usuarioFixture.email));
+  });
+
   // Cambiar la contraseña invalida las demás sesiones en el backend, así que
   // la página cierra también la propia: si se dejara abierta, el usuario
   // seguiría navegando con un access token que ya no se puede refrescar.

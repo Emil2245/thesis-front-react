@@ -1,15 +1,56 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { renderConProviders } from "@/test/render";
 import { screen, waitFor } from "@testing-library/react";
 import { StrictMode } from "react";
 import { delay, http, HttpResponse } from "msw";
-import { problema } from "@/test/handlers";
+import { problema, TOKEN_CORREO_OCUPADO } from "@/test/handlers";
+import { usuarioFixture } from "@/test/fixtures/auth";
+import { useSesionStore } from "@/features/auth/sesion";
 import { server } from "@/test/server";
 import { VerificarEmailPage } from "@/features/auth/pages/VerificarEmailPage";
 
 const API = "*/api/v1";
 
 describe("VerificarEmailPage", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+    useSesionStore.setState({ usuario: null, refreshToken: null, cargando: false });
+  });
+
+  // Confirmar un cambio de correo revoca las sesiones; la respuesta es el mismo 204.
+  it("si la verificación revocó la sesión abierta, la cierra e invita a entrar de nuevo", async () => {
+    useSesionStore.getState().iniciar(usuarioFixture, "revocado", true);
+    server.use(
+      http.post(`${API}/auth/refresh`, () =>
+        problema(401, "token-invalido-o-expirado", "Refresh token inválido o expirado"),
+      ),
+    );
+    renderConProviders(<VerificarEmailPage />, { ruta: "/verificar-email?token=cambio" });
+
+    expect(await screen.findByText(/cerramos tu sesión/i)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /iniciar sesión/i })).toHaveAttribute("href", "/login");
+    expect(useSesionStore.getState().usuario).toBeNull();
+    expect(localStorage.getItem("apu.refresh")).toBeNull();
+  });
+
+  it("si la sesión abierta sigue viva, la conserva", async () => {
+    useSesionStore.getState().iniciar(usuarioFixture, "vigente", true);
+    renderConProviders(<VerificarEmailPage />, { ruta: "/verificar-email?token=registro" });
+
+    expect(await screen.findByRole("link", { name: /mis proyectos/i })).toBeInTheDocument();
+    expect(useSesionStore.getState().usuario).not.toBeNull();
+  });
+
+  it("si el correo nuevo ya lo ocupa otra cuenta, lo dice y no ofrece reintentar", async () => {
+    renderConProviders(<VerificarEmailPage />, {
+      ruta: `/verificar-email?token=${TOKEN_CORREO_OCUPADO}`,
+    });
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/ya está en uso por otra cuenta/i);
+    expect(screen.queryByRole("button", { name: /reintentar/i })).not.toBeInTheDocument();
+  });
+
   it("muestra éxito con token válido", async () => {
     renderConProviders(<VerificarEmailPage />, { ruta: "/verificar-email?token=valido" });
 

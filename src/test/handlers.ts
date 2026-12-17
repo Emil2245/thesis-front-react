@@ -72,6 +72,11 @@ export const APU_REFERENCIADO = "018f8a40-0000-7000-8000-000000000099";
 // `usuario-con-proyectos-impedido` (`TC-12-P38-03-delete-con-proyectos.bru`),
 // que no se pudo provocar por curl sin ensuciar datos del backend real.
 export const USUARIO_CON_PROYECTOS = "018f8a40-0000-7000-8000-000000000199";
+// Editar, desactivar o eliminar este usuario simula el 409 `ultimo-administrador`
+// (`UsuarioAdminService.exigirOtroAdministrador`).
+export const ULTIMO_ADMINISTRADOR = "018f8a40-0000-7000-8000-000000000198";
+// Verificar con este token simula confirmar un cambio a un correo ya ocupado.
+export const TOKEN_CORREO_OCUPADO = "tok-correo-ocupado";
 // `DELETE /admin/valores-referencia/{clave}` con esta clave simula el 404 real
 // comprobado por curl el 2026-09-10: "borrar lo ya borrado".
 export const VALOR_INEXISTENTE = "ZZZ_NO_EXISTE";
@@ -330,6 +335,15 @@ const versionesStub: PresupuestoVersionResponse[] = [
   },
 ];
 
+const ultimoAdministrador = (id: unknown) =>
+  id === ULTIMO_ADMINISTRADOR
+    ? problema(
+        409,
+        "ultimo-administrador",
+        "Es el último administrador activo: nombre a otro administrador antes de hacer este cambio",
+      )
+    : undefined;
+
 export const handlers = [
   // El backend expone lectura y escritura en /proyectos/parametros-sistema,
   // fuera de /admin: la lectura sin rol, el PUT como SUPER_ADMIN.
@@ -572,11 +586,17 @@ export const handlers = [
       // entero en cuanto el plan 076 metió validación en el seam.
       HttpResponse.json({ ...usuarioFixture, emailVerificado: false }, { status: 201 }),
   ),
-  http.post(
-    `${API}/auth/verificar-email`,
-    async ({ request }) =>
-      (await soloCampos(request, "token")) ?? new HttpResponse(null, { status: 204 }),
-  ),
+  http.post(`${API}/auth/verificar-email`, async ({ request }) => {
+    const { token } = (await request.clone().json()) as { token?: string };
+    if (token === TOKEN_CORREO_OCUPADO) {
+      return problema(
+        409,
+        "email-ya-registrado",
+        "El correo ya está en uso por otra cuenta; su correo actual no cambia",
+      );
+    }
+    return (await soloCampos(request, "token")) ?? new HttpResponse(null, { status: 204 });
+  }),
   http.post(
     `${API}/auth/reenviar-verificacion`,
     async ({ request }) =>
@@ -599,6 +619,7 @@ export const handlers = [
       (await soloCampos(request, "token", "password", "passwordConfirmacion", "aceptaPolitica")) ??
       new HttpResponse(null, { status: 204 }),
   ),
+  // Público: la credencial es el propio refresh token, así que no exige Bearer.
   http.post(
     `${API}/auth/logout`,
     async ({ request }) =>
@@ -1308,25 +1329,32 @@ export const handlers = [
     `${API}/admin/usuarios/:id`,
     async ({ request, params }) =>
       (await soloCampos(request, "nombre", "rol", "activo")) ??
+      ultimoAdministrador(params.id) ??
       HttpResponse.json({
         ...usuariosAdminFixture[1],
         id: String(params.id),
       }),
   ),
-  http.post(`${API}/admin/usuarios/:id/desactivar`, ({ params }) =>
-    HttpResponse.json({ ...usuariosAdminFixture[1], id: String(params.id), activo: false }),
+  http.post(
+    `${API}/admin/usuarios/:id/desactivar`,
+    ({ params }) =>
+      ultimoAdministrador(params.id) ??
+      HttpResponse.json({ ...usuariosAdminFixture[1], id: String(params.id), activo: false }),
   ),
   http.post(`${API}/admin/usuarios/:id/reactivar`, ({ params }) =>
     HttpResponse.json({ ...usuariosAdminFixture[2], id: String(params.id), activo: true }),
   ),
-  http.delete(`${API}/admin/usuarios/:id`, ({ params }) =>
-    params.id === USUARIO_CON_PROYECTOS
-      ? problema(
-          409,
-          "usuario-con-proyectos-impedido",
-          "No se puede eliminar: el usuario tiene proyectos propios",
-        )
-      : new HttpResponse(null, { status: 204 }),
+  http.delete(
+    `${API}/admin/usuarios/:id`,
+    ({ params }) =>
+      ultimoAdministrador(params.id) ??
+      (params.id === USUARIO_CON_PROYECTOS
+        ? problema(
+            409,
+            "usuario-con-proyectos-impedido",
+            "No se puede eliminar: el usuario tiene proyectos propios",
+          )
+        : new HttpResponse(null, { status: 204 })),
   ),
 
   // ———— Admin: plantillas APU de sistema (Plan 078) ————

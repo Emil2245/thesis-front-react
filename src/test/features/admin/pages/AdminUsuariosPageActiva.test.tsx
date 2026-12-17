@@ -7,7 +7,7 @@ import { espiar, ultima } from "@/test/espia";
 import { server } from "@/test/server";
 import { AdminUsuariosPageActiva } from "@/features/admin/pages/AdminUsuariosPageActiva";
 import { usuariosAdminFixture } from "@/test/fixtures/admin";
-import { USUARIO_CON_PROYECTOS } from "@/test/handlers";
+import { ULTIMO_ADMINISTRADOR, USUARIO_CON_PROYECTOS } from "@/test/handlers";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -174,6 +174,27 @@ describe("AdminUsuariosPageActiva", () => {
       await screen.findByText("No se puede eliminar: el usuario tiene proyectos propios"),
     ).toBeInTheDocument();
     expect(screen.getByText(superAdmin.nombre)).toBeInTheDocument();
+  });
+
+  it("al último administrador no se le puede eliminar: enseña el motivo del 409", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get("*/api/v1/admin/usuarios", () =>
+        HttpResponse.json({
+          items: [{ ...superAdmin, id: ULTIMO_ADMINISTRADOR }],
+          total: 1,
+          page: 0,
+          size: 25,
+          totalPaginas: 1,
+        }),
+      ),
+    );
+    renderConProviders(<AdminUsuariosPageActiva />);
+
+    const fila = (await screen.findByText(superAdmin.nombre)).closest("tr")!;
+    await user.click(within(fila).getByTitle("Eliminar"));
+
+    expect(await screen.findByText(/es el último administrador activo/i)).toBeInTheDocument();
   });
 
   it("renderiza una lista vacía sin romper la tabla", async () => {

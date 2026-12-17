@@ -39,7 +39,12 @@ export function PerfilPage() {
         </CardHeader>
         <CardContent>
           <form
-            onSubmit={perfilForm.handleSubmit((data) => actualizarPerfil.mutateAsync(data))}
+            onSubmit={perfilForm.handleSubmit((data) =>
+              actualizarPerfil.mutate(data, {
+                // El correo vuelve a ser el vigente mientras el nuevo no se confirme.
+                onSuccess: ({ nombre, email }) => perfilForm.reset({ nombre, email }),
+              }),
+            )}
             className="space-y-4"
           >
             <Field>

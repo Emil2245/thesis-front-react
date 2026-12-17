@@ -116,6 +116,7 @@ describe("ApiError contra el cuerpo real del backend", () => {
         "plantilla-lote-fallida",
         "email-ya-registrado",
         "usuario-con-proyectos-impedido",
+        "ultimo-administrador",
         "tamano-pagina-invalido",
         "clave-excedida",
         "idempotencia-conflicto",
