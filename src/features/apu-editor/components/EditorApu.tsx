@@ -148,6 +148,7 @@ export function EditorApu({
               !ciProyecto.isError &&
               ciProyecto.data?.ciIndividualHabilitado === true
             }
+            porcentajeCiProyecto={ciProyecto.data?.porcentajeIndirecto}
           />
         </div>
       </div>

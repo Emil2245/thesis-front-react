@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { porcentajeAFraccion } from "@/lib/decimal";
+import {
+  MENSAJE_DECIMALES_PORCENTAJE,
+  cabeEnPorcentajeGuardado,
+  porcentajeAFraccion,
+} from "@/lib/decimal";
 
 export const proyectoSchema = z.object({
   nombreProyecto: z.string().min(1, "El nombre es obligatorio").max(200),
@@ -41,13 +45,18 @@ export function crearParametrosSchema(r: RangosValidacion = RANGOS_DEFAULT) {
       porcentajeHerramientaMenor: z
         .number()
         .min(0, "Mínimo 0 %")
-        .max(r.hmMax, `Máximo ${r.hmMax} %`),
+        .max(r.hmMax, `Máximo ${r.hmMax} %`)
+        .refine(cabeEnPorcentajeGuardado, MENSAJE_DECIMALES_PORCENTAJE),
       porcentajeIndirecto: z
         .number()
         .min(0, "Mínimo 0 %")
         .max(r.ciMax, `Máximo ${r.ciMax} %`)
         .nullable(),
-      iva: z.number().min(0, "Mínimo 0 %").max(r.ivaMax, `Máximo ${r.ivaMax} %`),
+      iva: z
+        .number()
+        .min(0, "Mínimo 0 %")
+        .max(r.ivaMax, `Máximo ${r.ivaMax} %`)
+        .refine(cabeEnPorcentajeGuardado, MENSAJE_DECIMALES_PORCENTAJE),
       moneda: z.string().min(1),
       mostrarSeccionesVacias: z.boolean(),
       sufijosSeccionActivos: z.boolean(),

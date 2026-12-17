@@ -6,8 +6,11 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { TarjetaTabla } from "@/components/comunes/TarjetaTabla";
 import { Edit2Icon, CalculatorIcon } from "lucide-react";
+import { mensajeDeError } from "@/lib/manejoErrores";
 import {
   ESCALA_PORCENTAJE,
+  MENSAJE_DECIMALES_PORCENTAJE,
+  cabeEnPorcentajeGuardado,
   parsearEntradaNumerica,
   porcentajeAFraccionDecimal,
   fraccionAPorcentaje,
@@ -18,6 +21,8 @@ interface PieTotalesProps {
   onEditarPorcentajeCi: (valor: string | null) => Promise<void>;
   onAbrirDesglose: () => void;
   ciIndividualHabilitado?: boolean;
+  /** %CI del proyecto: el APU sólo trae el efectivo, que con valor propio es el suyo. */
+  porcentajeCiProyecto?: number | null;
 }
 
 function Linea({ etiqueta, valor }: { etiqueta: string; valor: string }) {
@@ -34,28 +39,39 @@ export function PieTotales({
   onEditarPorcentajeCi,
   onAbrirDesglose,
   ciIndividualHabilitado = false,
+  porcentajeCiProyecto,
 }: PieTotalesProps) {
   const [editandoCi, setEditandoCi] = useState(false);
   const [ciValor, setCiValor] = useState("");
+  const [ciError, setCiError] = useState("");
   const editando = ciIndividualHabilitado && editandoCi;
 
   const iniciarEdicionCi = () => {
     setCiValor(
       apu.porcentajeIndirecto != null ? String(fraccionAPorcentaje(apu.porcentajeIndirecto)) : "",
     );
+    setCiError("");
     setEditandoCi(true);
   };
 
   const guardarCi = async () => {
     const trimmed = ciValor.trim();
-    if (trimmed === "" || trimmed === "0") {
-      await onEditarPorcentajeCi(null);
-    } else {
+    // Vacío hereda el CI del proyecto; 0 es un valor propio (0 %) y se guarda.
+    let valor: string | null = null;
+    if (trimmed !== "") {
       const pct = parsearEntradaNumerica(trimmed, ESCALA_PORCENTAJE);
-      if (pct === null) return;
-      await onEditarPorcentajeCi(porcentajeAFraccionDecimal(pct));
+      if (pct === null || !cabeEnPorcentajeGuardado(pct)) {
+        setCiError(pct === null ? "Ingresa un número válido" : MENSAJE_DECIMALES_PORCENTAJE);
+        return;
+      }
+      valor = porcentajeAFraccionDecimal(pct);
     }
-    setEditandoCi(false);
+    try {
+      await onEditarPorcentajeCi(valor);
+      setEditandoCi(false);
+    } catch (error) {
+      setCiError(mensajeDeError(error, "No se pudo guardar el % CI"));
+    }
   };
 
   const cancelarEdicionCi = () => {
@@ -120,6 +136,11 @@ export function PieTotales({
                 </span>
               )}
             </div>
+            {editando && ciError && (
+              <p role="alert" className="text-right text-xs text-destructive">
+                {ciError}
+              </p>
+            )}
             {ciIndividualHabilitado && !editando && apu.porcentajeIndirecto != null && (
               <Button
                 variant="ghost"
@@ -127,7 +148,8 @@ export function PieTotales({
                 className="self-end text-muted-foreground"
                 onClick={() => onEditarPorcentajeCi(null)}
               >
-                Usar valor del proyecto ({formatearPorcentaje(apu.porcentajeIndirectoEfectivo)})
+                Usar valor del proyecto
+                {porcentajeCiProyecto != null && ` (${formatearPorcentaje(porcentajeCiProyecto)})`}
               </Button>
             )}
           </div>

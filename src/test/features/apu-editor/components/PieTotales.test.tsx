@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { renderConProviders } from "@/test/render";
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
+import { ApiError } from "@/api/problem";
 import { PieTotales } from "@/features/apu-editor/components/PieTotales";
 import { apuDetalleFixture } from "@/test/fixtures/apu";
 import type { ApuResponse } from "@/api/contract";
@@ -54,6 +55,71 @@ describe("PieTotales", () => {
     await user.click(screen.getByRole("button", { name: "OK" }));
 
     expect(onEditarPorcentajeCi).toHaveBeenCalledWith("0.200000");
+  });
+
+  // Core guarda 0 como valor propio y `null` como «heredar»: son dos cosas.
+  it.each([
+    ["0", "0.000000"],
+    ["", null],
+  ])("al escribir «%s» manda %s", async (texto, esperado) => {
+    const onEditarPorcentajeCi = vi.fn(() => Promise.resolve());
+    const { user } = renderConProviders(
+      <PieTotales
+        apu={apuConPorcentajePropio()}
+        onEditarPorcentajeCi={onEditarPorcentajeCi}
+        onAbrirDesglose={() => {}}
+        ciIndividualHabilitado
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: /editar porcentaje de indirectos/i }));
+    await user.clear(screen.getByRole("textbox"));
+    if (texto) await user.type(screen.getByRole("textbox"), texto);
+    await user.click(screen.getByRole("button", { name: "OK" }));
+
+    expect(onEditarPorcentajeCi).toHaveBeenCalledWith(esperado);
+  });
+
+  it("rechaza más de dos decimales y conserva la edición si el backend falla", async () => {
+    const onEditarPorcentajeCi = vi.fn(() =>
+      Promise.reject(
+        new ApiError({ codigo: "ci-individual-deshabilitado", mensaje: "CI deshabilitado" }, 409),
+      ),
+    );
+    const { user } = renderConProviders(
+      <PieTotales
+        apu={apuConPorcentajePropio()}
+        onEditarPorcentajeCi={onEditarPorcentajeCi}
+        onAbrirDesglose={() => {}}
+        ciIndividualHabilitado
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: /editar porcentaje de indirectos/i }));
+    await user.type(screen.getByRole("textbox"), ".125");
+    await user.click(screen.getByRole("button", { name: "OK" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Máximo 2 decimales");
+    expect(onEditarPorcentajeCi).not.toHaveBeenCalled();
+
+    await user.type(screen.getByRole("textbox"), "{Backspace}");
+    await user.click(screen.getByRole("button", { name: "OK" }));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("CI deshabilitado"));
+    expect(screen.getByRole("textbox")).toHaveValue("20.12");
+  });
+
+  it("el enlace de vuelta enseña el CI del proyecto, no el del APU", () => {
+    renderConProviders(
+      <PieTotales
+        apu={apuConPorcentajePropio()}
+        onEditarPorcentajeCi={() => Promise.resolve()}
+        onAbrirDesglose={() => {}}
+        ciIndividualHabilitado
+        porcentajeCiProyecto={0.18}
+      />,
+    );
+    expect(screen.getByRole("button", { name: /usar valor del proyecto/i })).toHaveTextContent(
+      "18.0000%",
+    );
   });
 
   it("muestra badge Valor propio cuando porcentajeIndirecto no es null", () => {

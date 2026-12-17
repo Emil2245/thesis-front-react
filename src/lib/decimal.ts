@@ -94,6 +94,15 @@ export function parsearEntradaNumerica(entrada: string, escala: number): number 
   return decimal === null ? null : cuantizar(Number(decimal), escala);
 }
 
+/**
+ * HM, CI e IVA se guardan como fracción `NUMERIC(5,4)`: el porcentaje tecleado
+ * no puede llevar más de 2 decimales. Con más, `/ci` responde 400 y el resto se
+ * redondea en silencio.
+ */
+export const cabeEnPorcentajeGuardado = (porcentaje: number): boolean =>
+  cuantizar(porcentaje, 2) === porcentaje;
+export const MENSAJE_DECIMALES_PORCENTAJE = "Máximo 2 decimales";
+
 /** 12,5 % → 0.125 */
 export const porcentajeAFraccion = (porcentaje: number): number =>
   cuantizar(porcentaje / 100, ESCALA_FRACCION);
