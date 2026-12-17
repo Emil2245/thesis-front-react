@@ -211,6 +211,7 @@ test("07-resumen-componentes", async ({ page }, testInfo) => {
     timeout: 30000,
   });
   await expect(page.getByText("Desglose por componente")).toBeVisible();
+  await expect(page.getByText("Costos indirectos")).toBeVisible();
   const tarjeta = page.locator(".rounded-xl").filter({ hasText: "Desglose por componente" });
   await capturar(tarjeta, "07-resumen-componentes", testInfo);
 });

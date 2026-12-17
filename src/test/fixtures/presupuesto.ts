@@ -157,11 +157,12 @@ export const validacionFixture: ValidacionPresupuestoResponse = {
 
 export const resumenComponentesFixture: ResumenComponentesResponse = {
   porComponente: {
-    EQUIPO: asDecimal("4000.000000"),
-    MANO_OBRA: asDecimal("6000.000000"),
-    MATERIAL: asDecimal("3000.000000"),
-    TRANSPORTE: asDecimal("1000.000000"),
+    EQUIPO: asDecimal("3600.000000"),
+    MANO_OBRA: asDecimal("5400.000000"),
+    MATERIAL: asDecimal("2700.000000"),
+    TRANSPORTE: asDecimal("900.000000"),
   },
+  costoIndirecto: asDecimal("1400.000000"),
   totalGeneral: asDecimal("14000.000000"),
   ivaReferencial: asDecimal("1680.000000"),
   totalConIva: asDecimal("15680.000000"),

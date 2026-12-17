@@ -272,22 +272,31 @@ function FranjaTotales({
     total: valor,
     porcentaje: totalNum > 0 ? Number(valor) / totalNum : 0,
   }));
+  // Σ componentes + CI == totalGeneral (contrato del backend): el CI es la
+  // quinta parte del desglose y los porcentajes suman 100 %.
+  if (resumen && componentes.length > 0) {
+    componentes.push({
+      etiqueta: "Costos indirectos",
+      total: resumen.costoIndirecto,
+      porcentaje: totalNum > 0 ? Number(resumen.costoIndirecto) / totalNum : 0,
+    });
+  }
 
   return (
-    <div className="grid grid-cols-1 gap-px overflow-hidden rounded-xl bg-border ring-1 ring-foreground/10 sm:grid-cols-2 lg:grid-cols-5">
-      <div className="flex flex-col gap-1 bg-muted/60 p-4">
+    <div className="grid shrink-0 grid-cols-1 gap-px overflow-hidden rounded-xl bg-border ring-1 ring-foreground/10 sm:grid-cols-2 lg:grid-cols-6">
+      <div className="flex flex-col justify-between gap-1 bg-muted/60 p-4">
         <span className="text-xs font-medium">Total general</span>
         <span className="num text-xl font-semibold tracking-tight">
           <Moneda valor={total} />
         </span>
       </div>
       {componentes.length === 0 ? (
-        <div className="flex items-center bg-card p-4 text-sm text-muted-foreground sm:col-span-1 lg:col-span-4">
+        <div className="flex items-center bg-card p-4 text-sm text-muted-foreground sm:col-span-1 lg:col-span-5">
           Selecciona una versión para ver el desglose por componente.
         </div>
       ) : (
         componentes.map((c) => (
-          <div key={c.etiqueta} className="flex flex-col gap-1 bg-card p-4">
+          <div key={c.etiqueta} className="flex flex-col justify-between gap-1 bg-card p-4">
             <span className="text-xs text-muted-foreground">
               {c.etiqueta} · {formatearPorcentaje(c.porcentaje)}
             </span>
