@@ -6,6 +6,7 @@ import { setAccessToken } from "@/api/client";
 import { queryClient } from "@/api/queryClient";
 import { notificarError } from "@/lib/manejoErrores";
 import type {
+  AceptarInvitacionRequest,
   LoginRequest,
   PerfilActualizarRequest,
   PasswordCambiarRequest,
@@ -57,12 +58,19 @@ export function useReenviarVerificacion() {
 export function useRecuperarPassword() {
   return useMutation({
     mutationFn: (email: string) => post<void>("/auth/recuperar", { email }),
+    onError: (error) => notificarError(error, "No se pudo enviar el enlace"),
   });
 }
 
 export function useRestablecerPassword() {
   return useMutation({
     mutationFn: (body: RestablecerPasswordRequest) => post<void>("/auth/restablecer", body),
+  });
+}
+
+export function useAceptarInvitacion() {
+  return useMutation({
+    mutationFn: (body: AceptarInvitacionRequest) => post<void>("/auth/aceptar-invitacion", body),
   });
 }
 
@@ -90,6 +98,12 @@ export function useCerrarSesion() {
 export function useActualizarPerfil() {
   return useMutation({
     mutationFn: (body: PerfilActualizarRequest) => putValidado("/perfil", perfilSchema, body),
+    // La cabecera pinta el usuario de la sesión: sin esto seguía el nombre viejo.
+    onSuccess: ({ nombre, email }) => {
+      const { usuario } = useSesionStore.getState();
+      if (usuario) useSesionStore.setState({ usuario: { ...usuario, nombre, email } });
+      toast.success("Perfil actualizado");
+    },
     onError: (error) => {
       notificarError(error, "No se pudo actualizar el perfil");
     },

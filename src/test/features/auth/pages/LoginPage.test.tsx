@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { renderConProviders } from "@/test/render";
 import { screen, waitFor } from "@testing-library/react";
-import { http } from "msw";
+import { http, HttpResponse } from "msw";
 import { problema } from "@/test/handlers";
 import { server } from "@/test/server";
 import { getAccessToken } from "@/api/client";
@@ -41,6 +41,17 @@ describe("LoginPage", () => {
     });
     // No debe contener "no existe"
     expect(screen.queryByText(/no existe/i)).toBeNull();
+  });
+
+  it("avisa también cuando falla el servidor o la red", async () => {
+    server.use(http.post(`${API}/auth/login`, () => HttpResponse.error()));
+    const { user } = renderConProviders(<LoginPage />, { ruta: "/login" });
+
+    await user.type(screen.getByLabelText("Correo electrónico"), "ana@ejemplo.ec");
+    await user.type(screen.getByLabelText("Contraseña"), "abc12345");
+    await user.click(screen.getByRole("button", { name: /ingresar/i }));
+
+    expect(await screen.findByText(/no se pudo iniciar sesión/i)).toBeInTheDocument();
   });
 
   it("muestra enlace de reenvío para email no verificado", async () => {

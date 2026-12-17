@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
+import { toast } from "sonner";
 
 import { renderConProviders } from "@/test/render";
 import { espiar, ultima } from "@/test/espia";
@@ -50,6 +51,18 @@ describe("PerfilPage", () => {
       expect(p?.ruta).toBe(`${RUTA}/perfil`);
       expect(p?.cuerpo).toEqual({ nombre: "Ana Torres Vega", email: usuarioFixture.email });
     });
+  });
+
+  it("tras guardar, la sesión refleja el perfil que devuelve el backend", async () => {
+    const { user } = renderConProviders(<PerfilPage />);
+
+    const nombre = screen.getByLabelText(/nombre/i);
+    await user.clear(nombre);
+    await user.type(nombre, "Ana Torres Vega");
+    await user.click(screen.getByRole("button", { name: /guardar cambios/i }));
+
+    await waitFor(() => expect(useSesionStore.getState().usuario?.nombre).toBe("Ana Torres Vega"));
+    expect(toast.success).toHaveBeenCalledWith("Perfil actualizado");
   });
 
   // Cambiar la contraseña invalida las demás sesiones en el backend, así que

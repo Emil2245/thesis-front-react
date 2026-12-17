@@ -34,6 +34,14 @@ export const restablecerSchema = confirmacion(
   z.object({ password: passwordSchema, passwordConfirmacion: z.string() }),
 );
 
+export const aceptarInvitacionSchema = confirmacion(
+  z.object({
+    password: passwordSchema,
+    passwordConfirmacion: z.string(),
+    aceptaPolitica: z.boolean().refine((v) => v, "Debes aceptar la política de privacidad"),
+  }),
+);
+
 export const perfilSchema = z.object({
   nombre: z.string().min(1, "El nombre es obligatorio"),
   email: z.email("Correo electrónico inválido"),

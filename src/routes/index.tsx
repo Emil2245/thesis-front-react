@@ -51,6 +51,14 @@ export const router = createBrowserRouter([
         path: "/restablecer/:token",
         lazy: lazyPage(() => import("@/features/auth/pages/RestablecerPage"), "RestablecerPage"),
       },
+      {
+        // El correo de invitación enlaza aquí con `?token=` (SmtpEnviadorCorreo).
+        path: "/aceptar-invitacion",
+        lazy: lazyPage(
+          () => import("@/features/auth/pages/AceptarInvitacionPage"),
+          "AceptarInvitacionPage",
+        ),
+      },
 
       // ———— Autenticadas ————
       {

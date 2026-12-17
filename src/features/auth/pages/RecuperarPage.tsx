@@ -23,7 +23,11 @@ export function RecuperarPage() {
   const [enviado, setEnviado] = useState(false);
 
   async function onSubmit(data: { email: string }) {
-    await recuperar.mutateAsync(data.email);
+    try {
+      await recuperar.mutateAsync(data.email);
+    } catch {
+      return; // El hook ya mostró el motivo.
+    }
     setEnviado(true);
   }
 

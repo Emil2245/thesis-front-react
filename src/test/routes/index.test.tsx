@@ -19,6 +19,7 @@ describe("rutas del mapa §3", () => {
     "/verificar-email",
     "/recuperar",
     "/restablecer/:token",
+    "/aceptar-invitacion",
     "/proyectos",
     "/perfil",
     "/plantillas",

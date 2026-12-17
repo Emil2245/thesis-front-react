@@ -77,6 +77,19 @@ describe("RestablecerPage", () => {
     );
   });
 
+  it("muestra el mensaje del servidor ante cualquier otro fallo", async () => {
+    server.use(
+      http.post(`${API}/auth/restablecer`, () =>
+        problema(500, "servidor", "Error interno del servidor"),
+      ),
+    );
+    const { user } = render();
+
+    await rellenarYEnviar(user);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Error interno del servidor");
+  });
+
   it("no envía nada si las contraseñas no coinciden", async () => {
     const peticiones = espiar();
     const { user } = render();

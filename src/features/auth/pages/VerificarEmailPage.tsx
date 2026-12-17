@@ -1,11 +1,12 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/api/problem";
+import { mensajeDeError, notificarError } from "@/lib/manejoErrores";
 import { useVerificarEmail, useReenviarVerificacion } from "../hooks/useAuthMutaciones";
 
-type Estado = "revisar" | "verificando" | "exito" | "expirado";
+type Estado = "revisar" | "verificando" | "exito" | "expirado" | "error";
 
 export function VerificarEmailPage() {
   const [searchParams] = useSearchParams();
@@ -14,21 +15,37 @@ export function VerificarEmailPage() {
   const [estado, setEstado] = useState<Estado>(token ? "verificando" : "revisar");
   const [cooldown, setCooldown] = useState(0);
 
-  const verificar = useVerificarEmail();
+  const [mensajeError, setMensajeError] = useState("");
+  const tokenEnviado = useRef<string | null>(null);
+
+  const { mutateAsync: verificar } = useVerificarEmail();
   const reenviar = useReenviarVerificacion();
 
+  const enviar = useCallback(
+    async (valor: string) => {
+      setEstado("verificando");
+      try {
+        await verificar(valor);
+        setEstado("exito");
+      } catch (e) {
+        if (e instanceof ApiError && e.is("token-invalido-o-expirado")) {
+          setEstado("expirado");
+        } else {
+          setMensajeError(mensajeDeError(e, "No se pudo verificar el correo"));
+          setEstado("error");
+        }
+      }
+    },
+    [verificar],
+  );
+
+  // El token es de un solo uso: un segundo POST lo daría por expirado. La ref
+  // aguanta también el doble montaje de StrictMode.
   useEffect(() => {
-    if (token && estado === "verificando") {
-      verificar.mutate(token, {
-        onSuccess: () => setEstado("exito"),
-        onError: (e) => {
-          if (e instanceof ApiError && e.is("token-invalido-o-expirado")) {
-            setEstado("expirado");
-          }
-        },
-      });
-    }
-  }, [token, estado, verificar]);
+    if (!token || tokenEnviado.current === token) return;
+    tokenEnviado.current = token;
+    void enviar(token);
+  }, [token, enviar]);
 
   useEffect(() => {
     if (cooldown > 0) {
@@ -42,8 +59,8 @@ export function VerificarEmailPage() {
     try {
       await reenviar.mutateAsync(email);
       setCooldown(60);
-    } catch {
-      // cooldown-activo handled by disabled state
+    } catch (e) {
+      notificarError(e, "No se pudo reenviar la verificación");
     }
   }
 
@@ -78,6 +95,17 @@ export function VerificarEmailPage() {
               <Link to="/login" className="text-primary underline">
                 Ir a iniciar sesión
               </Link>
+            </>
+          )}
+
+          {estado === "error" && token && (
+            <>
+              <p role="alert" className="text-peligro">
+                {mensajeError}
+              </p>
+              <Button variant="outline" onClick={() => void enviar(token)}>
+                Reintentar
+              </Button>
             </>
           )}
 
