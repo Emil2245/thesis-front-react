@@ -168,8 +168,10 @@ test("recorrido completo contra k3d", async ({ page }) => {
     await expect(page.getByText("Rubro agregado")).toBeVisible();
     // PU = CT truncado a 2 decimales (80.29); 10 × 80.29 = 802.90.
     await expect(page.getByText("$802.90").first()).toBeVisible();
-    // El desglose por componente se pide aparte (`/resumen`): tras recargar debe
-    // sumar el total general.
+    // El desglose por componente se pide aparte (`/resumen`) y debe sumar el
+    // total general. La recarga tolera las imágenes web anteriores a 489fc8e,
+    // que no refrescaban el desglose al agregar un rubro; con una imagen
+    // reconstruida se puede quitar y la prueba pasa igual.
     await page.reload();
     await expect(page.getByText("Total general").locator("..")).toContainText("$802.90");
   });
