@@ -130,7 +130,15 @@ test("recorrido completo contra k3d", async ({ page }) => {
     for (const ins of INSUMOS) {
       await page.getByRole("button", { name: `Agregar insumo a ${ins.seccion}` }).click();
       const selector = page.getByRole("dialog", { name: "Seleccionar insumo" });
-      // El catálogo mezcla la base del proyecto con la central: se busca por código.
+      if (ins === INSUMOS[0]) {
+        // «Local» es el filtro por defecto: solo la base del proyecto, nada de la central.
+        await expect(selector.getByRole("combobox")).toHaveText("Local");
+        await expect(
+          selector.getByRole("button", { name: new RegExp(`^${ins.codigo} — `) }),
+        ).toBeVisible();
+        await expect(selector.getByText("Central", { exact: true })).toHaveCount(0);
+      }
+      // Se busca por código para elegir la fila exacta.
       await selector.getByPlaceholder("Buscar insumo…").fill(ins.codigo);
       await selector
         .getByRole("button", { name: new RegExp(`^${ins.codigo} — ${ins.descripcion}`) })
