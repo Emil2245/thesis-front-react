@@ -18,6 +18,7 @@
     "e2e": "playwright test",
     "e2e:screenshots": "playwright test --project=chromium e2e/screenshots.spec.ts",
     "e2e:manual": "playwright test --project=chromium e2e/manual",
+    "e2e:k3d": "playwright test -c playwright.k3d.config.ts",
     "verify": "pnpm run typecheck && pnpm run lint && pnpm run guard:adr9 && pnpm run format:check && pnpm run test && pnpm run build",
     "gen:api": "openapi-typescript ${OPENAPI_URL:-http://localhost:8080/q/openapi} -o src/api/schema.d.ts"
   },
