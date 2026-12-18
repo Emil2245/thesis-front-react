@@ -9,8 +9,12 @@ import { notificarError } from "@/lib/manejoErrores";
 export function useCapituloMutaciones(presupuestoId: string) {
   const queryClient = useQueryClient();
 
+  // Borrar o mover un capítulo cambia el resumen por componente y el
+  // cronograma, que se piden aparte.
   const onSuccess = (data: PresupuestoResponse) => {
     queryClient.setQueryData(qk.presupuesto(presupuestoId), data);
+    queryClient.invalidateQueries({ queryKey: qk.presupuestoResumen(presupuestoId) });
+    queryClient.invalidateQueries({ queryKey: qk.cronograma(presupuestoId) });
   };
 
   const crear = useMutation({

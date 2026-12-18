@@ -20,6 +20,7 @@ export function useAgregarDesdePlantillas(presupuestoId: string) {
       queryClient.setQueryData(qk.presupuesto(presupuestoId), data.presupuesto);
       queryClient.invalidateQueries({ queryKey: qk.apus(presupuestoId) });
       queryClient.invalidateQueries({ queryKey: qk.presupuestoValidacion(presupuestoId) });
+      queryClient.invalidateQueries({ queryKey: qk.presupuestoResumen(presupuestoId) });
       queryClient.invalidateQueries({ queryKey: qk.cronograma(presupuestoId) });
     },
   });
@@ -28,9 +29,13 @@ export function useAgregarDesdePlantillas(presupuestoId: string) {
 export function useRubroMutaciones(presupuestoId: string) {
   const queryClient = useQueryClient();
 
+  // El resumen por componente y el cronograma son consultas aparte: sin
+  // invalidarlas, el desglose seguía en el total anterior tras cada cambio.
   const onSuccess = (data: PresupuestoResponse) => {
     queryClient.setQueryData(qk.presupuesto(presupuestoId), data);
     queryClient.invalidateQueries({ queryKey: qk.presupuestoValidacion(presupuestoId) });
+    queryClient.invalidateQueries({ queryKey: qk.presupuestoResumen(presupuestoId) });
+    queryClient.invalidateQueries({ queryKey: qk.cronograma(presupuestoId) });
   };
 
   const agregar = useMutation({
