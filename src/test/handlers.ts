@@ -679,9 +679,20 @@ export const handlers = [
       (await soloCampos(request, "fuenteTipo", "baseId", "proyectoId")) ??
       HttpResponse.json(copiaBaseResultadoFixture),
   ),
-  http.get(`${API}/proyectos/:id/insumos/selector`, () =>
-    HttpResponse.json(pagina(insumosBusquedaFixture)),
-  ),
+  // Como `InsumoCatalogoService`: `soloCentrales` deja la base central,
+  // `soloLocales` la del proyecto, y los dos a la vez son un 400.
+  http.get(`${API}/proyectos/:id/insumos/selector`, ({ request }) => {
+    const params = new URL(request.url).searchParams;
+    const soloCentrales = params.get("soloCentrales") === "true";
+    const soloLocales = params.get("soloLocales") === "true";
+    if (soloCentrales && soloLocales) {
+      return problema(400, "validacion", "soloCentrales y soloLocales no pueden usarse a la vez");
+    }
+    const filtrados = insumosBusquedaFixture.filter((i) =>
+      soloCentrales ? i.fuente === "CENTRAL" : soloLocales ? i.fuente === "PROYECTO" : true,
+    );
+    return HttpResponse.json(pagina(filtrados));
+  }),
   http.get(`${API}/bases-centrales`, () => HttpResponse.json(basesCentralesFixture)),
   // Plan 044 del backend: lectura de una base central para cualquier usuario.
   http.get(`${API}/bases-centrales/:id/insumos`, () => HttpResponse.json(pagina(insumosFixture))),

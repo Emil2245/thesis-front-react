@@ -43,6 +43,22 @@ describe("SelectorInsumo", () => {
     });
   });
 
+  // «Local» es el filtro por defecto y no debe colar insumos de la base central.
+  it("con el filtro Local no muestra insumos centrales", async () => {
+    renderConProviders(
+      <SelectorInsumo
+        abierto
+        onClose={onClose}
+        proyectoId={"01927f4e-1a2b-7c3d-8e4f-000000000001"}
+        tipo="MATERIAL"
+        onSeleccionar={onSeleccionar}
+      />,
+    );
+    expect(await screen.findByText("M-001 — Cemento Portland Tipo I")).toBeInTheDocument();
+    expect(screen.queryByText(/Cemento IESS/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Central")).not.toBeInTheDocument();
+  });
+
   it("shows CENTRAL source with base name", async () => {
     server.use(
       http.get(`${API}/proyectos/:id/insumos/selector`, () =>
