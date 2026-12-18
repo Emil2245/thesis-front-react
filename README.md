@@ -131,8 +131,8 @@ páginas `/admin/*` (`/admin/usuarios`, `/admin/plantillas`, `/admin/valores`, `
 están **activas** y consumen el backend real. La búsqueda de plantillas y el alta manual
 completa de APU están integradas en el workspace. Las operaciones sin contrato consolidado —duplicar proyecto, subir
 logo y descuento global— **siguen retiradas del frontend por decisión de producto**; el uso
-de insumo (`GET /proyectos/{id}/insumos/{id}/usos`) existe como endpoint pero el backend
-devuelve `[]` (stub documentado en `docs/bugs.md`). Las pendientes de producto
+de insumo (`GET /proyectos/{id}/insumos/{id}/usos`) devuelve los APU reales y alimenta
+`DialogoUsoInsumo`. Las pendientes de producto
 conocidas están en [`plans/pendientes2/bugs-pendientes.md`](plans/pendientes2/bugs-pendientes.md).
 
 > **Antes de tipar un DTO, lee el record de Java** (`git show origin/main:<path>` en
