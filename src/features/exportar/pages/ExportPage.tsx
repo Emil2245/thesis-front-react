@@ -32,6 +32,7 @@ import type {
   FormatoExportCronograma,
   RubroRefResponse,
 } from "@/api/contract";
+import { mensajeDeError } from "@/lib/manejoErrores";
 
 function ListaRubros({ items, titulo }: { items: RubroRefResponse[]; titulo: string }) {
   if (!items.length) return null;
@@ -310,8 +311,9 @@ export function ExportPage() {
     setDescargando(true);
     try {
       await exportar.exportarPrivado("especificaciones-tecnicas", versionId, { formato: "docx" });
-    } catch {
-      toast.error("Error al descargar");
+    } catch (e) {
+      // El 400 sin especificaciones trae en `mensaje` qué falta; el genérico no lo decía.
+      toast.error(mensajeDeError(e, "Error al descargar"));
     } finally {
       setDescargando(false);
     }

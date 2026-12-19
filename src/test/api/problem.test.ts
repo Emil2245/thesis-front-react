@@ -44,6 +44,7 @@ describe("ApiError contra el cuerpo real del backend", () => {
     ["apu-referenciado", 409, "El APU está referenciado"],
     ["token-invalido-o-expirado", 410, "Token inválido o expirado"],
     ["cooldown-activo", 429, "Debe esperar antes de reenviar"],
+    ["demasiados-intentos", 429, "Demasiados intentos fallidos. Espere 15 minutos"],
     ["acceso-denegado", 403, "No posee los permisos necesarios"],
   ])("reconoce %s tal como sale del backend", async (codigo, status, mensaje) => {
     server.use(http.get(`${API}/cosas`, () => HttpResponse.json({ codigo, mensaje }, { status })));
@@ -100,6 +101,7 @@ describe("ApiError contra el cuerpo real del backend", () => {
         "credenciales-invalidas",
         "cronograma-ya-existe",
         "cuenta-desactivada",
+        "demasiados-intentos",
         "email-no-verificado",
         "export-bloqueado",
         "fila-protegida",
