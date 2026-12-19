@@ -3,6 +3,7 @@ import { getValidado, postValidado, putValidado, del } from "@/api/request";
 import { baseCentralSchema, paginaDe } from "@/api/schemas";
 import { qk } from "@/api/queryKeys";
 import { toast } from "sonner";
+import { notificarError } from "@/lib/manejoErrores";
 
 const CLAVE_FAMILIA_BASES = qk.adminBasesFamilia();
 
@@ -58,7 +59,7 @@ export function useCrearBase() {
       qc.invalidateQueries({ queryKey: CLAVE_FAMILIA_BASES });
       toast.success("Base creada");
     },
-    onError: () => toast.error("Error al crear base"),
+    onError: (error) => notificarError(error, "Error al crear base"),
   });
 }
 
@@ -71,7 +72,7 @@ export function useRenombrarBase() {
       qc.invalidateQueries({ queryKey: CLAVE_FAMILIA_BASES });
       toast.success("Base renombrada");
     },
-    onError: () => toast.error("Error al renombrar base"),
+    onError: (error) => notificarError(error, "Error al renombrar base"),
   });
 }
 
@@ -83,7 +84,7 @@ export function useEliminarBase() {
       qc.invalidateQueries({ queryKey: CLAVE_FAMILIA_BASES });
       toast.success("Base eliminada");
     },
-    onError: () => toast.error("Error al eliminar base"),
+    onError: (error) => notificarError(error, "Error al eliminar base"),
   });
 }
 
@@ -96,6 +97,6 @@ export function useArchivarBase() {
       qc.invalidateQueries({ queryKey: CLAVE_FAMILIA_BASES });
       toast.success("Base archivada/restaurada");
     },
-    onError: () => toast.error("Error al archivar/restaurar base"),
+    onError: (error) => notificarError(error, "Error al archivar/restaurar base"),
   });
 }

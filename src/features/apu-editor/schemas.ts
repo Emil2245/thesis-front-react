@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { parsearEntradaDecimal } from "@/lib/decimal";
+import { cabeEnPrecio, MENSAJE_DECIMALES_PRECIO, parsearEntradaDecimal } from "@/lib/decimal";
 
 export const celdaCantidadSchema = z
   .string()
@@ -20,4 +20,5 @@ export const precioOverrideSchema = z
   .refine(
     (v) => v === "" || (parsearEntradaDecimal(v) !== null && Number(parsearEntradaDecimal(v)) > 0),
     "Debe ser mayor que 0 o vacío para heredar",
-  );
+  )
+  .refine((v) => cabeEnPrecio(Number(parsearEntradaDecimal(v))), MENSAJE_DECIMALES_PRECIO);

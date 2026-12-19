@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/select";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { DatePicker } from "@/components/ui/date-picker";
+import { notificarError } from "@/lib/manejoErrores";
 
 const PASOS = ["Datos generales", "Confirmar"];
 
@@ -83,8 +84,8 @@ export function AsistenteCrearProyecto({
       toast.success("Proyecto creado");
       onClose();
       navigate(`/proyectos/${res.id}`);
-    } catch {
-      toast.error("Error al crear el proyecto");
+    } catch (error) {
+      notificarError(error, "Error al crear el proyecto");
     }
   };
 

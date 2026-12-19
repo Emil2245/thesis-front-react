@@ -94,6 +94,31 @@ export function parsearEntradaNumerica(entrada: string, escala: number): number 
   return decimal === null ? null : cuantizar(Number(decimal), escala);
 }
 
+/**
+ * HM, CI e IVA se guardan como fracción `NUMERIC(5,4)`: el porcentaje tecleado
+ * no puede llevar más de 2 decimales. Con más, `/ci` responde 400 y el resto se
+ * redondea en silencio.
+ */
+export const cabeEnPorcentajeGuardado = (porcentaje: number): boolean =>
+  cuantizar(porcentaje, 2) === porcentaje;
+export const MENSAJE_DECIMALES_PORCENTAJE = "Máximo 2 decimales";
+
+/**
+ * Un precio escrito a mano lleva 2 decimales como máximo. El importado por CSV
+ * puede traer 6: se muestra a 2 y se conserva exacto mientras no se cambie.
+ */
+const ESCALA_PRECIO = 2;
+export const MENSAJE_DECIMALES_PRECIO = "Máximo 2 decimales";
+export const cabeEnPrecio = (precio: number): boolean =>
+  cuantizar(precio, ESCALA_PRECIO) === precio;
+/** 12.5 → "12.50"; 4.123457 → "4.12" */
+export const precioParaCampo = (precio: number): string => precio.toFixed(ESCALA_PRECIO);
+/** Aviso cuando el campo muestra el precio recortado. */
+export const ayudaPrecioExacto = (precio: number | null | undefined): string | undefined =>
+  precio == null || cabeEnPrecio(precio)
+    ? undefined
+    : `Valor exacto importado: ${precio}. Se conserva si no lo cambias.`;
+
 /** 12,5 % → 0.125 */
 export const porcentajeAFraccion = (porcentaje: number): number =>
   cuantizar(porcentaje / 100, ESCALA_FRACCION);

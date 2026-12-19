@@ -33,8 +33,8 @@ const plantillaSistema = {
   descripcionRubro: "Plantilla base para excavaciones",
   unidad: "m3",
   tipo: "SISTEMA" as const,
-  createdAt: "2026-07-01T00:00:00",
-  updatedAt: "2026-07-01T00:00:00",
+  createdAt: "2026-07-01T00:00:00Z",
+  updatedAt: "2026-07-01T00:00:00Z",
 };
 const plantillaPersonal = {
   id: PLANTILLA_APU_2,
@@ -42,8 +42,8 @@ const plantillaPersonal = {
   descripcionRubro: "Plantilla personal propia",
   unidad: "m2",
   tipo: "PERSONAL" as const,
-  createdAt: "2026-07-20T00:00:00",
-  updatedAt: "2026-07-20T00:00:00",
+  createdAt: "2026-07-20T00:00:00Z",
+  updatedAt: "2026-07-20T00:00:00Z",
 };
 
 const json = (body: unknown, status = 200) => ({

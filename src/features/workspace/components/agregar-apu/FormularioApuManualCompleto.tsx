@@ -3,6 +3,7 @@ import { ArrowDownIcon, ArrowUpIcon, Trash2Icon } from "lucide-react";
 
 import type {
   ApuManualCompletoRequest,
+  InsumoBusquedaResponse,
   ApuManualCompletoResponse,
   SeccionTipo,
 } from "@/api/contract";
@@ -13,11 +14,12 @@ import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 import { SelectorInsumo } from "@/features/apu-editor/components/SelectorInsumo";
 import { useCrearApuCompleto } from "@/features/apu-editor/hooks/useApus";
-import { useInsumos } from "@/features/insumos/hooks/useInsumos";
 import { useParametros, useParametrosCi } from "@/features/proyectos/hooks/useParametros";
 import {
   asDecimal,
   ESCALA_PORCENTAJE,
+  MENSAJE_DECIMALES_PORCENTAJE,
+  cabeEnPorcentajeGuardado,
   parsearEntradaNumerica,
   porcentajeAFraccion,
 } from "@/lib/decimal";
@@ -29,6 +31,7 @@ interface BorradorDetalle {
   id: number;
   seccionTipo: SeccionTipo;
   insumoId: string;
+  insumo: Pick<InsumoBusquedaResponse, "codigo" | "descripcion" | "unidad">;
   cantidad: string;
   rendimiento: string;
 }
@@ -75,7 +78,6 @@ export function FormularioApuManualCompleto({
     !parametrosCi.isFetching &&
     !parametrosCi.isError &&
     parametrosCi.data?.ciIndividualHabilitado === true;
-  const insumos = useInsumos(proyectoId, { size: 200 });
   const siguienteId = useRef(1);
   const enviandoRef = useRef(false);
 
@@ -90,7 +92,6 @@ export function FormularioApuManualCompleto({
   const [enviando, setEnviando] = useState(false);
 
   const modoAutogenerado = parametros.data?.modoCodigoRubro === "AUTOGENERADO";
-  const listaInsumos = insumos.data?.contenido ?? [];
 
   const limpiarError = (campo: string) => {
     setErrores((actuales) => {
@@ -113,13 +114,18 @@ export function FormularioApuManualCompleto({
     setResumenError("");
   };
 
-  const agregarBorrador = (seccionTipo: SeccionTipo, insumoId: string) => {
+  const agregarBorrador = (
+    seccionTipo: SeccionTipo,
+    insumoId: string,
+    insumo: BorradorDetalle["insumo"],
+  ) => {
     setBorradores((actuales) => [
       ...actuales,
       {
         id: siguienteId.current++,
         seccionTipo,
         insumoId,
+        insumo,
         cantidad: "1.000000",
         rendimiento: "",
       },
@@ -199,6 +205,8 @@ export function FormularioApuManualCompleto({
           "Ingrese un porcentaje entre 0 y 100",
           "apu-manual-porcentaje",
         );
+      } else if (!cabeEnPorcentajeGuardado(puntos)) {
+        registrar("porcentajeIndirecto", MENSAJE_DECIMALES_PORCENTAJE, "apu-manual-porcentaje");
       } else {
         porcentaje = porcentajeAFraccion(puntos);
       }
@@ -410,7 +418,7 @@ export function FormularioApuManualCompleto({
               ) : (
                 <div className="space-y-3">
                   {filas.map((borrador, indice) => {
-                    const insumo = listaInsumos.find((item) => item.id === borrador.insumoId);
+                    const { insumo } = borrador;
                     const cantidadError = errores[`detalle-${borrador.id}-cantidad`];
                     const rendimientoError = errores[`detalle-${borrador.id}-rendimiento`];
                     return (
@@ -420,13 +428,9 @@ export function FormularioApuManualCompleto({
                       >
                         <div className="sm:col-span-4">
                           <p className="font-medium">
-                            {insumo
-                              ? `${insumo.codigo} — ${insumo.descripcion}`
-                              : `Insumo ${borrador.insumoId}`}
+                            {insumo.codigo} — {insumo.descripcion}
                           </p>
-                          {insumo && (
-                            <p className="text-xs text-muted-foreground">{insumo.unidad}</p>
-                          )}
+                          <p className="text-xs text-muted-foreground">{insumo.unidad}</p>
                         </div>
                         <div className="space-y-1 sm:col-span-3">
                           <Label htmlFor={`detalle-${borrador.id}-cantidad`}>Cantidad</Label>
@@ -556,7 +560,9 @@ export function FormularioApuManualCompleto({
           proyectoId={proyectoId}
           tipo={selector}
           onClose={() => setSelector(null)}
-          onSeleccionar={({ seccionTipo, insumoId }) => agregarBorrador(seccionTipo, insumoId)}
+          onSeleccionar={({ seccionTipo, insumoId }, insumo) =>
+            agregarBorrador(seccionTipo, insumoId, insumo)
+          }
         />
       )}
     </form>

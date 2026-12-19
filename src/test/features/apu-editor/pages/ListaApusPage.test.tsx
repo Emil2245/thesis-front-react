@@ -82,6 +82,31 @@ describe("ListaApusPage", () => {
     });
   });
 
+  it("recorre todas las páginas que anuncia el backend", async () => {
+    // El backend pagina de 25 en 25: sin paginador, los APUs del 26 en adelante
+    // no se podían ver ni abrir desde aquí.
+    server.use(
+      http.get(`${API}/presupuestos/:id/apus`, ({ request }) => {
+        const page = Number(new URL(request.url).searchParams.get("page") ?? 0);
+        return HttpResponse.json({
+          items: [apuResumenFixture[page]],
+          page,
+          size: 1,
+          total: 2,
+          totalPaginas: 2,
+        });
+      }),
+    );
+    const { user } = renderLista();
+
+    expect(await screen.findByText("APU-001")).toBeInTheDocument();
+    expect(screen.getByText(/Mostrando 1 de 2 APUs/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Página siguiente" }));
+
+    expect(await screen.findByText("APU-002")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Página siguiente" })).toBeDisabled();
+  });
+
   it("usa la versión vigente cuando la URL no trae ?v=", async () => {
     const pedidos: string[] = [];
     server.use(

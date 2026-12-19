@@ -249,6 +249,35 @@ export function useApuEditor(apuId: string, presupuestoId?: string): UseApuEdito
       campo: "cantidad" | "rendimiento" | "precioOverride",
       valor: string,
     ) => {
+      const apuActual = qc.getQueryData<ApuResponse>(qk.apu(apuId));
+      if (!apuActual) return;
+
+      const detalle = apuActual.secciones
+        .flatMap((s) => s.detalles)
+        .find((d) => d.id === detalleId);
+      if (!detalle) return;
+
+      const parsedVal = parsearEntradaDecimal(valor);
+      // Vacío en el precio significa «heredar». El precio se compara antes de
+      // validar: el importado puede traer más de 2 decimales y dejarlo como está
+      // no es un error ni debe crear un precio propio en la fila.
+      const guardado = campo === "precioOverride" ? detalle.precioEfectivo : detalle[campo];
+      const sinCambio =
+        campo === "precioOverride"
+          ? valor === ""
+            ? detalle.precioHeredado
+            : parsedVal !== null && guardado !== null && Number(parsedVal) === guardado
+          : parsedVal !== null && parsedVal === parsearEntradaDecimal(String(guardado ?? ""));
+
+      if (sinCambio) {
+        // El usuario reingresó el mismo valor que ya tenía la fila: no hay PATCH
+        // que hacer, pero si la celda quedó en error por una edición anterior
+        // inválida, ese mensaje es ahora obsoleto y debe limpiarse. Sólo esta
+        // celda — las vecinas mantienen su propio estado.
+        actualizarEstado(detalleId, campo, "estable");
+        return;
+      }
+
       const schema =
         campo === "cantidad"
           ? celdaCantidadSchema
@@ -262,33 +291,6 @@ export function useApuEditor(apuId: string, presupuestoId?: string): UseApuEdito
         // Tomamos el primero: la entrada por celda es única, así que el primer
         // issue es el que el usuario ve, no una cascada.
         actualizarEstado(detalleId, campo, "error", result.error.issues[0]?.message);
-        return;
-      }
-
-      const apuActual = qc.getQueryData<ApuResponse>(qk.apu(apuId));
-      if (!apuActual) return;
-
-      const detalle = apuActual.secciones
-        .flatMap((s) => s.detalles)
-        .find((d) => d.id === detalleId);
-      if (!detalle) return;
-
-      const currentVal =
-        campo === "precioOverride" ? detalle.precioEfectivo : (detalle[campo] ?? "");
-      const parsedVal =
-        campo === "precioOverride" && valor === "" ? null : parsearEntradaDecimal(valor);
-      const parsedCurrent =
-        campo === "precioOverride" ? null : parsearEntradaDecimal(String(currentVal));
-
-      if (
-        parsedVal === parsedCurrent ||
-        (campo === "precioOverride" && valor === "" && detalle.precioHeredado)
-      ) {
-        // El usuario reingresó el mismo valor que ya tenía la fila: no hay PATCH
-        // que hacer, pero si la celda quedó en error por una edición anterior
-        // inválida, ese mensaje es ahora obsoleto y debe limpiarse. Sólo esta
-        // celda — las vecinas mantienen su propio estado.
-        actualizarEstado(detalleId, campo, "estable");
         return;
       }
 

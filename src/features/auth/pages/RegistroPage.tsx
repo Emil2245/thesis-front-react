@@ -10,7 +10,7 @@ import { Field } from "@/components/ui/field";
 import { registroSchema } from "../schemas";
 import { useRegistro } from "../hooks/useAuthMutaciones";
 import { useState } from "react";
-import { ApiError } from "@/api/problem";
+import { mensajeDeError } from "@/lib/manejoErrores";
 
 export function RegistroPage() {
   const form = useForm({
@@ -48,9 +48,7 @@ export function RegistroPage() {
       // campo concreto es imposible con este contrato, así que el mensaje del
       // servidor —"El correo ya está registrado", "Las contraseñas no
       // coinciden"— se muestra como error general del formulario.
-      if (e instanceof ApiError) {
-        setErrorGeneral(e.problem.mensaje || "Error al crear la cuenta");
-      }
+      setErrorGeneral(mensajeDeError(e, "Error al crear la cuenta"));
     }
   }
 

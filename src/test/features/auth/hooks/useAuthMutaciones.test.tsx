@@ -240,6 +240,33 @@ describe("useCerrarSesion", () => {
     await waitFor(() => expect(p?.cuerpo).toEqual({ refreshToken: "rt-guardado" }));
   });
 
+  it("revoca el token vigente y lo borra aunque otra pestaña lo haya rotado", async () => {
+    useSesionStore.getState().iniciar(usuarioFixture, "viejo", true);
+    localStorage.setItem("apu.refresh", "rotado-por-otra");
+    const peticiones = espiar();
+
+    const { result } = renderHook(() => useCerrarSesion(), { wrapper });
+    await result.current.mutateAsync();
+
+    const p = ultima(peticiones, "POST", "/auth/logout");
+    await waitFor(() => expect(p?.cuerpo).toEqual({ refreshToken: "rotado-por-otra" }));
+    expect(localStorage.getItem("apu.refresh")).toBeNull();
+  });
+
+  it("una sesión no recordada se cierra sin tocar la recordada de otra pestaña", async () => {
+    localStorage.setItem("apu.refresh", "de-otra");
+    useSesionStore.getState().iniciar(usuarioFixture, "privado", false);
+    const peticiones = espiar();
+
+    const { result } = renderHook(() => useCerrarSesion(), { wrapper });
+    await result.current.mutateAsync();
+
+    const p = ultima(peticiones, "POST", "/auth/logout");
+    await waitFor(() => expect(p?.cuerpo).toEqual({ refreshToken: "privado" }));
+    expect(localStorage.getItem("apu.refresh")).toBe("de-otra");
+    expect(sessionStorage.getItem("apu.refresh")).toBeNull();
+  });
+
   // La rama silenciosa: sin token no sale ninguna petición. Si alguien quita
   // la guarda, el backend recibe `{ refreshToken: null }` y responde 400
   // mientras la UI se comporta igual, así que solo este test lo ve.

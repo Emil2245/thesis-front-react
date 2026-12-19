@@ -3,6 +3,7 @@ import { getValidado, postValidado, putValidado, del } from "@/api/request";
 import { qk } from "@/api/queryKeys";
 import { firmanteSchema } from "@/api/schemas";
 import { z } from "zod";
+import { notificarError } from "@/lib/manejoErrores";
 
 export function useFirmantes(proyectoId: string | null) {
   return useQuery({
@@ -24,6 +25,7 @@ export function useCrearFirmante(proyectoId: string) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.firmantes(proyectoId) });
     },
+    onError: (error) => notificarError(error, "Error al agregar el firmante"),
   });
 }
 
@@ -39,6 +41,7 @@ export function useEditarFirmante(proyectoId: string, firmanteId: string) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.firmantes(proyectoId) });
     },
+    onError: (error) => notificarError(error, "Error al editar el firmante"),
   });
 }
 
@@ -49,5 +52,6 @@ export function useEliminarFirmante(proyectoId: string) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.firmantes(proyectoId) });
     },
+    onError: (error) => notificarError(error, "Error al eliminar el firmante"),
   });
 }

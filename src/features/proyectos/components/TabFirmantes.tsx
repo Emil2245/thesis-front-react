@@ -104,7 +104,11 @@ export function TabFirmantes({ proyectoId }: { proyectoId: string }) {
   const [dialogoAbierto, setDialogoAbierto] = useState(false);
 
   const handleCrear = async (data: FirmanteFormData) => {
-    await crear.mutateAsync(data);
+    try {
+      await crear.mutateAsync(data);
+    } catch {
+      return; // El hook ya mostró el motivo; el diálogo sigue abierto con lo escrito.
+    }
     toast.success("Firmante agregado");
     setDialogoAbierto(false);
   };

@@ -1,0 +1,204 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { StrictMode } from "react";
+import { render, waitFor } from "@testing-library/react";
+import { delay, http, HttpResponse } from "msw";
+
+import { getAccessToken, http as cliente, setAccessToken } from "@/api/client";
+import { useBootstrapSesion } from "@/features/auth/hooks/useSesion";
+import { useSesionStore } from "@/features/auth/sesion";
+import { tokenFixture } from "@/test/fixtures/auth";
+import { problema } from "@/test/handlers";
+import { server } from "@/test/server";
+
+const API = "*/api/v1";
+
+function Arranque() {
+  useBootstrapSesion();
+  return null;
+}
+
+/** Como `TokenService.rotateRefreshToken`: cada refresh sirve una sola vez. */
+function refreshRotatorio(inicial: string) {
+  let vigente = inicial;
+  let usos = 0;
+  server.use(
+    http.post(`${API}/auth/refresh`, async ({ request }) => {
+      const { refreshToken } = (await request.json()) as { refreshToken: string };
+      if (refreshToken !== vigente)
+        return problema(401, "token-invalido-o-expirado", "Refresh token inválido o expirado");
+      usos += 1;
+      vigente = `rotado-${usos}`;
+      return HttpResponse.json({
+        ...tokenFixture,
+        accessToken: `acceso-${usos}`,
+        refreshToken: vigente,
+      });
+    }),
+  );
+  return () => usos;
+}
+
+describe("useBootstrapSesion", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+    setAccessToken(null);
+    useSesionStore.setState({ usuario: null, refreshToken: null, cargando: true });
+  });
+  afterEach(() => setAccessToken(null));
+
+  it("restaura la sesión con un solo refresh aunque StrictMode monte dos veces", async () => {
+    localStorage.setItem("apu.refresh", "inicial");
+    const usos = refreshRotatorio("inicial");
+
+    render(
+      <StrictMode>
+        <Arranque />
+      </StrictMode>,
+    );
+
+    await waitFor(() => expect(useSesionStore.getState().cargando).toBe(false));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(usos()).toBe(1);
+    expect(useSesionStore.getState().usuario).not.toBeNull();
+    expect(localStorage.getItem("apu.refresh")).toBe("rotado-1");
+  });
+
+  it("varios 401 simultáneos comparten el refresh y no cierran la sesión", async () => {
+    render(<Arranque />);
+    useSesionStore.getState().iniciar(tokenFixture.usuario, "inicial", true);
+    setAccessToken("caducado");
+    const usos = refreshRotatorio("inicial");
+    server.use(
+      http.get(`${API}/protegido/:n`, async ({ request, params }) => {
+        if (request.headers.get("Authorization") === "Bearer acceso-1")
+          return HttpResponse.json({ ok: true });
+        // El 401 de la tercera llega cuando el refresh de las otras ya terminó.
+        if (params.n === "3") await delay(80);
+        return problema(401, "token-invalido-o-expirado", "Token expirado");
+      }),
+    );
+
+    const respuestas = await Promise.all([1, 2, 3].map((n) => cliente.get(`/protegido/${n}`)));
+
+    expect(respuestas.map((r) => r.status)).toEqual([200, 200, 200]);
+    expect(usos()).toBe(1);
+    expect(useSesionStore.getState().usuario).not.toBeNull();
+  });
+});
+
+describe("sesión recordada en varias pestañas", () => {
+  const protegido = (acceso: string) =>
+    http.get(`${API}/protegido`, ({ request }) =>
+      request.headers.get("Authorization") === `Bearer ${acceso}`
+        ? HttpResponse.json({ ok: true })
+        : problema(401, "token-invalido-o-expirado", "Token expirado"),
+    );
+  const abrir = (token: string, recordar = true) => {
+    render(<Arranque />);
+    useSesionStore.getState().iniciar(tokenFixture.usuario, token, recordar);
+    setAccessToken("caducado");
+  };
+
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+    useSesionStore.setState({ usuario: null, refreshToken: null, cargando: true });
+  });
+  afterEach(() => {
+    setAccessToken(null);
+    Reflect.deleteProperty(navigator, "locks");
+  });
+
+  it("gasta el token que otra pestaña ya rotó, no el que tenía en memoria", async () => {
+    abrir("viejo");
+    localStorage.setItem("apu.refresh", "rotado-por-otra");
+    const usos = refreshRotatorio("rotado-por-otra");
+    server.use(protegido("acceso-1"));
+
+    await expect(cliente.get("/protegido")).resolves.toMatchObject({ status: 200 });
+    expect(usos()).toBe(1);
+    expect(localStorage.getItem("apu.refresh")).toBe("rotado-1");
+  });
+
+  it("espera el bloqueo de la otra pestaña y relee el token al obtenerlo", async () => {
+    abrir("viejo");
+    const pedidos: string[] = [];
+    Object.defineProperty(navigator, "locks", {
+      configurable: true,
+      value: {
+        request: async (nombre: string, tarea: () => Promise<unknown>) => {
+          pedidos.push(nombre);
+          await delay(20);
+          localStorage.setItem("apu.refresh", "rotado-por-otra");
+          return tarea();
+        },
+      },
+    });
+    const usos = refreshRotatorio("rotado-por-otra");
+    server.use(protegido("acceso-1"));
+
+    await expect(cliente.get("/protegido")).resolves.toMatchObject({ status: 200 });
+    expect(pedidos).toHaveLength(1);
+    expect(usos()).toBe(1);
+  });
+
+  it("sin Web Locks, perder la carrera no borra el token de la ganadora", async () => {
+    abrir("viejo");
+    // La ganadora ya canjeó «viejo», pero guarda su token después de nuestro 401.
+    const usos = refreshRotatorio("rotado-por-otra");
+    server.use(protegido("acceso-1"));
+    setTimeout(() => localStorage.setItem("apu.refresh", "rotado-por-otra"), 120);
+
+    await expect(cliente.get("/protegido")).resolves.toMatchObject({ status: 200 });
+    expect(usos()).toBe(1);
+    expect(useSesionStore.getState().usuario).not.toBeNull();
+  });
+
+  it("si el token guardado es el rechazado, la sesión termina y se borra", async () => {
+    abrir("revocado");
+    refreshRotatorio("otro");
+    server.use(protegido("acceso-1"));
+
+    await expect(cliente.get("/protegido")).rejects.toMatchObject({ status: 401 });
+    expect(localStorage.getItem("apu.refresh")).toBeNull();
+    expect(useSesionStore.getState().usuario).toBeNull();
+  });
+
+  it("un 500 al refrescar no borra el token que comparten las demás", async () => {
+    abrir("vigente");
+    server.use(
+      protegido("acceso-1"),
+      http.post(`${API}/auth/refresh`, () => problema(500, "servidor", "Error interno")),
+    );
+
+    await expect(cliente.get("/protegido")).rejects.toMatchObject({ status: 401 });
+    expect(localStorage.getItem("apu.refresh")).toBe("vigente");
+  });
+
+  it("cerrar sesión en otra pestaña cierra ésta", () => {
+    abrir("vigente");
+    localStorage.removeItem("apu.refresh");
+    window.dispatchEvent(new StorageEvent("storage", { key: "apu.refresh", newValue: null }));
+
+    expect(useSesionStore.getState().usuario).toBeNull();
+    expect(getAccessToken()).toBeNull();
+  });
+
+  it("una sesión no recordada no se entera del cierre de las recordadas", () => {
+    abrir("privado", false);
+    window.dispatchEvent(new StorageEvent("storage", { key: "apu.refresh", newValue: null }));
+
+    expect(useSesionStore.getState().usuario).not.toBeNull();
+  });
+
+  it("cuando otra pestaña verifica un correo, comprueba la sesión y la cierra si fue revocada", async () => {
+    abrir("revocado", false);
+    refreshRotatorio("otro");
+    const otra = new BroadcastChannel("apu.sesion.comprobar");
+    otra.postMessage(null);
+
+    await waitFor(() => expect(useSesionStore.getState().usuario).toBeNull());
+    otra.close();
+  });
+});

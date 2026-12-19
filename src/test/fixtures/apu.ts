@@ -254,8 +254,8 @@ export const plantillaDetalleFixture: PlantillaApuDetalleResponse = {
   descripcionRubro: "Plantilla base para excavaciones",
   unidad: "m3",
   tipo: "SISTEMA",
-  createdAt: "2026-07-23T00:00:00",
-  updatedAt: "2026-07-23T00:00:00",
+  createdAt: "2026-07-23T00:00:00Z",
+  updatedAt: "2026-07-23T00:00:00Z",
   snapshotSecciones: {
     secciones: [
       {

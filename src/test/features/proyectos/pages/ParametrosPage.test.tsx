@@ -84,6 +84,62 @@ describe("ParametrosPage", () => {
     });
   });
 
+  // Con CI 0 % guardado, mandar `null` es pedir un cambio de CI y el backend lo
+  // rechaza con 400: ese cambio sólo se admite en PUT /proyectos/{id}/ci.
+  it("conserva un CI de 0 % al guardar el resto de parámetros", async () => {
+    let sentBody: unknown = null;
+    server.use(
+      http.get(`${API}/proyectos/:id/parametros`, () =>
+        HttpResponse.json({ ...parametrosFixture, porcentajeIndirecto: 0 }),
+      ),
+      http.put(`${API}/proyectos/:id/parametros`, async ({ request }) => {
+        sentBody = await request.json();
+        return HttpResponse.json(parametrosFixture);
+      }),
+    );
+    const { user } = renderConProviders(
+      <Routes>
+        <Route path="/proyectos/:id/parametros" element={<ParametrosPage />} />
+      </Routes>,
+      { ruta: "/proyectos/01927f4e-1a2b-7c3d-8e4f-000000000001/parametros" },
+    );
+
+    await screen.findByDisplayValue("5");
+    await user.click(screen.getByRole("button", { name: /guardar parámetros/i }));
+
+    await waitFor(() => expect(sentBody).toMatchObject({ porcentajeIndirecto: 0 }));
+  });
+
+  // El backend guarda la fracción a 4 decimales: 12.345 % da 400 en /ci y se
+  // redondeaba en silencio en /parametros.
+  it("rechaza porcentajes con más de dos decimales antes de enviarlos", async () => {
+    const puts: string[] = [];
+    server.use(
+      http.put(`${API}/proyectos/:id/:recurso`, ({ params }) => {
+        puts.push(String(params.recurso));
+        return HttpResponse.json(parametrosFixture);
+      }),
+    );
+    const { user } = renderConProviders(
+      <Routes>
+        <Route path="/proyectos/:id/parametros" element={<ParametrosPage />} />
+      </Routes>,
+      { ruta: "/proyectos/01927f4e-1a2b-7c3d-8e4f-000000000001/parametros" },
+    );
+
+    const ci = await screen.findByLabelText(/CI del proyecto/i);
+    await user.clear(ci);
+    await user.type(ci, "12.345");
+    await user.click(screen.getByRole("button", { name: /guardar CI/i }));
+    const hm = await screen.findByDisplayValue("5");
+    await user.clear(hm);
+    await user.type(hm, "7.125");
+    await user.click(screen.getByRole("button", { name: /guardar parámetros/i }));
+
+    expect(await screen.findAllByText(/máximo 2 decimales/i)).toHaveLength(2);
+    expect(puts).toEqual([]);
+  });
+
   it("incluye Presentación y Codificación en el cuerpo del PUT (plan 039)", async () => {
     let sentBody: Record<string, unknown> = {};
     server.use(

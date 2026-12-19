@@ -8,6 +8,7 @@ import {
   apuManualCompletoResponseSchema,
 } from "@/api/schemas";
 import type { ApuCrearRequest, ApuManualCompletoRequest } from "@/api/contract";
+import { notificarError } from "@/lib/manejoErrores";
 
 export function useApus(presupuestoId: string, filtros?: Record<string, unknown>) {
   return useQuery({
@@ -67,5 +68,6 @@ export function useDuplicarApu(presupuestoId: string) {
       qc.setQueryData(qk.apu(data.id), data);
       qc.invalidateQueries({ queryKey: qk.apus(presupuestoId) });
     },
+    onError: (error) => notificarError(error, "Error al duplicar el APU"),
   });
 }

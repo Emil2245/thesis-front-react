@@ -163,6 +163,9 @@ Estado: todos **corregidos** salvo los marcados 🔴, que son del backend.
 | 34  | `advertencias?: string[]`                                                                                           | `List<AdvertenciaPlantillaResponse>` — objetos `{insumoCodigo, motivo, mensaje}`                                                                                      | `049`        |
 | 35  | Handlers de admin con `{contenido, total, pagina, tamano}`                                                          | `Page<T>` = `{items, total, page, size, totalPaginas}`                                                                                                                | `050`        |
 
+> **Corrección a la fila 30 (2026-12-17).** Contra Core real, borrar un insumo en uso ya devuelve
+> **409 `insumo-en-uso`**. `PROBLEM_TYPES` y el handler de MSW reflejan ese código.
+
 ### 2.4 Tests y capturas que mentían
 
 | #   | Qué                                                                                                                                                                                                                                                                                                                      | Plan  |
@@ -180,7 +183,7 @@ Estado: todos **corregidos** salvo los marcados 🔴, que son del backend.
 Verificados leyendo `origin/main @ c337950`. **Aquí no se arreglan**; están anotados para quien
 lleve el backend.
 
-1. **Se puede borrar un insumo referenciado por APUs.**
+1. **Se puede borrar un insumo referenciado por APUs.** _Resuelto (verificado 2026-12-18): el backend cuenta los usos reales, responde 409 `insumo-en-uso` y `GET …/usos` devuelve los APU._
 
    ```java
    // InsumoCrudService:83-85
@@ -192,7 +195,7 @@ lleve el backend.
    La guarda de las líneas 74-78 —«No se puede eliminar el insumo: está referenciado en N partes de
    APU»— nunca dispara. Y `GET /{insumoId}/usos` devuelve `List.of()`.
 
-2. **Las bases personales no son utilizables.** `BasesPersonalesResource` tiene `GET`, `POST` y
+2. **Las bases personales no son utilizables.** _Resuelto (plan 044): CRUD `/bases-personales/{id}/insumos` con su importación; prueba `BasesPersonalesInsumosIT`._ `BasesPersonalesResource` tiene `GET`, `POST` y
    `DELETE`, pero **ningún endpoint mete insumos dentro**; `CopiaBaseService` rechaza cualquier
    `fuenteTipo` que no sea `CENTRAL` o `PROYECTO`; e `InsumoCatalogoService` nunca emite
    `PERSONAL`, así que no salen en ninguna búsqueda. Un contenedor con nombre, vacío e invisible.
@@ -202,7 +205,7 @@ lleve el backend.
    violaciones con `findFirst()`, así que marcar el campo concreto en un formulario es imposible
    con este contrato. ¿Se añade, o la validación por campo se hace solo en el cliente con Zod?
 
-4. **No hay lectura de los insumos de una base central.** Los cuatro endpoints de
+4. **No hay lectura de los insumos de una base central.** _Resuelto: `GET /bases-centrales/{id}/insumos`._ Los cuatro endpoints de
    `/admin/bases-centrales/{id}/insumos` son de escritura; el único `@GET` del recurso lista bases.
    Sin lectura no hay tabla, y sin tabla no hay editar ni borrar por fila (S-39 quedó a medias a
    propósito).
@@ -221,9 +224,9 @@ Cosas que no dan error y te hacen perder una tarde.
   project references, así que siempre sale 0. El real es **`pnpm run typecheck`** (`tsc -b
 --noEmit`). Un commit se dio por limpio con el comando falso llevando 8 errores dentro.
 - **pnpm, no npm.** Los scripts de `verify` encadenan `pnpm run`.
-- **No hay CI.** `.github/` está en `.gitignore` (commit `7635176`, «bypass workflow token
-  requirement») y el directorio no existe. Cualquier guarda que quieras hacer cumplir tiene que ir
-  dentro de `pnpm run verify`, no en un workflow: allí sería letra muerta.
+- **CI:** `.github/workflows/ci.yml` está versionado desde que se dejó de ignorar `.github/`
+  (verificado 2026-12-18). Aun así, toda guarda debe ir dentro de `pnpm run verify`, que es lo que
+  corre en local y en CI.
 - **Playwright reutiliza el dev server.** `playwright.config.ts` usa `reuseExistingServer`; si
   tocas un componente y las capturas siguen viendo lo viejo, reinicia `vite`.
 - **jsdom no aplica `pointer-events`.** Un `DropdownMenuItem disabled` de Radix **sí** dispara

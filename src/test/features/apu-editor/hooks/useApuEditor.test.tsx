@@ -628,4 +628,41 @@ describe("useApuEditor", () => {
     expect(filaOk?.mensajesValidacion?.precioOverride).toBeUndefined();
     expect(filaOk?.estado).toBe("estable");
   });
+
+  describe("precio importado con más de 2 decimales", () => {
+    const detalleId = apuDetalleFixture.secciones[0].detalles[0].id;
+
+    async function editarPrecio(valor: string, precioHeredado = true) {
+      const apu = structuredClone(apuDetalleFixture);
+      Object.assign(apu.secciones[0].detalles[0], { precioEfectivo: 4.123457, precioHeredado });
+      const cuerpos: unknown[] = [];
+      server.use(
+        http.patch(`${API}/apus/:id/detalles/:did`, async ({ request }) => {
+          cuerpos.push(await request.json());
+          return HttpResponse.json(apu);
+        }),
+      );
+      const { wrapper } = crearConFixture(apu);
+      const { result } = renderHook(() => useApuEditor(APU_ID, PRESUPUESTO_ID), { wrapper });
+      await act(() => result.current.editarCelda(detalleId, "precioOverride", valor));
+      return { cuerpos, fila: result.current.secciones[0].filas[0] };
+    }
+
+    it.each([true, false])("confirmarlo sin cambios no hace PATCH (heredado: %s)", async (h) => {
+      const { cuerpos, fila } = await editarPrecio("4.123457", h);
+      expect(cuerpos).toEqual([]);
+      expect(fila.estado).toBe("estable");
+    });
+
+    it("un precio nuevo con 3 decimales se rechaza y con 2 se envía", async () => {
+      const rechazado = await editarPrecio("4.125");
+      expect(rechazado.cuerpos).toEqual([]);
+      expect(rechazado.fila.mensajesValidacion.precioOverride).toBe("Máximo 2 decimales");
+      expect((await editarPrecio("4.12")).cuerpos).toEqual([{ precioOverride: "4.12" }]);
+    });
+
+    it("vaciar un precio propio vuelve a heredar", async () => {
+      expect((await editarPrecio("", false)).cuerpos).toEqual([{ precioOverride: null }]);
+    });
+  });
 });

@@ -1,13 +1,17 @@
-import { describe, expect, it, beforeEach } from "vitest";
+import { describe, expect, it, beforeEach, vi } from "vitest";
+import { toast } from "sonner";
 import { http, HttpResponse } from "msw";
 import { renderConProviders } from "@/test/render";
 import { screen, waitFor } from "@testing-library/react";
 import { Route, Routes } from "react-router-dom";
 import { ResumenProyectoPage } from "@/features/proyectos/pages/ResumenProyectoPage";
 import { useSesionStore } from "@/features/auth/sesion";
+import { problema } from "@/test/handlers";
 import { server } from "@/test/server";
 import { usuarioFixture } from "@/test/fixtures/auth";
 import { PROYECTO_1, parametrosFixture } from "@/test/fixtures/proyectos";
+
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 describe("ResumenProyectoPage", () => {
   beforeEach(() => {
@@ -56,6 +60,28 @@ describe("ResumenProyectoPage", () => {
       expect(screen.getByText("Puente Ambato")).toBeInTheDocument();
     });
     expect(screen.queryByText(/indirectos no configurado/i)).not.toBeInTheDocument();
+  });
+
+  it("si el borrado falla, lo dice y no abandona el proyecto", async () => {
+    server.use(
+      http.delete(`*/api/v1/proyectos/:id`, () =>
+        problema(500, "servidor", "Error interno del servidor"),
+      ),
+    );
+    const { user } = renderConProviders(
+      <Routes>
+        <Route path="/proyectos" element={<p>Listado</p>} />
+        <Route path="/proyectos/:id" element={<ResumenProyectoPage />} />
+      </Routes>,
+      { ruta: `/proyectos/${PROYECTO_1}` },
+    );
+
+    await user.click(await screen.findByLabelText("Más acciones"));
+    await user.click(await screen.findByRole("menuitem", { name: /eliminar/i }));
+    await user.click(await screen.findByRole("button", { name: "Eliminar" }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Error interno del servidor"));
+    expect(screen.queryByText("Listado")).not.toBeInTheDocument();
   });
 
   it("muestra el nombre del proyecto", async () => {

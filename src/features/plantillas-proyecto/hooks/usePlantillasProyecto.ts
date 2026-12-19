@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { plantillaProyectoSchema, proyectoDesdePlantillaSchema } from "@/api/schemas";
 import type { PlantillaProyectoCrearRequest, ProyectoDesdePlantillaRequest } from "@/api/contract";
+import { notificarError } from "@/lib/manejoErrores";
 
 export function usePlantillasProyecto() {
   return useQuery({
@@ -23,7 +24,7 @@ export function useGuardarPlantillaProyecto(proyectoId: string) {
       qc.invalidateQueries({ queryKey: qk.plantillasProyecto() });
       toast.success("Plantilla guardada");
     },
-    onError: () => toast.error("Error al guardar la plantilla"),
+    onError: (error) => notificarError(error, "Error al guardar la plantilla"),
   });
 }
 
@@ -44,7 +45,7 @@ export function useCrearDesdePlantilla() {
       qc.invalidateQueries({ queryKey: qk.proyectos() });
       toast.success("Proyecto creado desde la plantilla");
     },
-    onError: () => toast.error("Error al crear el proyecto"),
+    onError: (error) => notificarError(error, "Error al crear el proyecto"),
   });
 }
 
@@ -56,6 +57,6 @@ export function useEliminarPlantillaProyecto() {
       qc.invalidateQueries({ queryKey: qk.plantillasProyecto() });
       toast.success("Plantilla eliminada");
     },
-    onError: () => toast.error("Error al eliminar la plantilla"),
+    onError: (error) => notificarError(error, "Error al eliminar la plantilla"),
   });
 }

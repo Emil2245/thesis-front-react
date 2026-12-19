@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Field } from "@/components/ui/field";
 import { ApiError } from "@/api/problem";
+import { mensajeDeError } from "@/lib/manejoErrores";
 import { restablecerSchema } from "../schemas";
 import { useRestablecerPassword } from "../hooks/useAuthMutaciones";
 
@@ -20,9 +21,11 @@ export function RestablecerPage() {
   const restablecer = useRestablecerPassword();
   const [exito, setExito] = useState(false);
   const [expirado, setExpirado] = useState(false);
+  const [errorGeneral, setErrorGeneral] = useState("");
 
   async function onSubmit(data: { password: string; passwordConfirmacion: string }) {
     if (!token) return;
+    setErrorGeneral("");
     try {
       await restablecer.mutateAsync({
         token,
@@ -33,6 +36,8 @@ export function RestablecerPage() {
     } catch (e) {
       if (e instanceof ApiError && e.is("token-invalido-o-expirado")) {
         setExpirado(true);
+      } else {
+        setErrorGeneral(mensajeDeError(e, "No se pudo restablecer la contraseña"));
       }
     }
   }
@@ -75,6 +80,11 @@ export function RestablecerPage() {
         </CardHeader>
         <CardContent>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            {errorGeneral && (
+              <p role="alert" className="text-sm text-peligro">
+                {errorGeneral}
+              </p>
+            )}
             <Field>
               <Label htmlFor="password">Nueva contraseña</Label>
               <Input id="password" type="password" {...form.register("password")} />

@@ -118,7 +118,7 @@ const insumos = [
     tipo: "MATERIAL",
     unidad: "kg",
     precioUnitario: 12.5,
-    fechaActualizacion: "2026-03-15T00:00:00",
+    fechaActualizacion: "2026-03-15T00:00:00Z",
     desactualizado: false,
   },
   {
@@ -128,7 +128,7 @@ const insumos = [
     tipo: "MATERIAL",
     unidad: "m3",
     precioUnitario: 18.0,
-    fechaActualizacion: "2025-11-20T00:00:00",
+    fechaActualizacion: "2025-11-20T00:00:00Z",
     desactualizado: true,
   },
   {
@@ -138,7 +138,7 @@ const insumos = [
     tipo: "MANO_OBRA",
     unidad: "h",
     precioUnitario: 8.5,
-    fechaActualizacion: "2026-02-01T00:00:00",
+    fechaActualizacion: "2026-02-01T00:00:00Z",
     desactualizado: false,
   },
   {
@@ -148,7 +148,7 @@ const insumos = [
     tipo: "EQUIPO",
     unidad: "h",
     precioUnitario: 45.0,
-    fechaActualizacion: "2026-03-01T00:00:00",
+    fechaActualizacion: "2026-03-01T00:00:00Z",
     desactualizado: false,
   },
 ];
@@ -202,7 +202,6 @@ const apuDetalle = {
           descripcion: "Retroexcavadora",
           esHerramientaMenor: false,
           insumoId: "15",
-          apuAuxiliarId: null,
           cantidad: 1,
           rendimiento: 0.05,
           unidad: "h",
@@ -224,7 +223,6 @@ const apuDetalle = {
           descripcion: "Albañil",
           esHerramientaMenor: false,
           insumoId: "13",
-          apuAuxiliarId: null,
           cantidad: 1,
           rendimiento: 0.1,
           unidad: "h",
@@ -239,7 +237,6 @@ const apuDetalle = {
           descripcion: "Peón",
           esHerramientaMenor: false,
           insumoId: "14",
-          apuAuxiliarId: null,
           cantidad: 2,
           rendimiento: 0.1,
           unidad: "h",
@@ -265,7 +262,7 @@ const versiones = [
     notas: "Versión inicial",
     esVigente: false,
     totalGeneral: "18000.000000",
-    fechaCreacion: "2026-06-01T00:00:00",
+    fechaCreacion: "2026-06-01T00:00:00Z",
   },
   {
     presupuestoId: PRESUPUESTO_V2,
@@ -273,7 +270,7 @@ const versiones = [
     notas: "Corrección APU hormigón",
     esVigente: true,
     totalGeneral: "18500.000000",
-    fechaCreacion: "2026-07-01T00:00:00",
+    fechaCreacion: "2026-07-01T00:00:00Z",
   },
 ];
 const presupuesto = {
@@ -463,8 +460,8 @@ const plantillasSistema = [
     nombre: "Excavación típica",
     descripcionRubro: "Plantilla base para excavaciones",
     tipo: "SISTEMA",
-    createdAt: "2026-01-01T00:00:00",
-    updatedAt: "2026-01-01T00:00:00",
+    createdAt: "2026-01-01T00:00:00Z",
+    updatedAt: "2026-01-01T00:00:00Z",
   },
 ];
 
@@ -474,8 +471,8 @@ const plantillasPersonales = [
     nombre: "Mi plantilla",
     descripcionRubro: "Plantilla personal",
     tipo: "PERSONAL",
-    createdAt: "2026-07-20T00:00:00",
-    updatedAt: "2026-07-20T00:00:00",
+    createdAt: "2026-07-20T00:00:00Z",
+    updatedAt: "2026-07-20T00:00:00Z",
   },
 ];
 
@@ -503,7 +500,10 @@ test("01-login", async ({ page }, testInfo) => {
     route.fulfill({
       status: 401,
       contentType: "application/json",
-      body: JSON.stringify({ error: "No autorizado" }),
+      body: JSON.stringify({
+        codigo: "token-invalido-o-expirado",
+        mensaje: "Refresh token inválido o expirado",
+      }),
     }),
   );
   await page.addInitScript(() => localStorage.clear());

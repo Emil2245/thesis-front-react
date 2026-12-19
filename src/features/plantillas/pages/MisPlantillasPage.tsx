@@ -101,10 +101,14 @@ function TablaPlantillas({
 
   const handleRenombrar = async () => {
     if (!nuevoNombre.trim() || !renombrarId) return;
-    await renombrar.mutateAsync({
-      id: renombrarId,
-      body: { nombre: nuevoNombre.trim() },
-    });
+    try {
+      await renombrar.mutateAsync({
+        id: renombrarId,
+        body: { nombre: nuevoNombre.trim() },
+      });
+    } catch {
+      return; // El hook ya mostró el motivo; el diálogo sigue abierto con lo escrito.
+    }
     setRenombrarId(null);
     setNuevoNombre("");
   };

@@ -10,5 +10,14 @@ import { ApiError } from "@/api/problem";
  * no manda. Sin ese array, tragarse el 400 dejaba al usuario sin ninguna señal.
  */
 export function notificarError(error: unknown, fallback = "Ocurrió un error inesperado") {
-  toast.error(error instanceof ApiError ? error.problem.mensaje || fallback : fallback);
+  toast.error(mensajeDeError(error, fallback));
+}
+
+/**
+ * Sin respuesta del servidor (`sin-respuesta`) el mensaje es el de axios, en
+ * inglés: ahí vale más el texto propio de la pantalla.
+ */
+export function mensajeDeError(error: unknown, fallback: string): string {
+  if (!(error instanceof ApiError) || error.slug === "sin-respuesta") return fallback;
+  return error.problem.mensaje || fallback;
 }

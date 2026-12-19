@@ -4,6 +4,7 @@ import { qk } from "@/api/queryKeys";
 import { parametrosSistemaSchema } from "@/api/schemas";
 import type { ParametrosSistemaEditarRequest } from "@/api/contract";
 import { toast } from "sonner";
+import { notificarError } from "@/lib/manejoErrores";
 
 // El backend expone esta lectura sin rol de admin, en el recurso de
 // proyectos (ProyectoResource:91-94), no en el recurso admin (plan 027).
@@ -26,6 +27,6 @@ export function useActualizarParametros() {
       qc.setQueryData(qk.adminParametros(), data);
       toast.success("Parámetros actualizados");
     },
-    onError: () => toast.error("Error al actualizar parámetros"),
+    onError: (error) => notificarError(error, "Error al actualizar parámetros"),
   });
 }

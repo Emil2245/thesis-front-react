@@ -4,6 +4,7 @@ import { qk } from "@/api/queryKeys";
 import type { AgregarPlantillasRequest, PresupuestoResponse } from "@/api/contract";
 import { toast } from "sonner";
 import { agregarPlantillasResponseSchema, presupuestoSchema } from "@/api/schemas";
+import { notificarError } from "@/lib/manejoErrores";
 
 export function useAgregarDesdePlantillas(presupuestoId: string) {
   const queryClient = useQueryClient();
@@ -19,6 +20,7 @@ export function useAgregarDesdePlantillas(presupuestoId: string) {
       queryClient.setQueryData(qk.presupuesto(presupuestoId), data.presupuesto);
       queryClient.invalidateQueries({ queryKey: qk.apus(presupuestoId) });
       queryClient.invalidateQueries({ queryKey: qk.presupuestoValidacion(presupuestoId) });
+      queryClient.invalidateQueries({ queryKey: qk.presupuestoResumen(presupuestoId) });
       queryClient.invalidateQueries({ queryKey: qk.cronograma(presupuestoId) });
     },
   });
@@ -27,9 +29,13 @@ export function useAgregarDesdePlantillas(presupuestoId: string) {
 export function useRubroMutaciones(presupuestoId: string) {
   const queryClient = useQueryClient();
 
+  // El resumen por componente y el cronograma son consultas aparte: sin
+  // invalidarlas, el desglose seguía en el total anterior tras cada cambio.
   const onSuccess = (data: PresupuestoResponse) => {
     queryClient.setQueryData(qk.presupuesto(presupuestoId), data);
     queryClient.invalidateQueries({ queryKey: qk.presupuestoValidacion(presupuestoId) });
+    queryClient.invalidateQueries({ queryKey: qk.presupuestoResumen(presupuestoId) });
+    queryClient.invalidateQueries({ queryKey: qk.cronograma(presupuestoId) });
   };
 
   const agregar = useMutation({
@@ -51,7 +57,7 @@ export function useRubroMutaciones(presupuestoId: string) {
       onSuccess(data);
       toast.success("Rubro agregado");
     },
-    onError: () => toast.error("Error al agregar rubro"),
+    onError: (error) => notificarError(error, "Error al agregar rubro"),
   });
 
   const actualizarCantidad = useMutation({
@@ -73,7 +79,7 @@ export function useRubroMutaciones(presupuestoId: string) {
       onSuccess(data);
       toast.success("Cantidad actualizada");
     },
-    onError: () => toast.error("Error al actualizar cantidad"),
+    onError: (error) => notificarError(error, "Error al actualizar cantidad"),
   });
 
   const eliminar = useMutation({
@@ -86,7 +92,7 @@ export function useRubroMutaciones(presupuestoId: string) {
       onSuccess(data);
       toast.success("Rubro eliminado");
     },
-    onError: () => toast.error("Error al eliminar rubro"),
+    onError: (error) => notificarError(error, "Error al eliminar rubro"),
   });
 
   return { agregar, actualizarCantidad, eliminar };

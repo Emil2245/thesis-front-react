@@ -10,6 +10,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EncabezadoPagina } from "@/components/comunes/EncabezadoPagina";
 import {
   ESCALA_PORCENTAJE,
+  MENSAJE_DECIMALES_PORCENTAJE,
+  cabeEnPorcentajeGuardado,
   fraccionAPorcentaje,
   parsearEntradaNumerica,
   porcentajeAFraccion,
@@ -38,7 +40,11 @@ const fraccion = z
   .refine((v) => {
     const n = parsearEntradaNumerica(v, ESCALA_PORCENTAJE);
     return n !== null && n >= 0 && n <= 100;
-  }, "Debe estar entre 0 y 100 %");
+  }, "Debe estar entre 0 y 100 %")
+  .refine((v) => {
+    const n = parsearEntradaNumerica(v, ESCALA_PORCENTAJE);
+    return n === null || cabeEnPorcentajeGuardado(n);
+  }, MENSAJE_DECIMALES_PORCENTAJE);
 
 const RANGOS = [
   ["rangoHmMin", "rangoHmMax", "HM"],

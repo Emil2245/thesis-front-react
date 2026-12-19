@@ -32,20 +32,33 @@ vi.mock("@/features/apu-editor/components/SelectorInsumo", () => ({
   }: {
     abierto: boolean;
     tipo: SeccionTipo;
-    onSeleccionar: (seleccion: { seccionTipo: SeccionTipo; insumoId: string }) => void;
+    onSeleccionar: (
+      seleccion: { seccionTipo: SeccionTipo; insumoId: string },
+      insumo: { codigo: string; descripcion: string; unidad: string },
+    ) => void;
   }) =>
     abierto ? (
       <div>
         <button
           type="button"
-          onClick={() => onSeleccionar({ seccionTipo: tipo, insumoId: IDS[tipo] })}
+          onClick={() =>
+            onSeleccionar(
+              { seccionTipo: tipo, insumoId: IDS[tipo] },
+              { codigo: `C-${tipo}`, descripcion: "Insumo elegido", unidad: "u" },
+            )
+          }
         >
           Seleccionar {tipo}
         </button>
         {tipo === "MATERIAL" && (
           <button
             type="button"
-            onClick={() => onSeleccionar({ seccionTipo: tipo, insumoId: MATERIAL_ALTERNATIVO })}
+            onClick={() =>
+              onSeleccionar(
+                { seccionTipo: tipo, insumoId: MATERIAL_ALTERNATIVO },
+                { codigo: "C-ALT", descripcion: "Insumo alternativo", unidad: "u" },
+              )
+            }
           >
             Seleccionar MATERIAL alternativo
           </button>
@@ -74,6 +87,24 @@ async function agregar(user: ReturnType<typeof renderConProviders>["user"], secc
 }
 
 describe("FormularioApuManualCompleto", () => {
+  // El selector busca en toda la base (y en las centrales); el formulario
+  // resolvía el nombre contra los primeros 200 insumos del proyecto y, fuera de
+  // ellos, enseñaba el UUID.
+  it("nombra el insumo elegido aunque no esté en la primera página de la base", async () => {
+    server.use(
+      http.get(`${API}/proyectos/:id/insumos`, () =>
+        HttpResponse.json({ items: [], page: 0, size: 200, total: 661, totalPaginas: 4 }),
+      ),
+    );
+    const { user } = renderFormulario();
+
+    await agregar(user, "MATERIAL");
+
+    expect(screen.getByRole("region", { name: "MATERIAL" })).toHaveTextContent(
+      "C-MATERIAL — Insumo elegido",
+    );
+  });
+
   it("muestra las cuatro secciones vacías, omite el código autogenerado y cancela sin enviar", async () => {
     let posts = 0;
     server.use(

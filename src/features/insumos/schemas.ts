@@ -1,44 +1,51 @@
 import { z } from "zod";
-import { parsearEntradaDecimal } from "@/lib/decimal";
+import { cabeEnPrecio, MENSAJE_DECIMALES_PRECIO, parsearEntradaDecimal } from "@/lib/decimal";
 
-const precioPositivo = z
-  .string()
-  .refine((v) => parsearEntradaDecimal(v) !== null, "Ingresa un número válido")
-  .refine((v) => Number(parsearEntradaDecimal(v)) > 0, "El precio debe ser mayor que 0");
+/** Igual que el backend: más de 2 decimales sólo si es el precio ya guardado. */
+const precioPositivo = (guardado?: number) =>
+  z
+    .string()
+    .refine((v) => parsearEntradaDecimal(v) !== null, "Ingresa un número válido")
+    .refine((v) => Number(parsearEntradaDecimal(v)) > 0, "El precio debe ser mayor que 0")
+    .refine((v) => {
+      const precio = Number(parsearEntradaDecimal(v));
+      return precio === guardado || cabeEnPrecio(precio);
+    }, MENSAJE_DECIMALES_PRECIO);
 
 const base = {
   codigo: z.string().min(1, "El código es obligatorio"),
   descripcion: z.string().min(1, "La descripción es obligatoria"),
 };
 
-export const insumoSchema = z.discriminatedUnion("tipo", [
-  z.object({
-    ...base,
-    tipo: z.literal("MANO_OBRA"),
-    unidad: z.literal("h"),
-    precioUnitario: precioPositivo,
-  }),
-  z.object({
-    ...base,
-    tipo: z.literal("EQUIPO"),
-    unidad: z.literal("h"),
-    precioUnitario: precioPositivo,
-  }),
-  z.object({
-    ...base,
-    tipo: z.literal("MATERIAL"),
-    unidad: z.string().min(1, "La unidad es obligatoria"),
-    precioUnitario: precioPositivo,
-  }),
-  z.object({
-    ...base,
-    tipo: z.literal("TRANSPORTE"),
-    unidad: z.string().min(1, "La unidad es obligatoria"),
-    precioUnitario: precioPositivo,
-  }),
-]);
+export const insumoSchema = (precioGuardado?: number) =>
+  z.discriminatedUnion("tipo", [
+    z.object({
+      ...base,
+      tipo: z.literal("MANO_OBRA"),
+      unidad: z.literal("h"),
+      precioUnitario: precioPositivo(precioGuardado),
+    }),
+    z.object({
+      ...base,
+      tipo: z.literal("EQUIPO"),
+      unidad: z.literal("h"),
+      precioUnitario: precioPositivo(precioGuardado),
+    }),
+    z.object({
+      ...base,
+      tipo: z.literal("MATERIAL"),
+      unidad: z.string().min(1, "La unidad es obligatoria"),
+      precioUnitario: precioPositivo(precioGuardado),
+    }),
+    z.object({
+      ...base,
+      tipo: z.literal("TRANSPORTE"),
+      unidad: z.string().min(1, "La unidad es obligatoria"),
+      precioUnitario: precioPositivo(precioGuardado),
+    }),
+  ]);
 
-export type InsumoFormData = z.input<typeof insumoSchema>;
+export type InsumoFormData = z.input<ReturnType<typeof insumoSchema>>;
 
 export const csvRowSchema = z.object({
   codigo: z.string().min(1),

@@ -42,7 +42,14 @@ export function FilaCapitulo({
       className={cn("flex items-center gap-2 border-b px-2 py-2 hover:bg-muted/50")}
       style={{ paddingLeft: `${nivel * 24 + 8}px` }}
     >
-      <Button variant="ghost" size="icon" className="size-6 shrink-0" onClick={onToggle}>
+      <Button
+        variant="ghost"
+        size="icon"
+        className="size-6 shrink-0"
+        aria-label={`${expandido ? "Contraer" : "Expandir"} capítulo ${capitulo.item}`}
+        aria-expanded={expandido}
+        onClick={onToggle}
+      >
         {tieneHijos ? (
           expandido ? (
             <ChevronDown className="size-4" />

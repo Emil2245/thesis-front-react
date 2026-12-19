@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { renderConProviders } from "@/test/render";
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import { CeldaEditable } from "@/features/apu-editor/components/CeldaEditable";
 
 describe("CeldaEditable", () => {
@@ -109,5 +109,30 @@ describe("CeldaEditable", () => {
     expect(nodoError).not.toBeNull();
     expect(nodoDescrito).toBe(nodoError);
     expect(nodoDescrito?.textContent).toBe("Debe ser mayor que 0");
+  });
+
+  it("confirma el valor exacto, no el texto corto, si se sale sin escribir", async () => {
+    const onCommit = vi.fn(async () => {});
+    const { user } = renderConProviders(
+      <CeldaEditable
+        value="4.123457"
+        texto="4.12"
+        ayuda="Valor exacto importado: 4.123457"
+        onCommit={onCommit}
+        editable
+      />,
+    );
+    await user.click(screen.getByLabelText("Editar valor 4.12"));
+    expect(screen.getByDisplayValue("4.12")).toBeInTheDocument();
+    expect(screen.getByText("Valor exacto importado: 4.123457")).toBeInTheDocument();
+    // El foco llega en el siguiente fotograma; sin él, tabular no saca de la celda.
+    await waitFor(() => expect(screen.getByRole("textbox")).toHaveFocus());
+    await user.tab();
+    expect(onCommit).toHaveBeenLastCalledWith("4.123457");
+
+    await user.click(screen.getByLabelText("Editar valor 4.12"));
+    await user.clear(screen.getByDisplayValue("4.12"));
+    await user.type(screen.getByRole("textbox"), "4.12{Enter}");
+    expect(onCommit).toHaveBeenLastCalledWith("4.12");
   });
 });

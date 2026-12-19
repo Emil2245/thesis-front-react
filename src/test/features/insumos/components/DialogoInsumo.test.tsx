@@ -159,4 +159,77 @@ describe("DialogoInsumo", () => {
     });
     expect(Object.keys(cuerpo ?? {})).not.toContain("precio");
   });
+
+  describe("precio importado con más de 2 decimales", () => {
+    const importado = { ...insumosFixture[0], precioUnitario: 4.123457 };
+
+    function abrirEditar(insumo = importado) {
+      const cuerpos: Record<string, unknown>[] = [];
+      server.use(
+        http.put(`${API}/proyectos/:id/insumos/:insumoId`, async ({ request }) => {
+          cuerpos.push((await request.json()) as Record<string, unknown>);
+          return HttpResponse.json(insumo);
+        }),
+      );
+      const { user } = renderConProviders(
+        <DialogoInsumo
+          abierto={true}
+          onClose={onClose}
+          destino={destinoProyecto("01927f4e-1a2b-7c3d-8e4f-000000000001")}
+          insumo={insumo}
+        />,
+      );
+      return { user, cuerpos };
+    }
+    const guardar = () => screen.getByRole("button", { name: "Guardar cambios" });
+
+    it("lo muestra a 2 decimales con ayuda y lo envía exacto si sólo cambia la descripción", async () => {
+      const { user, cuerpos } = abrirEditar();
+      const precio = await screen.findByLabelText("Precio unitario");
+      expect(precio).toHaveValue("4.12");
+      expect(precio).toHaveAccessibleDescription(/4\.123457.*se conserva si no lo cambias/i);
+
+      // Entrar y salir del campo no cuenta como cambio.
+      await user.click(precio);
+      await user.tab();
+      await user.clear(screen.getByLabelText("Descripción"));
+      await user.type(screen.getByLabelText("Descripción"), "Cemento gris");
+      await user.click(guardar());
+
+      await waitFor(() => expect(cuerpos).toHaveLength(1));
+      expect(cuerpos[0]).toMatchObject({ descripcion: "Cemento gris", precioUnitario: 4.123457 });
+    });
+
+    it("conserva un precio menor que medio centavo aunque se muestre 0.00", async () => {
+      const { user, cuerpos } = abrirEditar({ ...importado, precioUnitario: 0.0012 });
+      expect(await screen.findByLabelText("Precio unitario")).toHaveValue("0.00");
+      await user.click(guardar());
+      await waitFor(() => expect(cuerpos).toHaveLength(1));
+      expect(cuerpos[0]).toMatchObject({ precioUnitario: 0.0012 });
+    });
+
+    it("un precio escrito admite 2 decimales como máximo", async () => {
+      const { user, cuerpos } = abrirEditar();
+      const precio = await screen.findByLabelText("Precio unitario");
+      await user.clear(precio);
+      await user.type(precio, "4.125");
+      await user.click(guardar());
+      expect(await screen.findByText("Máximo 2 decimales")).toBeInTheDocument();
+      expect(cuerpos).toHaveLength(0);
+
+      // Escribir el mismo texto que se mostraba sí es un precio nuevo.
+      await user.clear(precio);
+      await user.type(precio, "4.12");
+      await user.click(guardar());
+      await waitFor(() => expect(cuerpos).toHaveLength(1));
+      expect(cuerpos[0]).toMatchObject({ precioUnitario: 4.12 });
+    });
+
+    it("sin decimales de más no muestra ayuda", async () => {
+      abrirEditar({ ...importado, precioUnitario: 12.5 });
+      const precio = await screen.findByLabelText("Precio unitario");
+      expect(precio).toHaveValue("12.50");
+      expect(precio).not.toHaveAccessibleDescription();
+    });
+  });
 });

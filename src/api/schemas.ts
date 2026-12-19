@@ -633,6 +633,7 @@ export const versionSchema: z.ZodType<PresupuestoVersionResponse, unknown> = z
 export const resumenComponentesSchema: z.ZodType<ResumenComponentesResponse, unknown> = z
   .object({
     porComponente: z.record(z.string(), decimalSchema),
+    costoIndirecto: decimalSchema,
     totalGeneral: decimalSchema,
     ivaReferencial: decimalSchema,
     totalConIva: decimalSchema,

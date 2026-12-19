@@ -68,7 +68,13 @@ http.interceptors.response.use(
 
     if (status === 401 && original && !original._reintentado && !original.url?.includes("/auth/")) {
       original._reintentado = true;
-      const nuevo = refrescar ? await refrescar() : null;
+      // Si otro 401 ya renovó el acceso mientras esta petición viajaba, basta con
+      // repetirla: refrescar de nuevo gastaría otro refresh token.
+      const renovado =
+        accessToken && original.headers.Authorization !== `Bearer ${accessToken}`
+          ? accessToken
+          : null;
+      const nuevo = renovado ?? (refrescar ? await refrescar() : null);
       if (nuevo) {
         setAccessToken(nuevo);
         return http(original);

@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field } from "@/components/ui/field";
 import { ApiError } from "@/api/problem";
+import { mensajeDeError } from "@/lib/manejoErrores";
 import { loginSchema } from "../schemas";
 import { useLogin } from "../hooks/useAuthMutaciones";
 
@@ -29,14 +30,14 @@ export function LoginPage() {
     try {
       await login.mutateAsync(data);
     } catch (e) {
-      if (e instanceof ApiError) {
-        if (e.is("credenciales-invalidas")) {
-          setErrorGeneral("Correo o contraseña incorrectos");
-        } else if (e.is("email-no-verificado")) {
-          setEmailNoVerificado(true);
-        } else if (e.is("cuenta-desactivada")) {
-          setCuentaDesactivada(true);
-        }
+      if (e instanceof ApiError && e.is("credenciales-invalidas")) {
+        setErrorGeneral("Correo o contraseña incorrectos");
+      } else if (e instanceof ApiError && e.is("email-no-verificado")) {
+        setEmailNoVerificado(true);
+      } else if (e instanceof ApiError && e.is("cuenta-desactivada")) {
+        setCuentaDesactivada(true);
+      } else {
+        setErrorGeneral(mensajeDeError(e, "No se pudo iniciar sesión. Intenta nuevamente."));
       }
     }
   }

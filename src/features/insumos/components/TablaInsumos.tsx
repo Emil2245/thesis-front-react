@@ -200,12 +200,10 @@ export function TablaInsumos({
                     try {
                       await eliminar.mutateAsync(insumo.id);
                     } catch (err) {
-                      // No existe ningún `insumo-en-uso`: `InsumoCrudService`
-                      // rechaza el borrado con `validacion` (400) y el motivo
-                      // —incluido el número de APUs— viene ya en `mensaje`. El
-                      // cuerpo de error son dos strings, así que tampoco podía
-                      // traer la lista de usos incrustada; para verla está
-                      // `GET /insumos/{id}/usos`, detrás de «Ver uso».
+                      // 409 `insumo-en-uso`: el motivo —incluido el número de
+                      // APUs— viene ya en `mensaje`. La lista de usos no viaja
+                      // en el error; está en `GET /insumos/{id}/usos`, detrás
+                      // de «Ver uso».
                       notificarError(err, "No se pudo eliminar el insumo");
                     }
                   }}

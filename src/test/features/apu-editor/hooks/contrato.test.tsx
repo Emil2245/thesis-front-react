@@ -121,7 +121,7 @@ describe("contrato de useApus", () => {
 });
 
 // Los nombres de estos params son el seam entero: el backend filtra por `q` y
-// `soloCentrales`, y el hook los compone a partir de `fuente`.
+// `soloCentrales`/`soloLocales`, y el hook los compone a partir de `fuente`.
 describe("contrato de useBusquedaParaApu", () => {
   it("con fuente CENTRAL manda soloCentrales=true junto a q", async () => {
     const peticiones = espiar();
@@ -137,7 +137,9 @@ describe("contrato de useBusquedaParaApu", () => {
     expect(p?.url.searchParams.get("q")).toBe("cemento");
   });
 
-  it("con fuente LOCAL no manda soloCentrales", async () => {
+  // «Local» mandaba la misma petición que «Combinada» y el selector mostraba
+  // también los insumos centrales.
+  it("con fuente LOCAL manda soloLocales=true y no soloCentrales", async () => {
     const peticiones = espiar();
 
     const { result } = renderHook(
@@ -147,7 +149,23 @@ describe("contrato de useBusquedaParaApu", () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     const p = ultima(peticiones, "GET", `/proyectos/${PROYECTO_ID}/insumos/selector`);
+    expect(p?.url.searchParams.get("soloLocales")).toBe("true");
     expect(p?.url.searchParams.has("soloCentrales")).toBe(false);
+    expect(p?.url.searchParams.get("q")).toBe("cemento");
+    expect(result.current.data?.contenido.map((i) => i.fuente)).toEqual(["PROYECTO", "PROYECTO"]);
+  });
+
+  it("con fuente COMBINADA no manda ningún filtro de fuente", async () => {
+    const peticiones = espiar();
+
+    const { result } = renderHook(
+      () => useBusquedaParaApu({ proyectoId: PROYECTO_ID, fuente: "COMBINADA" }),
+      { wrapper },
+    );
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    const p = ultima(peticiones, "GET", `/proyectos/${PROYECTO_ID}/insumos/selector`);
+    expect(p?.url.search).toBe("");
   });
 
   it("sin q no manda el parámetro vacío", async () => {

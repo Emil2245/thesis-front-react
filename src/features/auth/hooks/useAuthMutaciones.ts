@@ -6,6 +6,7 @@ import { setAccessToken } from "@/api/client";
 import { queryClient } from "@/api/queryClient";
 import { notificarError } from "@/lib/manejoErrores";
 import type {
+  AceptarInvitacionRequest,
   LoginRequest,
   PerfilActualizarRequest,
   PasswordCambiarRequest,
@@ -13,8 +14,7 @@ import type {
   RestablecerPasswordRequest,
 } from "@/api/contract";
 import { perfilSchema, tokenSchema, usuarioSchema } from "@/api/schemas";
-import { leerRefreshGuardado } from "../sesion";
-import { useSesionStore } from "../sesion";
+import { conBloqueoDeSesion, leerRefreshGuardado, useSesionStore } from "../sesion";
 
 export function useLogin() {
   const navigate = useNavigate();
@@ -57,6 +57,7 @@ export function useReenviarVerificacion() {
 export function useRecuperarPassword() {
   return useMutation({
     mutationFn: (email: string) => post<void>("/auth/recuperar", { email }),
+    onError: (error) => notificarError(error, "No se pudo enviar el enlace"),
   });
 }
 
@@ -66,17 +67,28 @@ export function useRestablecerPassword() {
   });
 }
 
+export function useAceptarInvitacion() {
+  return useMutation({
+    mutationFn: (body: AceptarInvitacionRequest) => post<void>("/auth/aceptar-invitacion", body),
+  });
+}
+
 export function useCerrarSesion() {
   const cerrar = useSesionStore((s) => s.cerrar);
   return useMutation({
-    mutationFn: () => {
-      const refreshToken = useSesionStore.getState().refreshToken ?? leerRefreshGuardado();
-      if (!refreshToken) return Promise.resolve();
-      return post<void>("/auth/logout", { refreshToken });
-    },
+    // Dentro del bloqueo se revoca el token vigente, no el que otra pestaña ya rotó,
+    // y ninguna puede volver a guardar uno nuevo antes de que se borre.
+    mutationFn: () =>
+      conBloqueoDeSesion(async () => {
+        const refreshToken = leerRefreshGuardado();
+        try {
+          if (refreshToken) await post<void>("/auth/logout", { refreshToken });
+        } finally {
+          cerrar();
+        }
+      }),
     onSettled: () => {
       setAccessToken(null);
-      cerrar();
       queryClient.clear();
     },
   });
@@ -90,6 +102,19 @@ export function useCerrarSesion() {
 export function useActualizarPerfil() {
   return useMutation({
     mutationFn: (body: PerfilActualizarRequest) => putValidado("/perfil", perfilSchema, body),
+    // La cabecera pinta el usuario de la sesión: sin esto seguía el nombre viejo.
+    onSuccess: ({ nombre, email }, pedido) => {
+      const { usuario } = useSesionStore.getState();
+      if (usuario) useSesionStore.setState({ usuario: { ...usuario, nombre, email } });
+      // La respuesta trae el correo vigente: el nuevo no se aplica hasta confirmarlo.
+      if (pedido.email.toLowerCase() === email.toLowerCase()) {
+        toast.success("Perfil actualizado");
+      } else {
+        toast.success(
+          `Confirma el enlace que enviamos a ${pedido.email}. Hasta entonces tu correo sigue siendo ${email}.`,
+        );
+      }
+    },
     onError: (error) => {
       notificarError(error, "No se pudo actualizar el perfil");
     },

@@ -72,6 +72,11 @@ export const APU_REFERENCIADO = "018f8a40-0000-7000-8000-000000000099";
 // `usuario-con-proyectos-impedido` (`TC-12-P38-03-delete-con-proyectos.bru`),
 // que no se pudo provocar por curl sin ensuciar datos del backend real.
 export const USUARIO_CON_PROYECTOS = "018f8a40-0000-7000-8000-000000000199";
+// Editar, desactivar o eliminar este usuario simula el 409 `ultimo-administrador`
+// (`UsuarioAdminService.exigirOtroAdministrador`).
+export const ULTIMO_ADMINISTRADOR = "018f8a40-0000-7000-8000-000000000198";
+// Verificar con este token simula confirmar un cambio a un correo ya ocupado.
+export const TOKEN_CORREO_OCUPADO = "tok-correo-ocupado";
 // `DELETE /admin/valores-referencia/{clave}` con esta clave simula el 404 real
 // comprobado por curl el 2026-09-10: "borrar lo ya borrado".
 export const VALOR_INEXISTENTE = "ZZZ_NO_EXISTE";
@@ -317,7 +322,7 @@ const versionesStub: PresupuestoVersionResponse[] = [
     esVigente: false,
     notas: "Primera versión",
     totalGeneral: asDecimal("1000.000000"),
-    fechaCreacion: "2026-02-01T00:00:00",
+    fechaCreacion: "2026-02-01T00:00:00Z",
   },
   {
     presupuestoId: PRESUPUESTO_V2,
@@ -326,9 +331,18 @@ const versionesStub: PresupuestoVersionResponse[] = [
     origenId: PRESUPUESTO_V1,
     notas: "Segunda versión",
     totalGeneral: asDecimal("1200.000000"),
-    fechaCreacion: "2026-03-01T00:00:00",
+    fechaCreacion: "2026-03-01T00:00:00Z",
   },
 ];
+
+const ultimoAdministrador = (id: unknown) =>
+  id === ULTIMO_ADMINISTRADOR
+    ? problema(
+        409,
+        "ultimo-administrador",
+        "Es el último administrador activo: nombre a otro administrador antes de hacer este cambio",
+      )
+    : undefined;
 
 export const handlers = [
   // El backend expone lectura y escritura en /proyectos/parametros-sistema,
@@ -572,11 +586,17 @@ export const handlers = [
       // entero en cuanto el plan 076 metió validación en el seam.
       HttpResponse.json({ ...usuarioFixture, emailVerificado: false }, { status: 201 }),
   ),
-  http.post(
-    `${API}/auth/verificar-email`,
-    async ({ request }) =>
-      (await soloCampos(request, "token")) ?? new HttpResponse(null, { status: 204 }),
-  ),
+  http.post(`${API}/auth/verificar-email`, async ({ request }) => {
+    const { token } = (await request.clone().json()) as { token?: string };
+    if (token === TOKEN_CORREO_OCUPADO) {
+      return problema(
+        409,
+        "email-ya-registrado",
+        "El correo ya está en uso por otra cuenta; su correo actual no cambia",
+      );
+    }
+    return (await soloCampos(request, "token")) ?? new HttpResponse(null, { status: 204 });
+  }),
   http.post(
     `${API}/auth/reenviar-verificacion`,
     async ({ request }) =>
@@ -594,6 +614,13 @@ export const handlers = [
       new HttpResponse(null, { status: 204 }),
   ),
   http.post(
+    `${API}/auth/aceptar-invitacion`,
+    async ({ request }) =>
+      (await soloCampos(request, "token", "password", "passwordConfirmacion", "aceptaPolitica")) ??
+      new HttpResponse(null, { status: 204 }),
+  ),
+  // Público: la credencial es el propio refresh token, así que no exige Bearer.
+  http.post(
     `${API}/auth/logout`,
     async ({ request }) =>
       (await soloCampos(request, "refreshToken")) ?? new HttpResponse(null, { status: 204 }),
@@ -601,8 +628,13 @@ export const handlers = [
   http.get(`${API}/perfil`, () => HttpResponse.json(perfilFixture)),
   http.put(
     `${API}/perfil`,
+    // El nombre cambia ya; el correo, sólo cuando se confirme el nuevo.
     async ({ request }) =>
-      (await soloCampos(request, "nombre", "email")) ?? HttpResponse.json(perfilFixture),
+      (await soloCampos(request.clone(), "nombre", "email")) ??
+      HttpResponse.json({
+        ...perfilFixture,
+        nombre: ((await request.json()) as { nombre: string }).nombre,
+      }),
   ),
   http.put(
     `${API}/perfil/password`,
@@ -627,14 +659,10 @@ export const handlers = [
   ),
   http.delete(`${API}/proyectos/:id/insumos/:iid`, ({ params }) => {
     if (params.iid === INSUMO_EN_USO) {
-      // `InsumoCrudService.eliminar` rechaza el borrado con
-      // `ProblemaException.validacion(...)`: 400 y código `validacion`, con el
-      // conteo dentro del mensaje. No existe ningún `insumo-en-uso` (cero
-      // apariciones en el backend) ni 409, y `ErrorPayload` no puede llevar la
-      // lista de usos: son dos strings.
+      // `InsumoCrudService.eliminar`: 409 con el conteo dentro del mensaje.
       return problema(
-        400,
-        "validacion",
+        409,
+        "insumo-en-uso",
         "No se puede eliminar el insumo: está referenciado en 2 parte(s) de APU",
       );
     }
@@ -651,9 +679,20 @@ export const handlers = [
       (await soloCampos(request, "fuenteTipo", "baseId", "proyectoId")) ??
       HttpResponse.json(copiaBaseResultadoFixture),
   ),
-  http.get(`${API}/proyectos/:id/insumos/selector`, () =>
-    HttpResponse.json(pagina(insumosBusquedaFixture)),
-  ),
+  // Como `InsumoCatalogoService`: `soloCentrales` deja la base central,
+  // `soloLocales` la del proyecto, y los dos a la vez son un 400.
+  http.get(`${API}/proyectos/:id/insumos/selector`, ({ request }) => {
+    const params = new URL(request.url).searchParams;
+    const soloCentrales = params.get("soloCentrales") === "true";
+    const soloLocales = params.get("soloLocales") === "true";
+    if (soloCentrales && soloLocales) {
+      return problema(400, "validacion", "soloCentrales y soloLocales no pueden usarse a la vez");
+    }
+    const filtrados = insumosBusquedaFixture.filter((i) =>
+      soloCentrales ? i.fuente === "CENTRAL" : soloLocales ? i.fuente === "PROYECTO" : true,
+    );
+    return HttpResponse.json(pagina(filtrados));
+  }),
   http.get(`${API}/bases-centrales`, () => HttpResponse.json(basesCentralesFixture)),
   // Plan 044 del backend: lectura de una base central para cualquier usuario.
   http.get(`${API}/bases-centrales/:id/insumos`, () => HttpResponse.json(pagina(insumosFixture))),
@@ -784,8 +823,8 @@ export const handlers = [
           id: "018f8a1e-0000-7000-8000-000000000099",
           nombre: "Mi plantilla",
           tipo: "PERSONAL",
-          createdAt: "2026-07-23T00:00:00",
-          updatedAt: "2026-07-23T00:00:00",
+          createdAt: "2026-07-23T00:00:00Z",
+          updatedAt: "2026-07-23T00:00:00Z",
         },
         { status: 201 },
       ),
@@ -817,8 +856,8 @@ export const handlers = [
         descripcionRubro: plantillaDetalleFixture.descripcionRubro,
         unidad: plantillaDetalleFixture.unidad,
         tipo: plantillaDetalleFixture.tipo,
-        createdAt: "2026-07-01T00:00:00",
-        updatedAt: "2026-07-01T00:00:00",
+        createdAt: "2026-07-01T00:00:00Z",
+        updatedAt: "2026-07-01T00:00:00Z",
       },
       {
         id: "018f8a1e-0000-7000-8000-000000000002",
@@ -826,8 +865,8 @@ export const handlers = [
         descripcionRubro: "Plantilla personal de replanteo",
         unidad: "m2",
         tipo: "PERSONAL" as const,
-        createdAt: "2026-07-20T00:00:00",
-        updatedAt: "2026-07-20T00:00:00",
+        createdAt: "2026-07-20T00:00:00Z",
+        updatedAt: "2026-07-20T00:00:00Z",
       },
     ].filter((plantilla) => tipos.includes(plantilla.tipo));
     return HttpResponse.json({
@@ -848,8 +887,8 @@ export const handlers = [
           nombre: "Mi plantilla",
           descripcionRubro: "Plantilla personal",
           tipo: "PERSONAL",
-          createdAt: "2026-07-20T00:00:00",
-          updatedAt: "2026-07-20T00:00:00",
+          createdAt: "2026-07-20T00:00:00Z",
+          updatedAt: "2026-07-20T00:00:00Z",
         },
       ]);
     }
@@ -860,8 +899,8 @@ export const handlers = [
         descripcionRubro: plantillaDetalleFixture.descripcionRubro,
         unidad: plantillaDetalleFixture.unidad,
         tipo: plantillaDetalleFixture.tipo,
-        createdAt: "2026-07-01T00:00:00",
-        updatedAt: "2026-07-01T00:00:00",
+        createdAt: "2026-07-01T00:00:00Z",
+        updatedAt: "2026-07-01T00:00:00Z",
       },
     ]);
   }),
@@ -903,8 +942,8 @@ export const handlers = [
         id: "018f8a1e-0000-7000-8000-000000000002",
         nombre: "Renombrada",
         tipo: "PERSONAL",
-        createdAt: "2026-07-20T00:00:00",
-        updatedAt: "2026-07-20T00:00:00",
+        createdAt: "2026-07-20T00:00:00Z",
+        updatedAt: "2026-07-20T00:00:00Z",
       }),
   ),
   http.delete(`${API}/plantillas-apu/:id`, () => new HttpResponse(null, { status: 204 })),
@@ -922,7 +961,7 @@ export const handlers = [
           origenId: PRESUPUESTO_V2,
           notas: "Nueva versión",
           totalGeneral: asDecimal("18500.000000"),
-          fechaCreacion: "2026-07-23T00:00:00",
+          fechaCreacion: "2026-07-23T00:00:00Z",
         },
         { status: 201 },
       ),
@@ -935,7 +974,7 @@ export const handlers = [
       origenId: PRESUPUESTO_V1,
       notas: "Corrección APU hormigón",
       totalGeneral: asDecimal("18500.000000"),
-      fechaCreacion: "2026-07-01T00:00:00",
+      fechaCreacion: "2026-07-01T00:00:00Z",
     }),
   ),
   http.delete(`${API}/presupuestos/:id`, ({ params }) => {
@@ -1301,25 +1340,32 @@ export const handlers = [
     `${API}/admin/usuarios/:id`,
     async ({ request, params }) =>
       (await soloCampos(request, "nombre", "rol", "activo")) ??
+      ultimoAdministrador(params.id) ??
       HttpResponse.json({
         ...usuariosAdminFixture[1],
         id: String(params.id),
       }),
   ),
-  http.post(`${API}/admin/usuarios/:id/desactivar`, ({ params }) =>
-    HttpResponse.json({ ...usuariosAdminFixture[1], id: String(params.id), activo: false }),
+  http.post(
+    `${API}/admin/usuarios/:id/desactivar`,
+    ({ params }) =>
+      ultimoAdministrador(params.id) ??
+      HttpResponse.json({ ...usuariosAdminFixture[1], id: String(params.id), activo: false }),
   ),
   http.post(`${API}/admin/usuarios/:id/reactivar`, ({ params }) =>
     HttpResponse.json({ ...usuariosAdminFixture[2], id: String(params.id), activo: true }),
   ),
-  http.delete(`${API}/admin/usuarios/:id`, ({ params }) =>
-    params.id === USUARIO_CON_PROYECTOS
-      ? problema(
-          409,
-          "usuario-con-proyectos-impedido",
-          "No se puede eliminar: el usuario tiene proyectos propios",
-        )
-      : new HttpResponse(null, { status: 204 }),
+  http.delete(
+    `${API}/admin/usuarios/:id`,
+    ({ params }) =>
+      ultimoAdministrador(params.id) ??
+      (params.id === USUARIO_CON_PROYECTOS
+        ? problema(
+            409,
+            "usuario-con-proyectos-impedido",
+            "No se puede eliminar: el usuario tiene proyectos propios",
+          )
+        : new HttpResponse(null, { status: 204 })),
   ),
 
   // ———— Admin: plantillas APU de sistema (Plan 078) ————

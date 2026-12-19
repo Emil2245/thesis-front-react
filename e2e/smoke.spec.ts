@@ -5,18 +5,14 @@ const API = "http://localhost:8080/api/v1";
 
 test.describe("smoke", () => {
   test.beforeEach(async ({ page }) => {
-    await page.route(`${API}/auth/me`, (route) =>
-      route.fulfill({
-        status: 401,
-        contentType: "application/json",
-        body: JSON.stringify({ error: "No autorizado" }),
-      }),
-    );
     await page.route(`${API}/auth/refresh`, (route) =>
       route.fulfill({
         status: 401,
         contentType: "application/json",
-        body: JSON.stringify({ error: "Token inválido" }),
+        body: JSON.stringify({
+          codigo: "token-invalido-o-expirado",
+          mensaje: "Refresh token inválido o expirado",
+        }),
       }),
     );
   });
@@ -38,14 +34,17 @@ test.describe("smoke", () => {
       route.fulfill({
         status: 401,
         contentType: "application/json",
-        body: JSON.stringify({ error: "Credenciales inválidas" }),
+        body: JSON.stringify({
+          codigo: "credenciales-invalidas",
+          mensaje: "Correo o contraseña incorrectos",
+        }),
       }),
     );
     await page.goto("/login", { waitUntil: "networkidle" });
     await page.getByLabel(/correo/i).fill("bad@test.com");
     await page.getByLabel(/contraseña/i).fill("wrong");
     await page.getByRole("button", { name: /ingresar/i }).click();
-    await expect(page.getByText(/credenciales inv|llegar a esta página|ingresa/i)).toBeVisible({
+    await expect(page.getByText("Correo o contraseña incorrectos")).toBeVisible({
       timeout: 10000,
     });
   });

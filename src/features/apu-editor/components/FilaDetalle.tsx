@@ -19,7 +19,7 @@ import {
   ContextMenuItem,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
-import { formatearMoneda } from "@/lib/decimal";
+import { ayudaPrecioExacto, formatearMoneda, precioParaCampo } from "@/lib/decimal";
 import { cn } from "@/lib/utils";
 
 interface FilaDetalleProps {
@@ -252,7 +252,11 @@ export function FilaDetalle({
         <td className="px-2.5 num">
           <div className="flex items-center gap-1">
             <CeldaEditable
-              value={String(detalle.precioEfectivo)}
+              value={detalle.precioEfectivo != null ? String(detalle.precioEfectivo) : null}
+              texto={
+                detalle.precioEfectivo != null ? precioParaCampo(detalle.precioEfectivo) : undefined
+              }
+              ayuda={ayudaPrecioExacto(detalle.precioEfectivo)}
               onCommit={(v) => onEditarCelda(detalle.id, "precioOverride", v)}
               editable={!protegida}
               mensajeError={fila.mensajesValidacion.precioOverride}

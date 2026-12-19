@@ -129,7 +129,7 @@ export const versionesFixture: PresupuestoVersionResponse[] = [
     esVigente: false,
     notas: "Versión inicial",
     totalGeneral: asDecimal("18000.000000"),
-    fechaCreacion: "2026-06-01T00:00:00",
+    fechaCreacion: "2026-06-01T00:00:00Z",
   },
   {
     presupuestoId: PRESUPUESTO_V2,
@@ -138,7 +138,7 @@ export const versionesFixture: PresupuestoVersionResponse[] = [
     origenId: PRESUPUESTO_V1,
     notas: "Corrección APU hormigón",
     totalGeneral: asDecimal("18500.000000"),
-    fechaCreacion: "2026-07-01T00:00:00",
+    fechaCreacion: "2026-07-01T00:00:00Z",
   },
 ];
 
@@ -157,11 +157,12 @@ export const validacionFixture: ValidacionPresupuestoResponse = {
 
 export const resumenComponentesFixture: ResumenComponentesResponse = {
   porComponente: {
-    EQUIPO: asDecimal("4000.000000"),
-    MANO_OBRA: asDecimal("6000.000000"),
-    MATERIAL: asDecimal("3000.000000"),
-    TRANSPORTE: asDecimal("1000.000000"),
+    EQUIPO: asDecimal("3600.000000"),
+    MANO_OBRA: asDecimal("5400.000000"),
+    MATERIAL: asDecimal("2700.000000"),
+    TRANSPORTE: asDecimal("900.000000"),
   },
+  costoIndirecto: asDecimal("1400.000000"),
   totalGeneral: asDecimal("14000.000000"),
   ivaReferencial: asDecimal("1680.000000"),
   totalConIva: asDecimal("15680.000000"),

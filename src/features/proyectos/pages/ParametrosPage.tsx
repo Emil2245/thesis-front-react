@@ -13,6 +13,8 @@ import {
 import { useParametrosSistema } from "@/features/admin/hooks/useParametrosSistema";
 import {
   ESCALA_PORCENTAJE,
+  MENSAJE_DECIMALES_PORCENTAJE,
+  cabeEnPorcentajeGuardado,
   fraccionAPorcentaje,
   parsearEntradaNumerica,
   porcentajeAFraccion,
@@ -43,6 +45,7 @@ import {
 import { TriangleAlertIcon } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import type { ParametrosProyectoCiRequest } from "@/api/contract";
+import { notificarError } from "@/lib/manejoErrores";
 
 // `type="number"` delega el separador decimal al locale del NAVEGADOR: en un
 // Chrome en español el 12.5 que manda el servidor se pinta «12,5». El requisito
@@ -98,9 +101,9 @@ export function ParametrosPage() {
 
   const rangos = useMemo<RangosValidacion>(
     () => ({
-      hmMax: sistema?.rangoHmMax ? fraccionAPorcentaje(sistema.rangoHmMax) : 20,
-      ciMax: sistema?.rangoCiMax ? fraccionAPorcentaje(sistema.rangoCiMax) : 100,
-      ivaMax: sistema?.rangoIvaMax ? fraccionAPorcentaje(sistema.rangoIvaMax) : 30,
+      hmMax: sistema ? fraccionAPorcentaje(sistema.rangoHmMax) : 20,
+      ciMax: sistema ? fraccionAPorcentaje(sistema.rangoCiMax) : 100,
+      ivaMax: sistema ? fraccionAPorcentaje(sistema.rangoIvaMax) : 30,
       descuentoMax: sistema?.rangoDescuentoMax
         ? fraccionAPorcentaje(sistema.rangoDescuentoMax)
         : 50,
@@ -115,9 +118,12 @@ export function ParametrosPage() {
     values: params
       ? {
           porcentajeHerramientaMenor: fraccionAPorcentaje(params.porcentajeHerramientaMenor),
-          porcentajeIndirecto: params.porcentajeIndirecto
-            ? fraccionAPorcentaje(params.porcentajeIndirecto)
-            : null,
+          // `!= null`: un CI de 0 % es un valor guardado. Mandar null pediría
+          // cambiarlo, y eso aquí es un 400 (va en PUT /proyectos/{id}/ci).
+          porcentajeIndirecto:
+            params.porcentajeIndirecto != null
+              ? fraccionAPorcentaje(params.porcentajeIndirecto)
+              : null,
           iva: fraccionAPorcentaje(params.iva),
           moneda: params.moneda,
           mostrarSeccionesVacias: params.mostrarSeccionesVacias,
@@ -140,8 +146,8 @@ export function ParametrosPage() {
       await actualizar.mutateAsync(values);
       toast.success("Parámetros actualizados");
       navigate(`/proyectos/${proyectoId}`);
-    } catch {
-      toast.error("Error al guardar parámetros");
+    } catch (error) {
+      notificarError(error, "Error al guardar parámetros");
     }
   });
 
@@ -254,6 +260,10 @@ export function ParametrosPage() {
                     const porcentaje = aPorcentajeNullable(ciValor);
                     if (Number.isNaN(porcentaje)) {
                       setCiError("Ingrese un porcentaje válido.");
+                      return;
+                    }
+                    if (porcentaje != null && !cabeEnPorcentajeGuardado(porcentaje)) {
+                      setCiError(`${MENSAJE_DECIMALES_PORCENTAJE}.`);
                       return;
                     }
                     if (

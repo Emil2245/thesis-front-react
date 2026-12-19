@@ -12,7 +12,9 @@ interface BusquedaParams {
 export function useBusquedaParaApu({ proyectoId, fuente, q }: BusquedaParams) {
   const params: Record<string, unknown> = {};
   if (q) params.q = q;
+  // COMBINADA no manda filtro: el backend une la base central y la del proyecto.
   if (fuente === "CENTRAL") params.soloCentrales = true;
+  if (fuente === "LOCAL") params.soloLocales = true;
 
   return useQuery({
     queryKey: [...qk.insumos(proyectoId, params), "selector"],

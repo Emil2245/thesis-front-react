@@ -11,6 +11,7 @@ import type {
 import { ApiError, type ProblemType } from "@/api/problem";
 import { cronogramaSchema } from "@/api/schemas";
 import { toast } from "sonner";
+import { notificarError } from "@/lib/manejoErrores";
 
 /**
  * Los tres 409 del módulo —ya existe, requiere confirmación y segmento
@@ -56,7 +57,7 @@ export function useCrearCronograma(presupuestoId: string) {
         qc.invalidateQueries({ queryKey: qk.cronograma(presupuestoId) });
         toast.info("Este presupuesto ya tenía cronograma; se recargó el existente");
       } else {
-        toast.error("Error al crear cronograma");
+        notificarError(err, "Error al crear cronograma");
       }
     },
   });
@@ -83,7 +84,7 @@ export function useConfigurarCronograma(
         const perdidas = (err as ApiError).problem.perdidas;
         on409(Array.isArray(perdidas) ? (perdidas as PerdidaAvanceResponse[]) : []);
       } else {
-        toast.error("Error al configurar cronograma");
+        notificarError(err, "Error al configurar cronograma");
       }
     },
   });
@@ -110,11 +111,11 @@ export function useProgramarActividad(cronogramaId: string, presupuestoId: strin
       });
     },
     onError: (err) => {
-      toast.error(
-        es(err, "segmento-solapado")
-          ? "El destino se solapa con otro segmento de la actividad"
-          : "Error al programar la actividad",
-      );
+      if (es(err, "segmento-solapado")) {
+        toast.error("El destino se solapa con otro segmento de la actividad");
+      } else {
+        notificarError(err, "Error al programar la actividad");
+      }
     },
   });
 }
@@ -128,6 +129,6 @@ export function useRevisarCronograma(cronogramaId: string, presupuestoId: string
       void qc.invalidateQueries({ queryKey: qk.cronogramaVistas(cronogramaId) });
       toast.success("Cronograma revisado");
     },
-    onError: () => toast.error("Error al revisar cronograma"),
+    onError: (error) => notificarError(error, "Error al revisar cronograma"),
   });
 }
