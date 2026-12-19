@@ -61,7 +61,7 @@ Lista simple de cosas que faltan o fallan. Por ítem: qué falla, en qué page/s
 - **Preguntas abiertas:** ¿la vista completa de plantilla APU debe mostrar precios/impacts o solo estructura (el snapshot es price-free)? ¿El preview de plantilla de proyecto incluye parámetros y cronograma o solo el árbol? ¿Se quiere catálogo semilla de plantillas de proyecto del sistema o basta con personales?
 
 ## 7. Especificaciones técnicas (DOCX): el error no dice por qué
-- **Estado:** ABIERTO (encontrado el 2026-12-19 en el recorrido de navegador contra OpenShift).
+- **Estado:** HECHO (2026-12-19, `b158512`): `ExportPage` muestra `mensajeDeError(e, "Error al descargar")`; prueba en `ExportPage.test.tsx`. Verificado en OpenShift con el navegador de Orca. Encontrado el mismo día en el recorrido de navegador.
 - **Page/sección:** `/proyectos/:id/documentos` — botón «Descargar» de «Especificaciones técnicas (DOCX)».
 - **Fallo:** si ningún APU del presupuesto tiene especificación técnica, el backend responde `400`
   con `mensaje: "El presupuesto no contiene APUs con Especificaciones Técnicas para exportar"`
