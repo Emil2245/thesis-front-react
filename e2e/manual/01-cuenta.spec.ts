@@ -134,3 +134,37 @@ test("08-cambiar-password", async ({ page }, testInfo) => {
   await expect(tarjeta.getByLabel("Contraseña actual")).toBeVisible();
   await capturar(tarjeta, "08-cambiar-password", testInfo);
 });
+
+test("09-login-bloqueado", async ({ page }, testInfo) => {
+  await sinSesion(page);
+  const mensaje = "Demasiados intentos fallidos. Espere 15 minutos antes de volver a intentarlo.";
+  await page.route(`${API}/auth/login`, (route) =>
+    route.fulfill({
+      status: 429,
+      contentType: "application/json",
+      headers: { "Retry-After": "900" },
+      body: JSON.stringify({ codigo: "demasiados-intentos", mensaje }),
+    }),
+  );
+  await page.goto("/login", { waitUntil: "networkidle", timeout: 30000 });
+  await page.getByLabel("Correo electrónico").fill("ana@ejemplo.ec");
+  await page.getByLabel("Contraseña").fill("Clave1234");
+  await page.getByRole("button", { name: "Ingresar" }).click();
+  await expect(page.getByText(mensaje)).toBeVisible();
+  await capturar(page, "09-login-bloqueado", testInfo, true);
+});
+
+test("10-aceptar-invitacion", async ({ page }, testInfo) => {
+  await sinSesion(page);
+  await page.goto("/aceptar-invitacion?token=tok-invitacion-123", {
+    waitUntil: "networkidle",
+    timeout: 30000,
+  });
+  await expect(
+    page.locator('[data-slot="card-title"]', { hasText: "Activar cuenta" }),
+  ).toBeVisible();
+  await page.getByLabel("Contraseña", { exact: true }).fill("Clave1234");
+  await page.getByLabel("Confirmar contraseña").fill("Clave1234");
+  await page.getByLabel(/acepto la/i).click();
+  await capturar(page, "10-aceptar-invitacion", testInfo, true);
+});

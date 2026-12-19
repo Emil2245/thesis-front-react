@@ -4,7 +4,8 @@ Este capítulo cubre cómo crear una cuenta, verificarla, iniciar sesión, recup
 contraseña, y editar tu perfil. Es lo único que puedes hacer sin sesión iniciada, y lo primero
 que necesitas para llegar al resto del sistema.
 
-Procesos cubiertos: **P-01**, **P-02**, **P-03**, **P-04**.
+Procesos cubiertos: **P-01**, **P-02**, **P-03**, **P-04**. Además, §1.8 explica cómo activar una
+cuenta a la que te invitó un administrador.
 
 ---
 
@@ -112,6 +113,12 @@ correo** (§1.2).
   §1.2.
 - _"Tu cuenta ha sido desactivada. Contacta al administrador."_ → pide a un administrador que la
   reactive.
+- _"Demasiados intentos fallidos. Espere 15 minutos antes de volver a intentarlo."_ → el sistema
+  bloquea temporalmente los intentos de inicio de sesión tras varios fallos seguidos. El texto lo
+  envía el servidor y aparece encima del formulario; espera el tiempo indicado y vuelve a
+  intentarlo (o usa §1.4 si no recuerdas la contraseña).
+
+  ![Aviso de bloqueo por demasiados intentos](../img/01-cuenta/09-login-bloqueado.png)
 
 **Al terminar:** entras a **Proyectos**, o a la pantalla que intentabas abrir antes de que te
 pidiera iniciar sesión.
@@ -241,3 +248,34 @@ correo anterior hasta que verifiques el nuevo.
 
 **Al terminar:** tu contraseña queda actualizada y **tu sesión se cierra**, así que vuelves a
 iniciar sesión con la nueva contraseña (§1.3).
+
+---
+
+## 1.8 Activar una cuenta por invitación <!-- S-05b -->
+
+**Quién puede hacerlo:** quien reciba por correo una invitación de un administrador.
+
+**Antes de empezar**
+
+- Tener el enlace del correo de invitación. Lleva un código incluido; sin él la pantalla no
+  funciona.
+
+**Pasos**
+
+1. Abre el enlace del correo. Llegas a **Activar cuenta**.
+
+   ![Formulario de activar cuenta](../img/01-cuenta/10-aceptar-invitacion.png)
+
+   | Campo                  | ¿Obligatorio? | Formato o valores                    | Si lo dejas vacío o es inválido  |
+   | ---------------------- | ------------- | ------------------------------------ | -------------------------------- |
+   | Contraseña             | Sí            | Ver la política de contraseña (§1.1) | el primer requisito que incumpla |
+   | Confirmar contraseña   | Sí            | Igual a Contraseña                   | _"Las contraseñas no coinciden"_ |
+   | Política de privacidad | Sí            | Casilla                              | El botón queda deshabilitado     |
+
+2. Marca la casilla de la política de privacidad y pulsa **Activar cuenta**.
+
+**Si algo sale mal**
+
+- _"La invitación no es válida o ha expirado."_ → pide al administrador que te envíe una nueva.
+
+**Al terminar:** _"Cuenta activada. Ya puedes iniciar sesión."_ Pulsa **Iniciar sesión** (§1.3).

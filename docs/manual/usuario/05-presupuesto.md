@@ -139,7 +139,9 @@ el presupuesto.
    captura de §5.1). El total de un capítulo con subcapítulos es la suma de todos ellos.
 
 2. Arriba del árbol, la tarjeta **Desglose por componente** reparte el costo entre **Equipo**,
-   **Mano de obra**, **Material** y **Transporte**, cada uno con su monto y su porcentaje.
+   **Mano de obra**, **Material**, **Transporte** y **Costos indirectos**, cada uno con su monto
+   y su porcentaje del total general. Los cinco montos suman el **Total general**: el costo
+   indirecto va como su propio componente, no repartido dentro de los otros.
 
    ![El reparto del total por componente](../img/05-presupuesto/07-resumen-componentes.png)
 

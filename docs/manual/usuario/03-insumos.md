@@ -71,6 +71,11 @@ crear, editar o importar más.
    | Unidad                                           | Sí, salvo mano de obra y equipo | **Mano de obra y Equipo:** fija en **h**, no se puede cambiar. **Material y Transporte:** elige entre las unidades rápidas (h, kg, m3, m2, m, l, un, viaje…) o escribe una propia | Para material o transporte, _"La unidad es obligatoria"_          |
    | Precio unitario / Jornal/hr / Tarifa/hr / Tarifa | Sí                              | Número mayor que 0                                                                                                                                                                | _"Ingresa un número válido"_ o _"El precio debe ser mayor que 0"_ |
 
+   > **El precio admite como máximo 2 decimales** (_"Máximo 2 decimales"_). Un insumo importado
+   > con más decimales se muestra recortado a 2 en este campo y debajo aparece _"Valor exacto
+   > importado: … Se conserva si no lo cambias."_: si no tocas el precio, se guarda tal como estaba.
+   > En las tablas, todos los precios se ven con 2 decimales.
+
    > La etiqueta de este último campo cambia con el tipo: **Jornal/hr** en mano de obra,
    > **Tarifa/hr** en equipo, **Tarifa** en transporte y **Precio unitario** en material.
 
@@ -100,6 +105,7 @@ crear, editar o importar más.
   obligatoria"_ → falta ese campo.
 - _"Ingresa un número válido"_ → el precio no es un número.
 - _"El precio debe ser mayor que 0"_ → el precio es cero o negativo.
+- _"Máximo 2 decimales"_ → el precio tiene más de dos decimales.
 - _"Código duplicado en esta base"_ → ya existe un insumo con ese código en el proyecto; usa
   otro.
 - _"No se puede eliminar el insumo: está referenciado en N parte(s) de APU"_ → el insumo está en
@@ -116,8 +122,8 @@ cambiaste un precio, los APUs que lo usan recalculan de inmediato.
 
 **Antes de empezar**
 
-- Tener listo un archivo CSV con exactamente cuatro columnas, en este orden: `codigo`,
-  `descripcion`, `unidad`, `precio`.
+- Tener listo un archivo CSV con las columnas `codigo`, `descripcion` y `precio`, más `tipo` y
+  `unidad` si las necesitas, en cualquier orden. Solo `tipo` y `unidad` son opcionales.
 
 **Pasos**
 
@@ -125,14 +131,16 @@ cambiaste un precio, los APUs que lo usan recalculan de inmediato.
 
    ![Asistente de importación, paso 1](../img/03-insumos/05-import-paso1.png)
 
-   El asistente avisa: _"Todo lo que importes se crea como insumo de tipo Material. Los equipos
-   y la mano de obra se añaden a mano."_ Si necesitas cargar mano de obra o equipo en bloque, no
-   puedes hacerlo por este camino: agrégalos uno a uno (§3.2).
+   El asistente explica el formato: el `tipo` puede ser `MATERIAL`, `MANO_OBRA`, `EQUIPO` o
+   `TRANSPORTE`; si falta, el insumo se crea como **Material**. La mano de obra y el equipo usan
+   siempre la unidad **h**. Si el código ya existe en la base, se actualizan su descripción,
+   unidad y precio.
 
 2. Si no tienes el archivo listo, pulsa **Descargar plantilla** para bajar un CSV de ejemplo con
    las columnas correctas.
 
-3. Elige el archivo en **Archivo CSV** y pulsa **Importar**.
+3. Elige el archivo en **Archivo CSV**. Debajo aparece cuántas filas detectó y una vista previa
+   con **Código**, **Descripción** y **Tipo detectado**. Pulsa **Importar**.
 
 4. Si alguna fila tiene un problema, el asistente pasa a **Paso 2 de 2 — Importar** y las lista
    una por una, sin bloquear las que sí son válidas.
@@ -141,16 +149,17 @@ cambiaste un precio, los APUs que lo usan recalculan de inmediato.
 
 **Si algo sale mal** (mensajes literales, uno por fila)
 
-- _"Código requerido"_ / _"Descripción requerida"_ → falta esa columna en esa fila.
-- _"Código duplicado dentro del archivo"_ → dos filas del propio archivo usan el mismo código;
-  corrígelo y vuelve a intentar.
-- _"Precio no es un número válido"_ / _"Precio debe ser mayor a 0"_ → revisa la columna
-  `precio` de esa fila.
-- Para mano de obra o equipo, _"Para <TIPO> la unidad debe ser 'h'"_ → la columna `unidad` no
+El asistente lista cada problema como _"Fila N: …"_ con el texto que envía el servidor. Los
+más habituales:
+
+- _"Código duplicado: M-001"_ → dos filas usan el mismo código; corrígelo y vuelve a intentar.
+- _"El precio debe ser mayor que 0"_ → revisa la columna `precio` de esa fila.
+- Para mano de obra o equipo, un aviso de que la unidad debe ser `h` → la columna `unidad` no
   trae `h`.
 
-**Al terminar:** un aviso resume cuántas filas se crearon, cuántas se contaron como
-actualizadas —si el código ya existía en el proyecto— y cuántas tuvieron errores. Las filas con
+**Al terminar:** un aviso resume cuántas filas se crearon, cuántas se actualizaron
+—si el código ya existía en el proyecto—, cuántas quedaron sin cambios y cuántas tuvieron
+errores. Las filas con
 error no se importan; corrige el archivo y repite la importación.
 
 ---
