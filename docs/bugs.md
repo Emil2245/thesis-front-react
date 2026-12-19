@@ -210,7 +210,9 @@ lleve el backend.
    Sin lectura no hay tabla, y sin tabla no hay editar ni borrar por fila (S-39 quedó a medias a
    propósito).
 
-5. **Dos javadoc mienten.** `ProblemaException:10` dice «lo convierte en la respuesta problem+json»
+5. **Dos javadoc mienten.** _Resuelto a medias (verificado 2026-12-19): `DocumentoResource` ya no
+   habla de «ProblemDetails»; `ProblemaException` (línea 11) sigue diciendo «problem+json»._
+   `ProblemaException:10` dice «lo convierte en la respuesta problem+json»
    y `DocumentoResource:32` habla de «ProblemDetails». Los dos construyen `ErrorPayload`. **Lee el
    `entity(...)`, no el comentario.**
 
@@ -298,9 +300,10 @@ tipo ganó: actualiza el test, no lo revientes.
   premisas falsas que 077–081.** Los planes ya no están en el repositorio (historial de git), pero
   la lección se conserva: **comprueba las premisas de un plan contra el código y el backend antes
   de despachar cualquier tarea**, no después.
-- **No hay ningún `SUPER_ADMIN` sembrado** (`V004__seed_escenarios.sql` crea dos `USUARIO`), así que
+- ~~**No hay ningún `SUPER_ADMIN` sembrado** (`V004__seed_escenarios.sql` crea dos `USUARIO`), así que
   ninguna ruta `/admin/**` se puede ejercitar contra el backend real sin promover un usuario a mano
-  en la BD de desarrollo. Se hizo y se revirtió. Sembrar uno es del backend, no de aquí.
+  en la BD de desarrollo. Se hizo y se revirtió. Sembrar uno es del backend, no de aquí.~~
+  **Resuelto (verificado 2026-12-19):** V004 siembra `admin@uce.edu.ec` con rol `SUPER_ADMIN`.
 - **`verify` no comprueba tipos en `e2e/`**, y sigue sin comprobarlos: el punto ciego que ya
   documenta §4 no se tocó en esta ronda.
 
