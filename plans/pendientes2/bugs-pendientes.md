@@ -59,3 +59,20 @@ Lista simple de cosas que faltan o fallan. Por ítem: qué falla, en qué page/s
 - **Panorama:** el backend ya devuelve `tipo` y detalle completo en ambos casos (`GET /plantillas-apu?tipo=`, `GET /plantillas-apu/{id}` con `snapshotSecciones`, `GET /plantillas-proyecto/{id}` con `snapshotEstructura`), así que no hace falta backend nuevo. Para APU ya existe el render de solo lectura reutilizable (`DetallePlantilla.tsx`, usado en el workspace: secciones M/N/O/P con líneas); para proyecto habría que dibujar el árbol del snapshot (capítulos + estructura + parámetros) en modo lectura.
 - **Afecta:** frontend (tabs/badges + diálogo de preview; riesgo bajo) + backend solo por la columna `tipo` en `plantilla_proyecto` (migración + admin CRUD + filtro en listado; riesgo medio-bajo). Vocabulario: no renombrar `CENTRAL` en BD (churn sin ganancia); en UI las bases CENTRALES se etiquetan "Sistema", equivalente funcional a SISTEMA (mismo modelo: `usuario_id NULL`, gestiona SUPER_ADMIN, el usuario solo lee/copia).
 - **Preguntas abiertas:** ¿la vista completa de plantilla APU debe mostrar precios/impacts o solo estructura (el snapshot es price-free)? ¿El preview de plantilla de proyecto incluye parámetros y cronograma o solo el árbol? ¿Se quiere catálogo semilla de plantillas de proyecto del sistema o basta con personales?
+
+## 7. Especificaciones técnicas (DOCX): el error no dice por qué
+- **Estado:** ABIERTO (encontrado el 2026-12-19 en el recorrido de navegador contra OpenShift).
+- **Page/sección:** `/proyectos/:id/documentos` — botón «Descargar» de «Especificaciones técnicas (DOCX)».
+- **Fallo:** si ningún APU del presupuesto tiene especificación técnica, el backend responde `400`
+  con `mensaje: "El presupuesto no contiene APUs con Especificaciones Técnicas para exportar"`
+  (`EspecificacionesCapturaService`), pero la pantalla solo muestra el toast genérico «Error al
+  descargar». El usuario no sabe que tiene que escribir la especificación en algún APU. El 400 es
+  correcto; lo que falla es el mensaje.
+- **Causa:** `ExportPage.tsx` (`handleExport`, ~línea 310) hace `catch { toast.error("Error al
+  descargar") }` y descarta el error. El cronograma, en `useExportar.ts` (`descargarCronograma`),
+  ya muestra `e.problem.mensaje`.
+- **Corrección propuesta:** `catch (e) { toast.error(mensajeDeError(e, "Error al descargar")) }`
+  con `mensajeDeError` de `src/lib/manejoErrores.ts`. Opcional: deshabilitar el botón con esa
+  explicación cuando ningún APU tenga especificación.
+- **Afecta:** solo frontend (`src/features/exportar/pages/ExportPage.tsx` y su prueba). Prueba:
+  simular el 400 con ese `mensaje` y comprobar que el toast lo muestra.
