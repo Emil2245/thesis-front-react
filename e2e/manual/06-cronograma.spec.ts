@@ -81,22 +81,68 @@ async function base(
   if (cronograma) {
     // Las actividades viajan también dentro de los capítulos del Gantt: hay que
     // sustituirlas ahí, no solo en `cronograma`, o el borrador no se ve.
+    // Mundo completo del manual: todo rubro tiene actividad y los ítems siguen
+    // el orden natural (1.1, 1.1.1, 1.1.2, 1.2, 1.2.1, 2, 2.1). Es solo la
+    // respuesta simulada de esta suite; las fixtures compartidas no se tocan.
     type Capitulo = (typeof cronogramaVistasFixture.gantt.capitulos)[number];
+    type Rubro = Capitulo["rubros"][number];
     const porId = new Map(cronograma.actividades.map((a) => [a.id, a]));
-    const remapear = (capitulo: Capitulo): Capitulo => ({
-      ...capitulo,
-      subcapitulos: capitulo.subcapitulos.map(remapear),
-      rubros: capitulo.rubros.map((r) => ({
+    const porRubro = new Map(cronograma.actividades.map((a) => [a.rubroId, a]));
+    const completar = (r: Rubro): Rubro => {
+      const actividad = porRubro.get(r.id) ?? null;
+      if (!actividad) return r;
+      const montoPorPeriodo =
+        r.montoPorPeriodo ??
+        Object.fromEntries(
+          Object.keys(actividad.avancePorPeriodo).map((p) => [
+            p,
+            (
+              Number(actividad.precioTotal) / Object.keys(actividad.avancePorPeriodo).length
+            ).toFixed(6),
+          ]),
+        );
+      return {
         ...r,
-        actividad: r.actividad ? (porId.get(r.actividad.id) ?? r.actividad) : null,
-      })),
-    });
+        codigo: actividad.codigo,
+        descripcion: actividad.descripcion,
+        unidad: actividad.unidad,
+        cantidad: actividad.cantidad,
+        precioUnitario: actividad.precioUnitario,
+        precioTotal: actividad.precioTotal,
+        actividad: porId.get(actividad.id) ?? actividad,
+        montoPorPeriodo: montoPorPeriodo as Rubro["montoPorPeriodo"],
+        montoTotal: (r.montoTotal ?? actividad.precioTotal) as Rubro["montoTotal"],
+      };
+    };
+    const remapear = (capitulo: Capitulo): Capitulo => {
+      const base = {
+        ...capitulo,
+        subcapitulos: capitulo.subcapitulos.map(remapear),
+        rubros: capitulo.rubros.map(completar),
+      };
+      if (capitulo.item !== "1") return base;
+      // El rubro 1.2.1 cuelga de un subcapítulo 1.2, no directamente del 1.
+      const sueltos = base.rubros;
+      return {
+        ...base,
+        rubros: [],
+        subcapitulos: [
+          ...base.subcapitulos,
+          {
+            id: "0198c1a3-0000-7000-8000-000000000012",
+            item: "1.2",
+            descripcion: "Acarreo de materiales",
+            subcapitulos: [],
+            rubros: sueltos,
+          },
+        ],
+      };
+    };
+    const capitulos = cronogramaVistasFixture.gantt.capitulos.map(remapear);
     const vistas = {
       ...cronogramaVistasFixture,
-      gantt: {
-        cronograma,
-        capitulos: cronogramaVistasFixture.gantt.capitulos.map(remapear),
-      },
+      gantt: { cronograma, capitulos },
+      valorizado: { ...cronogramaVistasFixture.valorizado, capitulos },
     };
     await page.route(`${API}/cronogramas/${CRONOGRAMA_ID}/vistas`, (route) =>
       route.fulfill(json(vistas)),
@@ -170,10 +216,22 @@ test("06-menu-barra", async ({ page }, testInfo) => {
   await base(page);
   await page.goto(CRONOGRAMA, { waitUntil: "networkidle", timeout: 30000 });
   const barra = page.getByRole("button", { name: /Segmento .* de Excavación a máquina/ });
+  const cb = await barra.boundingBox();
   await barra.click({ button: "right" });
   const menu = page.getByRole("menu");
   await expect(menu.getByRole("menuitem", { name: "Eliminar barra" })).toBeVisible();
-  await capturar(menu, "06-menu-barra", testInfo);
+  // Barra y menú juntos, a la escala normal de las demás capturas.
+  const cm = await menu.boundingBox();
+  if (!cb || !cm) throw new Error("sin caja para la barra o el menú");
+  const x = Math.max(0, Math.min(cb.x, cm.x) - 40);
+  const y = Math.max(0, Math.min(cb.y, cm.y) - 40);
+  const clip = {
+    x,
+    y,
+    width: Math.max(cb.x + cb.width, cm.x + cm.width) + 40 - x,
+    height: Math.max(cb.y + cb.height, cm.y + cm.height) + 40 - y,
+  };
+  await capturar({ screenshot: () => page.screenshot({ clip }) }, "06-menu-barra", testInfo);
 });
 
 test("09-valorizado", async ({ page }, testInfo) => {
