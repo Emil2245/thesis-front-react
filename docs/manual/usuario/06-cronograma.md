@@ -44,8 +44,6 @@ versión que muestra el selector de la barra superior.
    | Unidad de tiempo   | Sí            | **Semana** o **Mes**; viene con **Mes**                              | —                                                                                   |
    | Número de períodos | Sí            | Entero de 1 a 520 en semanas, o de 1 a 120 en meses; viene con **4** | _"El número de períodos debe estar entre 1 y N para mes."_ y **Crear** se desactiva |
 
-   ![Aviso de períodos fuera de rango](../img/06-cronograma/03-periodos-fuera-de-rango.png)
-
 3. Pulsa **Crear**. Un aviso confirma _"Cronograma creado"_.
 
 **Si algo sale mal**
@@ -185,8 +183,6 @@ queda en borrador.
 1. Si está en borrador, el encabezado muestra **Distribución incompleta** junto a **Cronograma**, y
    cada actividad pendiente lleva la etiqueta **Sin asignar**.
 
-   ![Cronograma en borrador](../img/06-cronograma/07-borrador.png)
-
 2. Junto al botón de descarga aparece un aviso como **1 actividad por asignar**. Púlsalo para ver
    cuáles son (**Completa el cronograma para descargarlo**); pulsar el nombre de una te lleva a su
    fila.
@@ -217,8 +213,6 @@ borrador no se puede exportar** (§7.4).
    - **Reducir** los períodos, o **cambiar la unidad** cuando ya hay avances, borra lo que quede
      fuera. El sistema nunca lo hace en silencio: antes te muestra qué perderías.
 
-   ![Confirmar la pérdida de avances](../img/06-cronograma/11-reconfigurar.png)
-
    La tabla lista cada **Actividad** (por su número de ítem), el **Período** y el **Avance** que se
    borrarían. Pulsa **Confirmar** para aplicar el cambio o **Cancelar** para dejarlo como estaba.
 
@@ -245,8 +239,6 @@ lo marca.
    puntero, dice _"El presupuesto ha cambiado desde la última revisión del cronograma."_ Encima de
    las vistas, un texto aclara: _"La vista está desactualizada respecto del presupuesto; se
    muestran los valores entregados por el servidor."_
-
-   ![Insignia Desactualizado](../img/06-cronograma/08-desactualizado.png)
 
 2. Revisa el cronograma para comprobar que sigue cuadrando con el presupuesto nuevo.
 

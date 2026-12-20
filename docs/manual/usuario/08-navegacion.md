@@ -131,12 +131,8 @@ Mientras usas la aplicación verás, según la pantalla:
 
 1. Si entras a una dirección que no existe, ves la página **404**.
 
-   ![La página de «no encontrada»](../img/08-navegacion/06-no-encontrada.png)
-
 2. Si intentas entrar a una pantalla de administración sin ser administrador, ves la página
    **403**.
-
-   ![La página de «sin permiso»](../img/08-navegacion/07-sin-permiso.png)
 
 3. Ambas llevan un enlace **Volver a mis proyectos**.
 

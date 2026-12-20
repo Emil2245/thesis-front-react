@@ -11,12 +11,7 @@ import {
   validacionFixture,
   versionesFixture,
 } from "../../src/test/fixtures/presupuesto";
-import {
-  cronogramaBorradorFixture,
-  cronogramaFixture,
-  preflightBloqueadoFixture,
-  preflightExportableFixture,
-} from "../../src/test/fixtures/cronograma";
+import { cronogramaFixture, preflightExportableFixture } from "../../src/test/fixtures/cronograma";
 import { tokenFixture } from "../../src/test/fixtures/auth";
 import { mkdirSync, writeFileSync } from "fs";
 import { dirname, join } from "path";
@@ -177,25 +172,6 @@ test("02-opciones-presupuesto", async ({ page }, testInfo) => {
   await capturar(tarjeta, "02-opciones-presupuesto", testInfo);
 });
 
-test("03-presupuesto-bloqueado", async ({ page }, testInfo) => {
-  await base(page, {
-    validacion: validacionFixture,
-    bloqueosPresupuesto: [
-      {
-        codigo: "presupuesto-pu-cero",
-        mensaje: "Hay rubros con precio unitario cero",
-        rubros: validacionFixture.itemsPuCero,
-      },
-    ],
-  });
-  await page.setViewportSize({ width: 1440, height: 1500 });
-  await page.goto(DOCUMENTOS, { waitUntil: "networkidle", timeout: 30000 });
-  await expect(page.getByText("El presupuesto no puede exportarse")).toBeVisible();
-  await expect(page.getByText("No se puede descargar presupuesto")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Descargar presupuesto" })).toBeDisabled();
-  await capturar(page, "03-presupuesto-bloqueado", testInfo);
-});
-
 test("04-apus-organizacion", async ({ page }, testInfo) => {
   await base(page);
   await page.goto(DOCUMENTOS, { waitUntil: "networkidle", timeout: 30000 });
@@ -218,41 +194,4 @@ test("05-cronograma-pdf", async ({ page }, testInfo) => {
     .filter({ has: page.getByRole("combobox", { name: "Papel del PDF de cronograma" }) });
   await expect(tarjeta.getByRole("button", { name: "Descargar cronograma" })).toBeEnabled();
   await capturar(tarjeta, "05-cronograma-pdf", testInfo);
-});
-
-test("06-cronograma-bloqueado", async ({ page }, testInfo) => {
-  await base(page, {
-    cronograma: cronogramaBorradorFixture,
-    preflightCronograma: {
-      ...preflightBloqueadoFixture,
-      bloqueos: preflightBloqueadoFixture.bloqueos.filter(
-        (b) => b.codigo === "cronograma-desviacion",
-      ),
-    },
-  });
-  await page.goto(DOCUMENTOS, { waitUntil: "networkidle", timeout: 30000 });
-  await expect(page.getByText("El cronograma no puede exportarse en este formato")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Abrir el cronograma" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Descargar cronograma" })).toBeDisabled();
-  const tarjeta = page
-    .locator('[data-slot="card"]')
-    .filter({ has: page.getByRole("combobox", { name: "Formato", exact: true }) });
-  await capturar(tarjeta, "06-cronograma-bloqueado", testInfo);
-});
-
-test("07-et-sin-especificaciones", async ({ page }, testInfo) => {
-  await base(page);
-  const motivo = "El presupuesto no contiene APUs con Especificaciones Técnicas para exportar";
-  await page.route(
-    `${API}/documentos/especificaciones-tecnicas/${PRESUPUESTO_V2}/exportaciones`,
-    (route) => route.fulfill(json({ codigo: "validacion", mensaje: motivo }, 400)),
-  );
-  await page.goto(DOCUMENTOS, { waitUntil: "networkidle", timeout: 30000 });
-  const boton = page.getByRole("button", { name: "Descargar", exact: true });
-  await expect(boton).toBeEnabled();
-  await boton.click();
-  await expect(page.getByText(motivo)).toBeVisible();
-  // El aviso entra con una animación: se espera a que termine para fotografiarlo.
-  await page.waitForTimeout(800);
-  await capturar(page, "07-et-sin-especificaciones", testInfo);
 });

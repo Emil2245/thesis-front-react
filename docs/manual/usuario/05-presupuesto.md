@@ -234,12 +234,8 @@ editaste (barra superior).
 1. Si algo en el presupuesto le impide ser exportable, un aviso aparece arriba del árbol, encima de
    **Desglose por componente**.
 
-   ![Un ítem con su alerta de integridad](../img/05-presupuesto/05-alertas.png)
-
 2. El aviso lista, por tipo, los ítems con problemas, citando su número de ítem (el mismo que ves
    en la fila del árbol):
-
-   ![El aviso que bloquea la exportación](../img/05-presupuesto/06-banner-integridad.png)
 
    | Motivo                         | Qué significa                                                                                            |
    | ------------------------------ | -------------------------------------------------------------------------------------------------------- |

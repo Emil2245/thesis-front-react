@@ -24,10 +24,8 @@ Procesos cubiertos: **P-13**, **P-14**, **P-15**, **P-16**, **P-17**, **P-18**.
    ![Pantalla Insumos](../img/03-insumos/01-lista.png)
 
    La pestaña **Insumos del proyecto** muestra la tabla con **Código**, **Descripción**, **Tipo**,
-   **Unidad** y **Precio**. Los insumos con precio desactualizado —más de tres meses sin
-   actualizar— llevan la etiqueta **Desactualizado** junto al precio.
-
-   ![Fila con aviso de desactualizado](../img/03-insumos/04-desactualizado.png)
+   **Unidad** y **Precio**. Los insumos con precio de hace más de tres meses llevan la
+   etiqueta **Desactualizado** junto al precio: es solo un recordatorio para revisarlo.
 
 2. Usa las pestañas **Todos**, **Materiales**, **Mano de obra**, **Equipo** y **Transporte** para
    filtrar por tipo. Escribe en **Buscar insumos…** para buscar por código o descripción, o marca
@@ -142,10 +140,12 @@ cambiaste un precio, los APUs que lo usan recalculan de inmediato.
 3. Elige el archivo en **Archivo CSV**. Debajo aparece cuántas filas detectó y una vista previa
    con **Código**, **Descripción** y **Tipo detectado**. Pulsa **Importar**.
 
-4. Si alguna fila tiene un problema, el asistente pasa a **Paso 2 de 2 — Importar** y las lista
-   una por una, sin bloquear las que sí son válidas.
+4. Si todo es válido, el diálogo se cierra y un aviso resume el resultado: cuántos insumos se
+   crearon, cuántos se actualizaron y cuántos quedaron sin cambios. Si alguna fila tiene un
+   problema, el asistente pasa a **Paso 2 de 2 — Importar** y las lista una por una, sin bloquear
+   las que sí son válidas.
 
-   ![Resultado con errores fila por fila](../img/03-insumos/06-import-errores.png)
+   ![Resultado de la importación](../img/03-insumos/06-import-resultado.png)
 
 **Si algo sale mal** (mensajes literales, uno por fila)
 

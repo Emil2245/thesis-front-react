@@ -180,30 +180,6 @@ test("04-agregar-item", async ({ page }, testInfo) => {
   await capturar(dialogo, "04-agregar-item", testInfo);
 });
 
-test("05-alertas", async ({ page }, testInfo) => {
-  await baseAutenticado(page, { validacionExportable: false });
-  await page.goto(`/proyectos/${PROYECTO_1}/presupuesto`, {
-    waitUntil: "networkidle",
-    timeout: 30000,
-  });
-  await expect(page.getByRole("alert")).toBeVisible();
-  await expect(page.getByText(/no es exportable/)).toBeVisible();
-  await expect(page.getByText("Preliminares")).toBeVisible();
-  await capturar(page, "05-alertas", testInfo, true);
-});
-
-test("06-banner-integridad", async ({ page }, testInfo) => {
-  await baseAutenticado(page, { validacionExportable: false });
-  await page.goto(`/proyectos/${PROYECTO_1}/presupuesto`, {
-    waitUntil: "networkidle",
-    timeout: 30000,
-  });
-  const banner = page.getByRole("alert");
-  await expect(banner).toBeVisible();
-  await expect(banner.getByText(/no es exportable \(3 incidencias\)/)).toBeVisible();
-  await capturar(banner, "06-banner-integridad", testInfo);
-});
-
 test("07-resumen-componentes", async ({ page }, testInfo) => {
   await baseAutenticado(page);
   await page.goto(`/proyectos/${PROYECTO_1}/presupuesto`, {

@@ -42,8 +42,6 @@ cuenta a la que te invitó un administrador.
    > Los tres requisitos se comprueban por separado: el mensaje que ves es el del primero que no
    > cumples.
 
-   ![Error de política de contraseña en el campo Contraseña](../img/01-cuenta/03-registro-password-invalida.png)
-
 **Si algo sale mal**
 
 - _"El correo ya está registrado"_ (o el mensaje que envíe el servidor) aparece encima del
@@ -117,8 +115,6 @@ correo** (§1.2).
   bloquea temporalmente los intentos de inicio de sesión tras varios fallos seguidos. El texto lo
   envía el servidor y aparece encima del formulario; espera el tiempo indicado y vuelve a
   intentarlo (o usa §1.4 si no recuerdas la contraseña).
-
-  ![Aviso de bloqueo por demasiados intentos](../img/01-cuenta/09-login-bloqueado.png)
 
 **Al terminar:** entras a **Proyectos**, o a la pantalla que intentabas abrir antes de que te
 pidiera iniciar sesión.

@@ -12,12 +12,8 @@ import {
 } from "../../src/test/fixtures/presupuesto";
 import {
   CRONOGRAMA_ID,
-  cronogramaBorradorFixture,
-  cronogramaDesactualizadoFixture,
   cronogramaFixture,
   cronogramaVistasFixture,
-  perdidasFixture,
-  preflightBloqueadoFixture,
   preflightExportableFixture,
 } from "../../src/test/fixtures/cronograma";
 import { tokenFixture } from "../../src/test/fixtures/auth";
@@ -147,19 +143,6 @@ test("02-crear", async ({ page }, testInfo) => {
   await capturar(dialogo, "02-crear", testInfo);
 });
 
-test("03-periodos-fuera-de-rango", async ({ page }, testInfo) => {
-  await base(page, { cronograma: null });
-  await page.goto(CRONOGRAMA, { waitUntil: "networkidle", timeout: 30000 });
-  await page.getByRole("button", { name: "Crear cronograma" }).click();
-  const dialogo = page.getByRole("dialog");
-  await dialogo.getByLabel("Número de períodos").fill("200");
-  await expect(
-    dialogo.getByText("El número de períodos debe estar entre 1 y 120 para mes."),
-  ).toBeVisible();
-  await expect(dialogo.getByRole("button", { name: "Crear", exact: true })).toBeDisabled();
-  await capturar(dialogo, "03-periodos-fuera-de-rango", testInfo);
-});
-
 test("04-gantt", async ({ page }, testInfo) => {
   await base(page);
   await page.goto(CRONOGRAMA, { waitUntil: "networkidle", timeout: 30000 });
@@ -193,33 +176,6 @@ test("06-menu-barra", async ({ page }, testInfo) => {
   await capturar(menu, "06-menu-barra", testInfo);
 });
 
-test("07-borrador", async ({ page }, testInfo) => {
-  const preflight = {
-    ...preflightBloqueadoFixture,
-    bloqueos: preflightBloqueadoFixture.bloqueos.filter(
-      (b) => b.codigo === "cronograma-desviacion",
-    ),
-  };
-  await base(page, { cronograma: cronogramaBorradorFixture, preflight });
-  await page.goto(CRONOGRAMA, { waitUntil: "networkidle", timeout: 30000 });
-  await expect(page.getByText("Distribución incompleta")).toBeVisible();
-  await expect(page.getByText("Sin asignar")).toBeVisible();
-  await page.getByRole("button", { name: "1 actividad por asignar", exact: true }).click();
-  await expect(page.getByText("Completa el cronograma para descargarlo")).toBeVisible();
-  await capturar(page, "07-borrador", testInfo, true);
-});
-
-test("08-desactualizado", async ({ page }, testInfo) => {
-  await base(page, { cronograma: cronogramaDesactualizadoFixture });
-  await page.goto(CRONOGRAMA, { waitUntil: "networkidle", timeout: 30000 });
-  await expect(page.getByText("Desactualizado", { exact: true })).toBeVisible();
-  await expect(
-    page.getByText("La vista está desactualizada respecto del presupuesto"),
-  ).toBeVisible();
-  await expect(page.getByRole("button", { name: "Revisar" })).toBeVisible();
-  await capturar(page, "08-desactualizado", testInfo, true);
-});
-
 test("09-valorizado", async ({ page }, testInfo) => {
   await base(page);
   await page.goto(`${CRONOGRAMA}?vista=valorizado`, { waitUntil: "networkidle", timeout: 30000 });
@@ -237,31 +193,4 @@ test("10-curva-s", async ({ page }, testInfo) => {
   await expect(page.getByRole("tab", { name: "Curva S" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByText("Curva S de programación acumulada")).toBeAttached();
   await capturar(page, "10-curva-s", testInfo, true);
-});
-
-test("11-reconfigurar", async ({ page }, testInfo) => {
-  await base(page);
-  await page.route(`${API}/cronogramas/${CRONOGRAMA_ID}/configuracion`, (route) =>
-    route.fulfill(
-      json(
-        {
-          codigo: "configuracion-cronograma-requiere-confirmacion",
-          mensaje: "La nueva configuración borra avances",
-          perdidas: perdidasFixture,
-        },
-        409,
-      ),
-    ),
-  );
-  await page.goto(CRONOGRAMA, { waitUntil: "networkidle", timeout: 30000 });
-  await page.getByRole("button", { name: "Reconfigurar" }).click();
-  const config = page.getByRole("dialog");
-  await config.getByLabel("Número de períodos").fill("3");
-  await config.getByRole("button", { name: "Reconfigurar", exact: true }).click();
-  const dialogo = page.getByRole("dialog");
-  await expect(
-    dialogo.getByRole("heading", { name: "Confirmar cambio de configuración" }),
-  ).toBeVisible();
-  await expect(dialogo.getByText("Estos avances se borrarán")).toBeVisible();
-  await capturar(dialogo, "11-reconfigurar", testInfo);
 });

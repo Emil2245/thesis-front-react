@@ -96,8 +96,6 @@ de la barra superior (§8.2). Por defecto es la **vigente** (§5.4).
 2. Si ningún APU del presupuesto tiene especificación técnica, el sistema no genera un documento
    vacío: avisa con el motivo.
 
-   ![Aviso del DOCX sin especificaciones](../img/07-documentos/07-et-sin-especificaciones.png)
-
    El aviso dice, tal cual: _"El presupuesto no contiene APUs con Especificaciones Técnicas para
    exportar"_. Escribe al menos una en el editor de APU (§4.8) y repite.
 
@@ -122,15 +120,11 @@ problema, **apaga el botón** y te dice cuál es; no hay forma de forzarlo.
    | **Rubros con cantidad cero**           | Pon la cantidad de obra del ítem (§5.2) |
    | **Rubros sin actividad en cronograma** | Revisa el cronograma (§6)               |
 
-   ![Presupuesto bloqueado](../img/07-documentos/03-presupuesto-bloqueado.png)
-
    Mientras ese aviso esté, **Descargar** (especificaciones técnicas) también queda apagado. Cada
    documento, además, puede mostrar su propio aviso rojo, **No se puede descargar presupuesto** (o
    **APUs**), con el motivo y los ítems afectados.
 
 2. Si el **cronograma** no está completo, el bloque **Cronograma valorizado** lo explica.
-
-   ![Cronograma bloqueado](../img/07-documentos/06-cronograma-bloqueado.png)
 
    El aviso nombra las actividades que faltan por asignar y el enlace **Abrir el cronograma** te
    lleva a la pantalla de §6 para completarlas. Un cronograma en **borrador** no se exporta (§6.4).
