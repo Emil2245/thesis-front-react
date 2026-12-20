@@ -13,6 +13,7 @@ import { preflightBloqueadoFixture, preflightConWarningFixture } from "@/test/fi
 import type { CronogramaExportPreflightResponse, DocumentoPreflightResponse } from "@/api/contract";
 import { qk } from "@/api/queryKeys";
 import { ExportPage } from "@/features/exportar/pages/ExportPage";
+import { toast } from "sonner";
 
 const API = "*/api/v1";
 const PRESUPUESTO = "0198c1a0-0000-7000-8000-000000000011";
@@ -188,6 +189,23 @@ describe("ExportPage", () => {
     });
     expect(click).toHaveBeenCalledOnce();
     click.mockRestore();
+  });
+
+  it("muestra el motivo del 400 de la ET en lugar del genérico", async () => {
+    const error = vi.spyOn(toast, "error");
+    const motivo = "El presupuesto no contiene APUs con Especificaciones Técnicas para exportar";
+    server.use(
+      http.post(`${API}/documentos/especificaciones-tecnicas/${PRESUPUESTO}/exportaciones`, () =>
+        HttpResponse.json({ codigo: "validacion", mensaje: motivo }, { status: 400 }),
+      ),
+    );
+    const { user } = await setup({ exportable: true });
+    const boton = await screen.findByRole("button", { name: /^descargar$/i });
+    await waitFor(() => expect(boton).toBeEnabled());
+    await user.click(boton);
+    await waitFor(() => expect(error).toHaveBeenCalledWith(motivo));
+    expect(error).not.toHaveBeenCalledWith("Error al descargar");
+    error.mockRestore();
   });
 
   it("descarga la ET del endpoint real cuando el presupuesto es exportable", async () => {

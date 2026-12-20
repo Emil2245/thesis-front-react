@@ -43,6 +43,18 @@ describe("LoginPage", () => {
     expect(screen.queryByText(/no existe/i)).toBeNull();
   });
 
+  it("muestra el bloqueo por demasiados intentos con el mensaje del backend", async () => {
+    const mensaje = "Demasiados intentos fallidos. Espere 15 minutos antes de volver a intentarlo.";
+    server.use(http.post(`${API}/auth/login`, () => problema(429, "demasiados-intentos", mensaje)));
+    const { user } = renderConProviders(<LoginPage />, { ruta: "/login" });
+
+    await user.type(screen.getByLabelText("Correo electrónico"), "ana@ejemplo.ec");
+    await user.type(screen.getByLabelText("Contraseña"), "abc12345");
+    await user.click(screen.getByRole("button", { name: /ingresar/i }));
+
+    expect(await screen.findByText(mensaje)).toBeInTheDocument();
+  });
+
   it("avisa también cuando falla el servidor o la red", async () => {
     server.use(http.post(`${API}/auth/login`, () => HttpResponse.error()));
     const { user } = renderConProviders(<LoginPage />, { ruta: "/login" });
