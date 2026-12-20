@@ -117,7 +117,7 @@ aquí cifras que caducan.
 
 ## Spec repository
 
-API contracts and design docs live in the companion [thesis-docs](https://github.com/anomalyco/thesis-docs) repo.
+API contracts and design docs live in the companion [thesis-docs](https://github.com/Emil2245/thesis-docs) repo.
 DTOs are hand-transcribed from Apéndice B; el backend Quarkus expone OpenAPI en `/q/openapi`,
 pero el frontend mantiene su costura tipada explícita hasta sustituirla por generación automática.
 

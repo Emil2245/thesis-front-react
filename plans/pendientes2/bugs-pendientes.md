@@ -11,13 +11,13 @@ Lista simple de cosas que faltan o fallan. Por ítem: qué falla, en qué page/s
 - **Afecta:** backend (`proyecto` — DTO + servicio, sin migración, riesgo bajo) y textos de ayuda en frontend. Darles efecto visual real (qué cambia en pantalla/export con cada switch) es fase aparte con decisión de producto.
 
 ## 2. Falta dataset real de rubros/APUs (hoy solo excels sueltos)
-- **Estado:** trabajo de datos del backend (ingreso de datasets); no es trabajo de este repositorio.
+- **Estado:** PARCIAL (verificado 2026-12-19) — el dataset Daule V1 existe en el backend como herramienta de carga local (`database/dataset_ingestion`), no como migración; además V004 siembra el proyecto real FINALIZADO del workbook «Cetro Médico Tulcán» (298 rubros) y V012 añade 11 plantillas APU SISTEMA. Trabajo de datos del backend; no es trabajo de este repositorio. El texto de abajo se conserva como contexto histórico.
 - **Qué falta:** extraer, limpiar y vincular excels públicos de APUs/presupuestos en un dataset versionado: rubros ↔ APUs sin duplicados, más metadata extra por fila (fecha de extracción, fecha del APU si se conoce, URL fuente, etc.).
 - **Panorama:** hoy el seed solo trae 93 insumos V003 + 2 plantillas y 12 APUs sintéticas; no hay fuente real para poblar catálogos. **Afecta:** en principio solo datos/scripts fuera del backend (nueva migración seed cuando esté listo). De este dataset salen el punto 3 (plantillas APU y plantilla de proyecto).
 - **Decidir:** formato del dataset (CSV/JSON) y dónde vive (repo o carpeta aparte).
 
 ## 3. Seeds de ejemplo incompletos y poco realistas (verificar o reemplazar)
-- **Estado:** trabajo de datos del backend (seeds); no es trabajo de este repositorio.
+- **Estado:** PARCIAL (verificado 2026-12-19) — además de los 2 proyectos sintéticos, V004 siembra el proyecto real FINALIZADO «Cetro Médico Tulcán» (298 rubros), con composición de APU completada por V014–V016 y un cronograma secuencial de 12 meses (V015, reparado en V019); V012 añade 11 plantillas APU SISTEMA y V013 el tipo SISTEMA/PERSONAL de la plantilla de proyecto. Sigue cierto que ningún APU sembrado trae especificación técnica. Trabajo de datos del backend; no es trabajo de este repositorio.
 - **Qué falla:** los 2 proyectos sintéticos del seed (`BORRADOR` de Ana, `EN_PROCESO` de John) no sirven como caso real completo:
   - Presupuesto B: 12 rubros 1:1 con sus APUs (FK ok), pero 10 de los 12 APUs (`ST-001`…`ST-010`) son solo cabecera sin secciones ni detalle de insumos — rubros sin desglose de APU detrás.
   - Ningún APU del seed trae especificación técnica → la exportación de ET (DOCX) no se puede probar con seeds.
