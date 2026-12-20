@@ -34,7 +34,8 @@ describe("CronogramaValorizado", () => {
     expect(within(parcial).getByText("4.9550")).toBeInTheDocument();
     expect(within(parcial).getByText("30.6307")).toBeInTheDocument();
     const acumulado = screen.getByTestId("resumen-monto-acumulado");
-    expect(within(acumulado).getByText("18500.000000")).toBeInTheDocument();
+    expect(within(acumulado).getByText("$18,500.00")).toBeInTheDocument();
+    expect(screen.queryByText(/\d\.\d{6}\b/)).not.toBeInTheDocument();
 
     const rubroSinActividad = screen.getByText("Rubro sin actividad").closest("tr");
     expect(rubroSinActividad).not.toBeNull();

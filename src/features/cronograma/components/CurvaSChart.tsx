@@ -196,7 +196,7 @@ function tablaAlternativa(puntos: PuntoCurvaSResponse[], unidadTiempo: UnidadTie
                   {formatearPuntosPorcentaje(punto.porcentajeAcumulado, 2)}
                 </td>
                 <td className="px-3 py-2 text-right font-mono text-xs tabular-nums">
-                  {punto.montoParcial}
+                  {formatearMoneda(punto.montoParcial)}
                 </td>
                 <td className="px-3 py-2 text-right font-mono text-xs tabular-nums">
                   {punto.montoAcumulado}
