@@ -15,7 +15,6 @@ import {
   insumosFixture,
   basesCentralesFixture,
   importResultadoFixture,
-  importResultadoConErroresFixture,
   copiaBaseResultadoFixture,
   insumoUsoFixture,
 } from "../../src/test/fixtures/insumos";
@@ -53,7 +52,7 @@ const token = { accessToken: "tok", expiraEnSegundos: 3600, refreshToken: "rt-te
 // normaliza a `{contenido,totalElementos}` antes de que la UI lo lea, así que
 // el mock manda la forma cruda, igual que hace `02-proyectos.spec.ts`.
 const listadoInsumos = {
-  items: insumosFixture,
+  items: insumosFixture.map((i) => ({ ...i, desactualizado: false })),
   page: 0,
   size: 25,
   total: insumosFixture.length,
@@ -153,14 +152,6 @@ test("03-insumo-material", async ({ page }, testInfo) => {
   await capturar(dialogo, "03-insumo-material", testInfo);
 });
 
-test("04-desactualizado", async ({ page }, testInfo) => {
-  await baseAutenticado(page);
-  await page.goto(`/proyectos/${PROYECTO_1}/insumos`, { waitUntil: "networkidle", timeout: 30000 });
-  const fila = page.getByRole("row", { name: /Arena fina/ });
-  await expect(fila.getByText("Desactualizado")).toBeVisible();
-  await capturar(fila, "04-desactualizado", testInfo);
-});
-
 test("05-import-paso1", async ({ page }, testInfo) => {
   await baseAutenticado(page);
   await page.goto(`/proyectos/${PROYECTO_1}/insumos`, { waitUntil: "networkidle", timeout: 30000 });
@@ -171,12 +162,10 @@ test("05-import-paso1", async ({ page }, testInfo) => {
   await capturar(dialogo, "05-import-paso1", testInfo);
 });
 
-test("06-import-errores", async ({ page }, testInfo) => {
+test("06-import-resultado", async ({ page }, testInfo) => {
   await baseAutenticado(page);
-  // Sobrescribe la respuesta de importación con errores fila por fila: la
-  // última ruta registrada que casa es la que gana.
   await page.route(`${API}/proyectos/${PROYECTO_1}/insumos/importar`, (route) =>
-    route.fulfill(json(importResultadoConErroresFixture)),
+    route.fulfill(json(importResultadoFixture)),
   );
   await page.goto(`/proyectos/${PROYECTO_1}/insumos`, { waitUntil: "networkidle", timeout: 30000 });
   await page.getByRole("button", { name: "Importar CSV" }).click();
@@ -187,10 +176,11 @@ test("06-import-errores", async ({ page }, testInfo) => {
     buffer: Buffer.from("codigo,descripcion,unidad,precio\nM-010,Cemento,kg,10\n"),
   });
   await dialogo.getByRole("button", { name: "Importar" }).click();
-  await expect(dialogo.getByText("Paso 2 de 2 — Importar")).toBeVisible();
-  await expect(dialogo.getByText("Fila 3: El precio debe ser mayor que 0")).toBeVisible();
-  await expect(dialogo.getByText("Fila 7: Código duplicado: M-001")).toBeVisible();
-  await capturar(dialogo, "06-import-errores", testInfo);
+  await expect(page.getByText("8 creados, 2 actualizados, 3 sin cambios")).toBeVisible();
+  await expect(dialogo).toBeHidden();
+  // El aviso entra con una animación: se espera a que termine.
+  await page.waitForTimeout(800);
+  await capturar(page, "06-import-resultado", testInfo);
 });
 
 test("07-bases-centrales", async ({ page }, testInfo) => {

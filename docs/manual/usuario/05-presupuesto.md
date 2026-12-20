@@ -139,7 +139,9 @@ el presupuesto.
    captura de §5.1). El total de un capítulo con subcapítulos es la suma de todos ellos.
 
 2. Arriba del árbol, la tarjeta **Desglose por componente** reparte el costo entre **Equipo**,
-   **Mano de obra**, **Material** y **Transporte**, cada uno con su monto y su porcentaje.
+   **Mano de obra**, **Material**, **Transporte** y **Costos indirectos**, cada uno con su monto
+   y su porcentaje del total general. Los cinco montos suman el **Total general**: el costo
+   indirecto va como su propio componente, no repartido dentro de los otros.
 
    ![El reparto del total por componente](../img/05-presupuesto/07-resumen-componentes.png)
 
@@ -232,12 +234,8 @@ editaste (barra superior).
 1. Si algo en el presupuesto le impide ser exportable, un aviso aparece arriba del árbol, encima de
    **Desglose por componente**.
 
-   ![Un ítem con su alerta de integridad](../img/05-presupuesto/05-alertas.png)
-
 2. El aviso lista, por tipo, los ítems con problemas, citando su número de ítem (el mismo que ves
    en la fila del árbol):
-
-   ![El aviso que bloquea la exportación](../img/05-presupuesto/06-banner-integridad.png)
 
    | Motivo                         | Qué significa                                                                                            |
    | ------------------------------ | -------------------------------------------------------------------------------------------------------- |

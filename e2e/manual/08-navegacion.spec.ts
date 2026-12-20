@@ -174,22 +174,6 @@ test("05-breadcrumb", async ({ page }, testInfo) => {
   await capturar(breadcrumb, "05-breadcrumb", testInfo);
 });
 
-test("06-no-encontrada", async ({ page }, testInfo) => {
-  await baseAutenticado(page);
-  await page.goto("/esta-ruta-no-existe", { waitUntil: "networkidle", timeout: 30000 });
-  await expect(page.getByText("404")).toBeVisible();
-  await expect(page.getByText("No encontramos esta página.")).toBeVisible();
-  await capturar(page, "06-no-encontrada", testInfo, true);
-});
-
-test("07-sin-permiso", async ({ page }, testInfo) => {
-  await baseAutenticado(page);
-  await page.goto("/403", { waitUntil: "networkidle", timeout: 30000 });
-  await expect(page.getByText("403")).toBeVisible();
-  await expect(page.getByText("No tienes permiso para acceder a esta página.")).toBeVisible();
-  await capturar(page, "07-sin-permiso", testInfo, true);
-});
-
 test("08-plantillas-proyecto", async ({ page }, testInfo) => {
   await baseAutenticado(page);
   await page.goto("/plantillas-proyecto", { waitUntil: "networkidle", timeout: 30000 });

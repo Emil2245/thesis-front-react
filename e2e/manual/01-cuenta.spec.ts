@@ -75,21 +75,6 @@ test("02-registro", async ({ page }, testInfo) => {
   await capturar(page, "02-registro", testInfo, true);
 });
 
-test("03-registro-password-invalida", async ({ page }, testInfo) => {
-  await sinSesion(page);
-  await page.goto("/registro", { waitUntil: "networkidle", timeout: 30000 });
-  await page.getByLabel("Nombre").fill("Ana Torres");
-  await page.getByLabel("Correo electrónico").fill("ana@ejemplo.ec");
-  const password = page.getByLabel("Contraseña", { exact: true });
-  await password.fill("abcdefgh");
-  await page.getByLabel("Confirmar contraseña").fill("abcdefgh");
-  await page.getByLabel(/acepto la/i).click();
-  await page.getByRole("button", { name: "Crear cuenta" }).click();
-  const campo = page.locator("form > div").filter({ has: password });
-  await expect(page.getByText("La contraseña debe incluir al menos un número")).toBeVisible();
-  await capturar(campo, "03-registro-password-invalida", testInfo);
-});
-
 test("04-verificar-email", async ({ page }, testInfo) => {
   await sinSesion(page);
   await page.goto("/verificar-email?email=ana@ejemplo.ec", {
@@ -133,4 +118,19 @@ test("08-cambiar-password", async ({ page }, testInfo) => {
   const tarjeta = page.locator('[data-slot="card"]').filter({ hasText: "Cambiar contraseña" });
   await expect(tarjeta.getByLabel("Contraseña actual")).toBeVisible();
   await capturar(tarjeta, "08-cambiar-password", testInfo);
+});
+
+test("10-aceptar-invitacion", async ({ page }, testInfo) => {
+  await sinSesion(page);
+  await page.goto("/aceptar-invitacion?token=tok-invitacion-123", {
+    waitUntil: "networkidle",
+    timeout: 30000,
+  });
+  await expect(
+    page.locator('[data-slot="card-title"]', { hasText: "Activar cuenta" }),
+  ).toBeVisible();
+  await page.getByLabel("Contraseña", { exact: true }).fill("Clave1234");
+  await page.getByLabel("Confirmar contraseña").fill("Clave1234");
+  await page.getByLabel(/acepto la/i).click();
+  await capturar(page, "10-aceptar-invitacion", testInfo, true);
 });

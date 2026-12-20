@@ -23,16 +23,16 @@ Procesos cubiertos: **P-43**, **P-44**, **P-46**.
 1. El menú lateral tiene hasta tres secciones. Cuál ves depende de si tienes un proyecto abierto
    y de si eres administrador:
 
-   | Sección                 | Cuándo aparece            | Qué contiene                                                                                                       |
-   | ----------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-   | **General**             | Siempre                   | **Proyectos**, **Insumos**, **Plantillas APU**, **Plantillas de proyecto**                                         |
-   | _(nombre del proyecto)_ | Con un proyecto abierto   | **Resumen**, **Insumos**, **APUs**, **Presupuesto**, **Cronograma**, **Documentos**, **Parámetros**, **Versiones** |
-   | **Administración**      | Solo para administradores | Usuarios, Bases, Plantillas, Parámetros, Valores ref., Logs                                                        |
+   | Sección                 | Cuándo aparece            | Qué contiene                                                                                                                      |
+   | ----------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+   | **General**             | Siempre                   | **Proyectos**, **Insumos**, **Plantillas APU**, **Plantillas de proyecto**                                                        |
+   | _(nombre del proyecto)_ | Con un proyecto abierto   | **Resumen**, **Workspace**, **Insumos**, **APUs**, **Presupuesto**, **Cronograma**, **Documentos**, **Parámetros**, **Versiones** |
+   | **Administración**      | Solo para administradores | Usuarios, Bases, Plantillas, Parámetros, Valores ref., Logs                                                                       |
 
    ![La aplicación completa, con menú lateral y barra superior](../img/08-navegacion/01-shell.png)
 
 2. Con un proyecto abierto, el bloque de en medio lleva el **nombre del proyecto** como título y
-   da acceso directo a sus ocho pantallas.
+   da acceso directo a sus nueve pantallas.
 
    ![El menú lateral con sus secciones](../img/08-navegacion/02-menu-lateral.png)
 
@@ -131,12 +131,8 @@ Mientras usas la aplicación verás, según la pantalla:
 
 1. Si entras a una dirección que no existe, ves la página **404**.
 
-   ![La página de «no encontrada»](../img/08-navegacion/06-no-encontrada.png)
-
 2. Si intentas entrar a una pantalla de administración sin ser administrador, ves la página
    **403**.
-
-   ![La página de «sin permiso»](../img/08-navegacion/07-sin-permiso.png)
 
 3. Ambas llevan un enlace **Volver a mis proyectos**.
 

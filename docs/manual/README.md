@@ -44,10 +44,10 @@ y varios capítulos están pendientes de redactar.
 | [01 · Cuenta y acceso](usuario/01-cuenta-y-acceso.md) | P-01…P-04                    | ✅ escrito   |
 | [02 · Proyectos](usuario/02-proyectos.md)             | P-05, P-06, P-08, P-10, P-11 | ✅ escrito   |
 | [03 · Insumos](usuario/03-insumos.md)                 | P-13…P-18                    | ✅ escrito   |
-| 04 · APU                                              | P-19…P-23, P-26, P-27, P-45  | ⏳ pendiente |
+| [04 · APU](usuario/04-apu.md)                         | P-19…P-23, P-26, P-27, P-45  | ✅ escrito   |
 | [05 · Presupuesto](usuario/05-presupuesto.md)         | P-28…P-32                    | ✅ escrito   |
-| 06 · Cronograma                                       | P-33…P-36                    | ⏳ pendiente |
-| 07 · Documentos                                       | P-37                         | ⏳ pendiente |
+| [06 · Cronograma](usuario/06-cronograma.md)           | P-33…P-36                    | ✅ escrito   |
+| [07 · Documentos](usuario/07-documentos.md)           | P-37                         | ✅ escrito   |
 | [08 · Navegación](usuario/08-navegacion.md)           | P-43, P-44, P-46             | ✅ escrito   |
 | admin · Bases centrales                               | P-39                         | ⏳ pendiente |
 | admin · Parámetros del sistema                        | P-41                         | ⏳ pendiente |
@@ -66,13 +66,15 @@ Cinco procesos de la especificación quedan fuera, todos por decisión:
 
 Dos matices que el manual dice en su propio texto, en vez de callarlos:
 
-- **P-37 (Documentos)** ya exporta presupuesto, APUs, **especificaciones técnicas en DOCX** y
+- **P-37 (Documentos)** exporta presupuesto, APUs, **especificaciones técnicas en DOCX** y
   **cronograma valorizado** (XLSX, PDF y MSPDI), mediante una solicitud de exportación y un enlace
-  de descarga de un solo uso. Su capítulo del manual (07) sigue pendiente.
+  de descarga de un solo uso. Su capítulo (07) cubre también el motivo que se muestra cuando
+  ningún APU tiene especificación técnica.
 - **P-38, P-40, P-41 y P-42** (usuarios, plantillas de sistema, parámetros y valores de
   referencia, logs de actividad) tienen backend y pantalla operativos desde el plan 081; están
   pendientes de documentar, no ausentes.
-- Las capturas de `img/09-privacidad-exportar/` no tienen aún capítulo propio.
+- Las capturas de `img/09-privacidad-exportar/` no tienen aún capítulo propio (la pantalla
+  Documentos se explica en el capítulo 07, con sus propias capturas).
 
 ## Convenciones de redacción
 

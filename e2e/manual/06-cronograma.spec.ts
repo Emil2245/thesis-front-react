@@ -1,0 +1,254 @@
+import { expect, test, type Page } from "@playwright/test";
+import {
+  PROYECTO_1,
+  parametrosFixture,
+  proyectoDetalleFixture,
+  proyectosFixture,
+} from "../../src/test/fixtures/proyectos";
+import {
+  PRESUPUESTO_V2,
+  presupuestoFixture,
+  versionesFixture,
+} from "../../src/test/fixtures/presupuesto";
+import {
+  CRONOGRAMA_ID,
+  cronogramaFixture,
+  cronogramaVistasFixture,
+  preflightExportableFixture,
+} from "../../src/test/fixtures/cronograma";
+import { tokenFixture } from "../../src/test/fixtures/auth";
+import { mkdirSync, writeFileSync } from "fs";
+import { dirname, join } from "path";
+import { fileURLToPath } from "url";
+
+/**
+ * Capturas del capítulo 06 del manual de usuario — Cronograma (P-33…P-36).
+ * Mismo patrón que `e2e/manual/05-presupuesto.spec.ts`: `page.route()` sobre
+ * la API y los fixtures compartidos de `src/test/fixtures/`, mundo Puente
+ * Ambato / Ana Torres. Cada test **afirma antes de disparar** la captura.
+ */
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const API = "**/api/v1";
+const OUT = join(__dirname, "..", "..", "docs", "manual", "img", "06-cronograma");
+const CRONOGRAMA = `/proyectos/${PROYECTO_1}/cronograma`;
+
+const json = (body: unknown, status = 200) => ({
+  status,
+  contentType: "application/json",
+  body: JSON.stringify(body),
+});
+
+const listado = {
+  items: proyectosFixture,
+  page: 0,
+  size: 25,
+  total: proyectosFixture.length,
+  totalPaginas: 1,
+};
+
+type Cronograma = typeof cronogramaFixture;
+
+async function base(
+  page: Page,
+  {
+    cronograma = cronogramaFixture as Cronograma | null,
+    preflight = preflightExportableFixture,
+  }: { cronograma?: Cronograma | null; preflight?: typeof preflightExportableFixture } = {},
+) {
+  await page.route(`${API}/**`, (route) => route.fulfill(json({})));
+  await page.route(`${API}/auth/refresh`, (route) => route.fulfill(json(tokenFixture)));
+  await page.route(`${API}/proyectos*`, (route) => route.fulfill(json(listado)));
+  await page.route(`${API}/proyectos/${PROYECTO_1}`, (route) =>
+    route.fulfill(json(proyectoDetalleFixture)),
+  );
+  await page.route(`${API}/proyectos/${PROYECTO_1}/parametros`, (route) =>
+    route.fulfill(json(parametrosFixture)),
+  );
+  await page.route(`${API}/proyectos/${PROYECTO_1}/presupuestos*`, (route) =>
+    route.fulfill(json(versionesFixture)),
+  );
+  await page.route(`${API}/presupuestos/${PRESUPUESTO_V2}`, (route) =>
+    route.fulfill(json(presupuestoFixture)),
+  );
+  await page.route(`${API}/presupuestos/${PRESUPUESTO_V2}/cronograma`, (route) =>
+    cronograma
+      ? route.fulfill(json(cronograma))
+      : route.fulfill(
+          json({ codigo: "no-encontrado", mensaje: "El presupuesto no tiene cronograma" }, 404),
+        ),
+  );
+  if (cronograma) {
+    // Las actividades viajan también dentro de los capítulos del Gantt: hay que
+    // sustituirlas ahí, no solo en `cronograma`, o el borrador no se ve.
+    // Mundo completo del manual: todo rubro tiene actividad y los ítems siguen
+    // el orden natural (1.1, 1.1.1, 1.1.2, 1.2, 1.2.1, 2, 2.1). Es solo la
+    // respuesta simulada de esta suite; las fixtures compartidas no se tocan.
+    type Capitulo = (typeof cronogramaVistasFixture.gantt.capitulos)[number];
+    type Rubro = Capitulo["rubros"][number];
+    const porId = new Map(cronograma.actividades.map((a) => [a.id, a]));
+    const porRubro = new Map(cronograma.actividades.map((a) => [a.rubroId, a]));
+    const completar = (r: Rubro): Rubro => {
+      const actividad = porRubro.get(r.id) ?? null;
+      if (!actividad) return r;
+      const montoPorPeriodo =
+        r.montoPorPeriodo ??
+        Object.fromEntries(
+          Object.keys(actividad.avancePorPeriodo).map((p) => [
+            p,
+            (
+              Number(actividad.precioTotal) / Object.keys(actividad.avancePorPeriodo).length
+            ).toFixed(6),
+          ]),
+        );
+      return {
+        ...r,
+        codigo: actividad.codigo,
+        descripcion: actividad.descripcion,
+        unidad: actividad.unidad,
+        cantidad: actividad.cantidad,
+        precioUnitario: actividad.precioUnitario,
+        precioTotal: actividad.precioTotal,
+        actividad: porId.get(actividad.id) ?? actividad,
+        montoPorPeriodo: montoPorPeriodo as Rubro["montoPorPeriodo"],
+        montoTotal: (r.montoTotal ?? actividad.precioTotal) as Rubro["montoTotal"],
+      };
+    };
+    const remapear = (capitulo: Capitulo): Capitulo => {
+      const base = {
+        ...capitulo,
+        subcapitulos: capitulo.subcapitulos.map(remapear),
+        rubros: capitulo.rubros.map(completar),
+      };
+      if (capitulo.item !== "1") return base;
+      // El rubro 1.2.1 cuelga de un subcapítulo 1.2, no directamente del 1.
+      const sueltos = base.rubros;
+      return {
+        ...base,
+        rubros: [],
+        subcapitulos: [
+          ...base.subcapitulos,
+          {
+            id: "0198c1a3-0000-7000-8000-000000000012",
+            item: "1.2",
+            descripcion: "Acarreo de materiales",
+            subcapitulos: [],
+            rubros: sueltos,
+          },
+        ],
+      };
+    };
+    const capitulos = cronogramaVistasFixture.gantt.capitulos.map(remapear);
+    const vistas = {
+      ...cronogramaVistasFixture,
+      gantt: { cronograma, capitulos },
+      valorizado: { ...cronogramaVistasFixture.valorizado, capitulos },
+    };
+    await page.route(`${API}/cronogramas/${CRONOGRAMA_ID}/vistas`, (route) =>
+      route.fulfill(json(vistas)),
+    );
+  }
+  await page.route(`${API}/documentos/cronograma/${PRESUPUESTO_V2}/preflight*`, (route) =>
+    route.fulfill(
+      json({ ...preflight, formato: new URL(route.request().url()).searchParams.get("formato") }),
+    ),
+  );
+  await page.addInitScript(() => localStorage.setItem("apu.refresh", "rt-test"));
+}
+
+async function capturar(
+  objetivo: { screenshot: (o?: object) => Promise<Buffer> },
+  nombre: string,
+  testInfo: import("@playwright/test").TestInfo,
+  pagina = false,
+) {
+  const buf = await objetivo.screenshot(pagina ? { fullPage: true } : {});
+  if (testInfo.project.name !== "chromium") return;
+  mkdirSync(OUT, { recursive: true });
+  writeFileSync(join(OUT, `${nombre}.png`), buf);
+}
+
+test("01-sin-cronograma", async ({ page }, testInfo) => {
+  await base(page, { cronograma: null });
+  await page.goto(CRONOGRAMA, { waitUntil: "networkidle", timeout: 30000 });
+  await expect(page.getByRole("heading", { name: "Cronograma" })).toBeVisible();
+  await expect(
+    page.getByText("No hay cronograma para esta versión del presupuesto."),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Crear cronograma" })).toBeVisible();
+  await capturar(page, "01-sin-cronograma", testInfo, true);
+});
+
+test("02-crear", async ({ page }, testInfo) => {
+  await base(page, { cronograma: null });
+  await page.goto(CRONOGRAMA, { waitUntil: "networkidle", timeout: 30000 });
+  await page.getByRole("button", { name: "Crear cronograma" }).click();
+  const dialogo = page.getByRole("dialog");
+  await expect(dialogo.getByRole("heading", { name: "Crear cronograma" })).toBeVisible();
+  await expect(dialogo.getByLabel("Número de períodos")).toHaveValue("4");
+  await capturar(dialogo, "02-crear", testInfo);
+});
+
+test("04-gantt", async ({ page }, testInfo) => {
+  await base(page);
+  await page.goto(CRONOGRAMA, { waitUntil: "networkidle", timeout: 30000 });
+  await expect(page.getByRole("heading", { name: "Gantt jerárquico" })).toBeVisible();
+  await expect(page.getByText("Excavación a máquina")).toBeVisible();
+  await expect(page.getByText("Avance acumulado")).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Gantt" })).toHaveAttribute("aria-selected", "true");
+  await capturar(page, "04-gantt", testInfo, true);
+});
+
+test("05-peso-del-mes", async ({ page }, testInfo) => {
+  await base(page);
+  await page.goto(CRONOGRAMA, { waitUntil: "networkidle", timeout: 30000 });
+  const barra = page.getByRole("button", { name: /Segmento .* de Excavación a máquina/ });
+  await expect(barra).toBeVisible();
+  await barra.dblclick();
+  const dialogo = page.getByRole("dialog");
+  await expect(
+    dialogo.getByRole("heading", { name: /Peso de .* en «Excavación a máquina»/ }),
+  ).toBeVisible();
+  await capturar(dialogo, "05-peso-del-mes", testInfo);
+});
+
+test("06-menu-barra", async ({ page }, testInfo) => {
+  await base(page);
+  await page.goto(CRONOGRAMA, { waitUntil: "networkidle", timeout: 30000 });
+  const barra = page.getByRole("button", { name: /Segmento .* de Excavación a máquina/ });
+  const cb = await barra.boundingBox();
+  await barra.click({ button: "right" });
+  const menu = page.getByRole("menu");
+  await expect(menu.getByRole("menuitem", { name: "Eliminar barra" })).toBeVisible();
+  // Barra y menú juntos, a la escala normal de las demás capturas.
+  const cm = await menu.boundingBox();
+  if (!cb || !cm) throw new Error("sin caja para la barra o el menú");
+  const x = Math.max(0, Math.min(cb.x, cm.x) - 40);
+  const y = Math.max(0, Math.min(cb.y, cm.y) - 40);
+  const clip = {
+    x,
+    y,
+    width: Math.max(cb.x + cb.width, cm.x + cm.width) + 40 - x,
+    height: Math.max(cb.y + cb.height, cm.y + cm.height) + 40 - y,
+  };
+  await capturar({ screenshot: () => page.screenshot({ clip }) }, "06-menu-barra", testInfo);
+});
+
+test("09-valorizado", async ({ page }, testInfo) => {
+  await base(page);
+  await page.goto(`${CRONOGRAMA}?vista=valorizado`, { waitUntil: "networkidle", timeout: 30000 });
+  await expect(page.getByRole("tab", { name: "Cronograma valorizado" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(page.getByText("Monto programado")).toBeVisible();
+  await capturar(page, "09-valorizado", testInfo, true);
+});
+
+test("10-curva-s", async ({ page }, testInfo) => {
+  await base(page);
+  await page.goto(`${CRONOGRAMA}?vista=curva-s`, { waitUntil: "networkidle", timeout: 30000 });
+  await expect(page.getByRole("tab", { name: "Curva S" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByText("Curva S de programación acumulada")).toBeAttached();
+  await capturar(page, "10-curva-s", testInfo, true);
+});

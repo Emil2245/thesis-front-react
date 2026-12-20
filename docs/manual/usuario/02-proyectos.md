@@ -175,6 +175,11 @@ pantalla que más conviene revisar antes de empezar a armar precios.
    | IVA                 | Sí            | Número entre 0 y el máximo que muestra la etiqueta | Solo referencial; no entra en el costo total del APU                                          |
    | Moneda              | Sí            | **USD**                                            | —                                                                                             |
 
+   > Junto a **% Indirectos** está el interruptor **Permitir CI individual por APU**. Mientras
+   > esté apagado, todos los APUs usan el porcentaje del proyecto y no pueden tener uno propio
+   > (§4.5). Si lo apagas, los APUs que tenían un porcentaje propio vuelven al del proyecto; la
+   > pantalla te dice cuántos tienen uno propio.
+
    > Los máximos no son fijos: los define el administrador del sistema y la etiqueta de cada
    > campo te muestra el rango vigente, por ejemplo **% Herramienta menor (0–20 %)**.
 
