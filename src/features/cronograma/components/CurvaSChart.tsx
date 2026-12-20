@@ -199,7 +199,7 @@ function tablaAlternativa(puntos: PuntoCurvaSResponse[], unidadTiempo: UnidadTie
                   {formatearMoneda(punto.montoParcial)}
                 </td>
                 <td className="px-3 py-2 text-right font-mono text-xs tabular-nums">
-                  {punto.montoAcumulado}
+                  {formatearMoneda(punto.montoAcumulado)}
                 </td>
               </tr>
             ))}
@@ -366,7 +366,8 @@ export function CurvaSChart({ curvaS, unidadTiempo, totales }: CurvaSChartProps)
                   onMouseEnter={() => setPuntoActivo(indice)}
                 >
                   <title>
-                    {etiqueta}: {punto.porcentajeAcumulado} %, {punto.montoAcumulado}
+                    {etiqueta}: {punto.porcentajeAcumulado} %,{" "}
+                    {formatearMoneda(punto.montoAcumulado)}
                   </title>
                 </circle>
               </g>
@@ -414,7 +415,7 @@ export function CurvaSChart({ curvaS, unidadTiempo, totales }: CurvaSChartProps)
               onClick={() => setPuntoActivo(indice)}
             >
               Seleccionar {etiqueta}: porcentaje acumulado {punto.porcentajeAcumulado}, monto
-              acumulado {punto.montoAcumulado}
+              acumulado {formatearMoneda(punto.montoAcumulado)}
             </button>
           </li>
         ))}
