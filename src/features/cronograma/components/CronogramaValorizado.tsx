@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactElement } from "react";
+import type { CSSProperties, ReactElement, ReactNode } from "react";
 import type {
   CapituloCronogramaResponse,
   PeriodoValorizadoResponse,
@@ -6,6 +6,8 @@ import type {
   UnidadTiempo,
   ValorizadoBloqueResponse,
 } from "@/api/contract";
+import { Moneda } from "@/components/comunes/Moneda";
+import { Numero } from "@/components/comunes/Numero";
 import { formatearMoneda, formatearPuntosPorcentaje, type Decimal } from "@/lib/decimal";
 import { textoActividadesIncompletas } from "./actividadesIncompletas";
 import { etiquetaPeriodo } from "./etiquetaPeriodo";
@@ -36,7 +38,7 @@ type CronogramaValorizadoProps = {
 type Resumen = {
   clave: string;
   etiqueta: string;
-  valor: (periodo: PeriodoValorizadoResponse) => string;
+  valor: (periodo: PeriodoValorizadoResponse) => ReactNode;
 };
 
 const RESUMENES: Resumen[] = [
@@ -53,12 +55,12 @@ const RESUMENES: Resumen[] = [
   {
     clave: "monto-parcial",
     etiqueta: "Monto parcial",
-    valor: (periodo) => periodo.montoParcial,
+    valor: (periodo) => <Moneda valor={periodo.montoParcial} />,
   },
   {
     clave: "monto-acumulado",
     etiqueta: "Monto acumulado",
-    valor: (periodo) => periodo.montoAcumulado,
+    valor: (periodo) => <Moneda valor={periodo.montoAcumulado} />,
   },
 ];
 
@@ -73,7 +75,7 @@ function tieneRubros(capitulos: CapituloCronogramaResponse[]): boolean {
 }
 
 function montoDelPeriodo(rubro: RubroCronogramaResponse, periodo: number) {
-  return rubro.montoPorPeriodo?.[String(periodo)] ?? "—";
+  return <Moneda valor={rubro.montoPorPeriodo?.[String(periodo)]} />;
 }
 
 function celdasEstructurales(periodos: PeriodoValorizadoResponse[]) {
@@ -164,13 +166,17 @@ function filaRubro(
         </span>
       </td>
       <td className="px-3 py-2 text-muted-foreground">{rubro.unidad}</td>
-      <td className="px-3 py-2 text-right font-mono text-xs tabular-nums">{rubro.cantidad}</td>
       <td className="px-3 py-2 text-right font-mono text-xs tabular-nums">
-        {rubro.precioUnitario}
+        <Numero valor={rubro.cantidad} min={2} max={2} />
       </td>
-      <td className="px-3 py-2 text-right font-mono text-xs tabular-nums">{rubro.precioTotal}</td>
       <td className="px-3 py-2 text-right font-mono text-xs tabular-nums">
-        {rubro.montoTotal ?? "—"}
+        <Moneda valor={rubro.precioUnitario} />
+      </td>
+      <td className="px-3 py-2 text-right font-mono text-xs tabular-nums">
+        <Moneda valor={rubro.precioTotal} />
+      </td>
+      <td className="px-3 py-2 text-right font-mono text-xs tabular-nums">
+        <Moneda valor={rubro.montoTotal} />
       </td>
       {periodos.map((periodo) => (
         <td
