@@ -25,7 +25,7 @@ describe("CurvaSChart", () => {
     expect(screen.getByText("Tabla accesible de datos de Curva S")).toBeInTheDocument();
     expect(screen.getAllByText("30.63 %").length).toBeGreaterThan(0);
     expect(screen.getAllByText("100.00 %").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("18500.000000").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("$18,500.00").length).toBeGreaterThan(0);
     expect(screen.getAllByText("M1").length).toBeGreaterThan(0);
     expect(screen.getAllByText("M4").length).toBeGreaterThan(0);
     expect(
