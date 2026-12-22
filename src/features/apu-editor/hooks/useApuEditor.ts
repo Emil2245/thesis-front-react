@@ -158,7 +158,13 @@ export function useApuEditor(apuId: string, presupuestoId?: string): UseApuEdito
   const refrescar = (response: ApuResponse) => {
     qc.setQueryData(qk.apu(apuId), response);
     void qc.invalidateQueries({ queryKey: qk.apuCalculo(apuId) });
-    if (presupuestoId) void qc.invalidateQueries({ queryKey: qk.presupuesto(presupuestoId) });
+    if (presupuestoId) {
+      void qc.invalidateQueries({
+        queryKey: qk.presupuesto(presupuestoId),
+        // La especificación técnica no cambia: recargarla borraría el texto en edición.
+        predicate: ({ queryKey }) => queryKey.at(-1) !== "especificacion-tecnica",
+      });
+    }
     void qc.invalidateQueries({ queryKey: ["cronograma"] });
   };
 

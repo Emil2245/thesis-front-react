@@ -154,6 +154,20 @@ describe("lo que muestra costos se recarga cuando el servidor recalcula", () => 
     expect(cliente.getQueryState(clave)?.isInvalidated).toBe(false);
   });
 
+  it("editar el encabezado del APU no recarga la especificación técnica", async () => {
+    const cliente = crearQueryClient();
+    cliente.setDefaultOptions({ queries: { retry: false, gcTime: Infinity } });
+    const clave = qk.apuEspecificacionWorkspace(PRESUPUESTO_V2, APU_1);
+    cliente.setQueryData(qk.apu(APU_1), apuDetalleFixture);
+    cliente.setQueryData(clave, { apuId: APU_1, contenido: "texto" });
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={cliente}>{children}</QueryClientProvider>
+    );
+    const { result } = renderHook(() => useApuEditor(APU_1, PRESUPUESTO_V2), { wrapper });
+    await result.current.editarEncabezado({ descripcion: "Otra" });
+    expect(cliente.getQueryState(clave)?.isInvalidated).toBe(false);
+  });
+
   it("eliminar un capítulo (H-8.4)", async () => {
     const pendientes = await anterioresTras(
       () => useCapituloMutaciones(PRESUPUESTO_V2),
