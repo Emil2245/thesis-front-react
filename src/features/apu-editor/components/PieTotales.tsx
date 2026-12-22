@@ -11,6 +11,7 @@ import {
   ESCALA_PORCENTAJE,
   MENSAJE_DECIMALES_PORCENTAJE,
   cabeEnPorcentajeGuardado,
+  mensajeEntradaDecimal,
   parsearEntradaNumerica,
   porcentajeAFraccionDecimal,
   fraccionAPorcentaje,
@@ -61,7 +62,7 @@ export function PieTotales({
     if (trimmed !== "") {
       const pct = parsearEntradaNumerica(trimmed, ESCALA_PORCENTAJE);
       if (pct === null || !cabeEnPorcentajeGuardado(pct)) {
-        setCiError(pct === null ? "Ingresa un número válido" : MENSAJE_DECIMALES_PORCENTAJE);
+        setCiError(pct === null ? mensajeEntradaDecimal(trimmed) : MENSAJE_DECIMALES_PORCENTAJE);
         return;
       }
       valor = porcentajeAFraccionDecimal(pct);

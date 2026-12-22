@@ -66,11 +66,38 @@ export function formatearPuntosPorcentaje(
 /** Decimales que trae un decimal string: `"25.2252"` → 4. */
 export const escalaDe = (valor: string): number => (valor.split(".")[1] ?? "").length;
 
+const sinEspacios = (entrada: string) => entrada.replace(/\s/g, "");
+
+/** `1,234`: puede ser 1.234 (coma decimal) o 1234 (coma de miles). `0,125` no: ningún millar empieza por 0. */
+const ENTRADA_AMBIGUA = /^-?[1-9]\d{0,2},\d{3}$/;
+
+/**
+ * Única lectura de números escritos por el usuario (H-8.5). El punto y la coma
+ * valen como separador decimal; si aparecen los dos, el último es el decimal y
+ * el otro, el de miles (`1.234,56` y `1,234.56`). El punto solo es siempre
+ * decimal, igual que en los valores que muestra la aplicación. Una entrada
+ * ambigua no se adivina: devuelve `null` (véase `mensajeEntradaDecimal`).
+ */
 export function parsearEntradaDecimal(entrada: string): Decimal | null {
-  const limpio = entrada.trim().replace(/\s/g, "").replace(",", ".");
-  if (limpio === "") return null;
-  if (!/^-?\d+(\.\d+)?$/.test(limpio)) return null;
-  return asDecimal(limpio);
+  const texto = sinEspacios(entrada);
+  if (ENTRADA_AMBIGUA.test(texto)) return null;
+  if (/^-?\d+([.,]\d+)?$/.test(texto)) return asDecimal(texto.replace(",", "."));
+  // Con separador de miles: grupos exactos de tres y, si hay decimales, el otro separador.
+  if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(texto)) return asDecimal(texto.replaceAll(",", ""));
+  if (/^-?\d{1,3}(\.\d{3})+,\d+$/.test(texto) || /^-?\d{1,3}(\.\d{3}){2,}$/.test(texto)) {
+    return asDecimal(texto.replaceAll(".", "").replace(",", "."));
+  }
+  return null;
+}
+
+/** Explica por qué `parsearEntradaDecimal` rechazó la entrada; `general` es el mensaje si no es ambigua. */
+export function mensajeEntradaDecimal(
+  entrada: string,
+  general = "Ingresa un número válido",
+): string {
+  const texto = sinEspacios(entrada);
+  if (!ENTRADA_AMBIGUA.test(texto)) return general;
+  return `«${texto}» puede leerse de dos formas: escribe ${texto.replace(",", ".")} o ${texto.replace(",", "")}`;
 }
 
 // Escalas que fija el backend: dinero 6 decimales, porcentajes y avances 4.

@@ -6,6 +6,7 @@ import {
   formatearMoneda,
   formatearNumero,
   formatearPorcentaje,
+  mensajeEntradaDecimal,
   parsearEntradaDecimal,
   cuantizar,
   parsearEntradaNumerica,
@@ -44,6 +45,37 @@ describe("parsearEntradaDecimal", () => {
     expect(parsearEntradaDecimal("abc")).toBeNull();
     expect(parsearEntradaDecimal("")).toBeNull();
     expect(parsearEntradaDecimal("1.2.3")).toBeNull();
+  });
+
+  it.each([
+    ["1,5", "1.5"],
+    ["12,50", "12.50"],
+    ["0,125", "0.125"],
+    ["1234,567", "1234.567"],
+    ["1.234", "1.234"],
+    ["1.234,56", "1234.56"],
+    ["1,234.56", "1234.56"],
+    ["1,234.567800", "1234.567800"],
+    ["1.234.567,8", "1234567.8"],
+    ["1,234,567", "1234567"],
+    ["-1,5", "-1.5"],
+  ])("lee «%s» como %s", (entrada, esperado) => {
+    expect(parsearEntradaDecimal(entrada)).toBe(esperado);
+  });
+
+  it.each(["1,234", "12,345", "-1,234"])("rechaza la entrada ambigua «%s» y lo explica", (v) => {
+    expect(parsearEntradaDecimal(v)).toBeNull();
+    expect(mensajeEntradaDecimal(v)).toMatch(/puede leerse de dos formas/);
+  });
+
+  it("propone las dos lecturas de una entrada ambigua", () => {
+    expect(mensajeEntradaDecimal("1,234")).toContain("1.234");
+    expect(mensajeEntradaDecimal("1,234")).toContain("1234");
+    expect(mensajeEntradaDecimal("abc")).toBe("Ingresa un número válido");
+  });
+
+  it.each(["1,23,4", "1,2.5", "12.34,5", "1,2345.6", "1.5,", ",5"])("rechaza «%s»", (v) => {
+    expect(parsearEntradaDecimal(v)).toBeNull();
   });
 
   it("no pierde precisión: 14 dígitos con 6 decimales sobreviven", () => {

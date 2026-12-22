@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
 import { PresupuestoCompacto } from "@/features/workspace/components/PresupuestoCompacto";
 import { usePresupuesto } from "@/features/presupuesto/hooks/usePresupuesto";
 import {
@@ -18,6 +19,8 @@ import {
 import { espiar, ultima } from "@/test/espia";
 import { renderConProviders } from "@/test/render";
 import { server } from "@/test/server";
+import { asDecimal } from "@/lib/decimal";
+import type { PresupuestoResponse } from "@/api/contract";
 
 const API = "*/api/v1";
 
@@ -161,6 +164,87 @@ describe("PresupuestoCompacto", () => {
       ).toEqual({ cantidad: "420.50" });
     });
   });
+
+  // H-8.1: la cantidad que se guarda es la que se escribió, y salir del campo no la cambia.
+  const conCantidad = (cantidad: string): PresupuestoResponse => {
+    const copia = structuredClone(presupuestoFixture);
+    const rubro = copia.capitulos[0].subcapitulos[0].rubros[0];
+    rubro.cantidad = asDecimal(cantidad);
+    return copia;
+  };
+  const patchDeCantidad = (peticiones: ReturnType<typeof espiar>) =>
+    ultima(
+      peticiones,
+      "PATCH",
+      `/presupuestos/${PRESUPUESTO_V2}/capitulos/${CAPITULO_1_1}/rubros/${RUBRO_1_1_1}`,
+    );
+  const aceptarPatch = () =>
+    server.use(
+      http.patch(
+        `${API}/presupuestos/${PRESUPUESTO_V2}/capitulos/${CAPITULO_1_1}/rubros/${RUBRO_1_1_1}`,
+        () => HttpResponse.json(presupuestoFixture),
+      ),
+    );
+
+  it.each([
+    ["1,5", "1.5"],
+    ["12,50", "12.50"],
+    ["1.234,56", "1234.56"],
+    ["1,234.56", "1234.56"],
+  ])("al escribir «%s» envía %s", async (escrito, enviado) => {
+    const peticiones = espiar();
+    aceptarPatch();
+    const { user } = renderConProviders(<PresupuestoCompacto presupuesto={presupuestoFixture} />);
+
+    const input = screen.getByRole("textbox", { name: "Cantidad de Excavación a máquina" });
+    await user.clear(input);
+    await user.type(input, escrito);
+    await user.tab();
+
+    await waitFor(() => expect(patchDeCantidad(peticiones)?.cuerpo).toEqual({ cantidad: enviado }));
+  });
+
+  it.each(["1234.567800", "50.123456", "50.000000", "1000.000000"])(
+    "entrar y salir sin tocar una cantidad de %s no envía nada",
+    async (guardada) => {
+      const peticiones = espiar();
+      aceptarPatch();
+      const { user } = renderConProviders(
+        <PresupuestoCompacto presupuesto={conCantidad(guardada)} />,
+      );
+
+      const input = screen.getByRole<HTMLInputElement>("textbox", {
+        name: "Cantidad de Excavación a máquina",
+      });
+      expect(Number(input.value.replaceAll(",", ""))).toBe(Number(guardada));
+      await user.click(input);
+      await user.tab();
+      await new Promise((listo) => setTimeout(listo, 50));
+
+      expect(patchDeCantidad(peticiones)).toBeUndefined();
+    },
+  );
+
+  it.each(["1,234", "abc", "0", "-3", ""])(
+    "rechaza «%s», avisa y conserva la cantidad guardada",
+    async (escrito) => {
+      const aviso = vi.spyOn(toast, "error").mockClear();
+      const peticiones = espiar();
+      aceptarPatch();
+      const { user } = renderConProviders(<PresupuestoCompacto presupuesto={presupuestoFixture} />);
+
+      const input = screen.getByRole("textbox", { name: "Cantidad de Excavación a máquina" });
+      await user.clear(input);
+      if (escrito) await user.type(input, escrito);
+      await user.tab();
+
+      expect(aviso).toHaveBeenCalledExactlyOnceWith(
+        expect.stringMatching(/dos formas|número válido|mayor que 0/),
+      );
+      expect(input).toHaveValue("50.00");
+      expect(patchDeCantidad(peticiones)).toBeUndefined();
+    },
+  );
 
   it("ofrece mover capítulos con restricciones y confirma la eliminación", async () => {
     const { user } = renderConProviders(<PresupuestoCompacto presupuesto={presupuestoFixture} />);

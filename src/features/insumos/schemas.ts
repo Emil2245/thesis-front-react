@@ -1,11 +1,18 @@
 import { z } from "zod";
-import { cabeEnPrecio, MENSAJE_DECIMALES_PRECIO, parsearEntradaDecimal } from "@/lib/decimal";
+import {
+  cabeEnPrecio,
+  MENSAJE_DECIMALES_PRECIO,
+  mensajeEntradaDecimal,
+  parsearEntradaDecimal,
+} from "@/lib/decimal";
 
 /** Igual que el backend: más de 2 decimales sólo si es el precio ya guardado. */
 const precioPositivo = (guardado?: number) =>
   z
     .string()
-    .refine((v) => parsearEntradaDecimal(v) !== null, "Ingresa un número válido")
+    .refine((v) => parsearEntradaDecimal(v) !== null, {
+      error: (issue) => mensajeEntradaDecimal(String(issue.input ?? "")),
+    })
     .refine((v) => Number(parsearEntradaDecimal(v)) > 0, "El precio debe ser mayor que 0")
     .refine((v) => {
       const precio = Number(parsearEntradaDecimal(v));

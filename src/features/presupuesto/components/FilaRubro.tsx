@@ -2,7 +2,9 @@ import { Dot, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { toast } from "sonner";
 import { formatearMoneda } from "@/lib/decimal";
+import { cantidadParaCampo, leerCantidad } from "../cantidadRubro";
 import type { RubroResponse } from "@/api/contract";
 
 interface FilaRubroProps {
@@ -26,11 +28,16 @@ export function FilaRubro({ rubro, nivel, onEliminar, onCantidadChange }: FilaRu
       <div className="w-24">
         <Input
           type="text"
-          defaultValue={rubro.cantidad}
+          defaultValue={cantidadParaCampo(rubro.cantidad)}
           className="h-7 text-xs text-right"
           onBlur={(e) => {
-            const val = e.target.value;
-            if (val !== rubro.cantidad) onCantidadChange(rubro.id, val);
+            const lectura = leerCantidad(e.target.value, rubro.cantidad);
+            if (lectura.estado === "nueva") {
+              onCantidadChange(rubro.id, lectura.cantidad);
+              return;
+            }
+            if (lectura.estado === "invalida") toast.error(lectura.mensaje);
+            e.target.value = cantidadParaCampo(rubro.cantidad);
           }}
         />
       </div>

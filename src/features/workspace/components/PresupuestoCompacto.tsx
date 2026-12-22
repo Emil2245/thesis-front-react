@@ -1,6 +1,7 @@
 import { useMemo, useState, type DragEvent, type KeyboardEvent, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ChevronDown, ChevronRight, Dot, GripVerticalIcon } from "lucide-react";
+import { toast } from "sonner";
 import type { CapituloResponse, PresupuestoResponse, RubroResponse } from "@/api/contract";
 import { ConfirmarDestructivo } from "@/components/comunes/ConfirmarDestructivo";
 import {
@@ -18,7 +19,7 @@ import { Moneda } from "@/components/comunes/Moneda";
 import { DialogoCapitulo } from "@/features/presupuesto/components/DialogoCapitulo";
 import { useCapituloMutaciones } from "@/features/presupuesto/hooks/useCapituloMutaciones";
 import { useRubroMutaciones } from "@/features/presupuesto/hooks/useRubroMutaciones";
-import { formatearNumero } from "@/lib/decimal";
+import { cantidadParaCampo, leerCantidad } from "@/features/presupuesto/cantidadRubro";
 import { cn } from "@/lib/utils";
 
 type RubroEntry = { rubro: RubroResponse; ancestors: string[] };
@@ -346,20 +347,22 @@ export function PresupuestoCompacto({
                         type="text"
                         inputMode="decimal"
                         aria-label={`Cantidad de ${rubro.descripcion}`}
-                        defaultValue={formatearNumero(rubro.cantidad, { min: 2, max: 2 })}
+                        defaultValue={cantidadParaCampo(rubro.cantidad)}
                         className="h-6 min-w-0 border-transparent bg-transparent px-1 py-0.5 text-right text-sm shadow-none focus-visible:border-ring focus-visible:bg-background"
                         onClick={(event) => event.stopPropagation()}
                         onKeyDown={(event) => event.stopPropagation()}
                         onBlur={(event) => {
-                          const valorMostrado = formatearNumero(rubro.cantidad, { min: 2, max: 2 });
-                          const cantidad = event.currentTarget.value.replace(/,/g, "");
-                          if (cantidad !== valorMostrado) {
+                          const lectura = leerCantidad(event.currentTarget.value, rubro.cantidad);
+                          if (lectura.estado === "nueva") {
                             actualizarCantidad.mutate({
                               capituloId: chapter.id,
                               rubroId: rubro.id,
-                              cantidad,
+                              cantidad: lectura.cantidad,
                             });
+                            return;
                           }
+                          if (lectura.estado === "invalida") toast.error(lectura.mensaje);
+                          event.currentTarget.value = cantidadParaCampo(rubro.cantidad);
                         }}
                       />
                     </td>

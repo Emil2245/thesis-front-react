@@ -16,6 +16,7 @@ import {
   MENSAJE_DECIMALES_PORCENTAJE,
   cabeEnPorcentajeGuardado,
   fraccionAPorcentaje,
+  mensajeEntradaDecimal,
   parsearEntradaNumerica,
   porcentajeAFraccion,
 } from "@/lib/decimal";
@@ -259,7 +260,7 @@ export function ParametrosPage() {
                   onClick={async () => {
                     const porcentaje = aPorcentajeNullable(ciValor);
                     if (Number.isNaN(porcentaje)) {
-                      setCiError("Ingrese un porcentaje válido.");
+                      setCiError(mensajeEntradaDecimal(ciValor, "Ingrese un porcentaje válido."));
                       return;
                     }
                     if (porcentaje != null && !cabeEnPorcentajeGuardado(porcentaje)) {
