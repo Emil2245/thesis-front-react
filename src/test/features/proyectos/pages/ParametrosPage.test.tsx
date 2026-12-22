@@ -7,7 +7,7 @@ import { useSesionStore } from "@/features/auth/sesion";
 import { usuarioFixture } from "@/test/fixtures/auth";
 import { server } from "@/test/server";
 import { http, HttpResponse } from "msw";
-import { parametrosFixture } from "@/test/fixtures/proyectos";
+import { parametrosCiFixture, parametrosFixture } from "@/test/fixtures/proyectos";
 
 const API = "*/api/v1";
 
@@ -82,6 +82,69 @@ describe("ParametrosPage", () => {
         porcentajeIndirecto: parametrosFixture.porcentajeIndirecto,
       });
     });
+  });
+
+  // H-8.6: guardar el CI recarga los parámetros y reiniciaba todo el formulario.
+  it("guardar el CI no borra lo editado en el resto de parámetros", async () => {
+    let ci = parametrosFixture.porcentajeIndirecto;
+    let enviado: unknown = null;
+    server.use(
+      http.put(`${API}/proyectos/:id/parametros`, async ({ request }) => {
+        enviado = await request.json();
+        return HttpResponse.json(parametrosFixture);
+      }),
+      http.get(`${API}/proyectos/:id/parametros`, () =>
+        HttpResponse.json({ ...parametrosFixture, porcentajeIndirecto: ci }),
+      ),
+      http.put(`${API}/proyectos/:id/ci`, async ({ request }) => {
+        const cuerpo = (await request.json()) as { porcentajeIndirecto: number };
+        ci = cuerpo.porcentajeIndirecto;
+        return HttpResponse.json({ ...parametrosCiFixture, porcentajeIndirecto: ci });
+      }),
+    );
+    const { user, client } = renderConProviders(
+      <Routes>
+        <Route path="/proyectos/:id/parametros" element={<ParametrosPage />} />
+      </Routes>,
+      { ruta: "/proyectos/01927f4e-1a2b-7c3d-8e4f-000000000001/parametros" },
+    );
+    const hm = await screen.findByDisplayValue("5");
+    await user.clear(hm);
+    await user.type(hm, "7");
+    const vacias = screen.getAllByRole("switch").at(-1)!;
+    const antes = vacias.getAttribute("aria-checked");
+    await user.click(vacias);
+
+    const campoCi = await screen.findByLabelText(/CI del proyecto/i);
+    await user.clear(campoCi);
+    await user.type(campoCi, "22");
+    await user.click(screen.getByRole("button", { name: "Guardar CI" }));
+    const conservar = screen.queryByRole("button", { name: /conservar|preservar/i });
+    if (conservar) await user.click(conservar);
+
+    await waitFor(() =>
+      expect(
+        client
+          .getQueryCache()
+          .findAll()
+          .some(
+            (q) =>
+              (q.state.data as { porcentajeIndirecto?: number } | undefined)
+                ?.porcentajeIndirecto === 0.22 && q.queryKey.includes("parametros"),
+          ),
+      ).toBe(true),
+    );
+    expect(hm).toHaveValue("7");
+    expect(vacias.getAttribute("aria-checked")).not.toBe(antes);
+
+    // Lo que no se editó sí se actualiza: con el CI anterior, el servidor rechazaría el guardado.
+    await user.click(screen.getByRole("button", { name: /guardar parámetros/i }));
+    await waitFor(() =>
+      expect(enviado).toMatchObject({
+        porcentajeHerramientaMenor: 0.07,
+        porcentajeIndirecto: 0.22,
+      }),
+    );
   });
 
   // Con CI 0 % guardado, mandar `null` es pedir un cambio de CI y el backend lo

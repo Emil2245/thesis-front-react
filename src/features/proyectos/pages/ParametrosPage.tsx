@@ -137,6 +137,8 @@ export function ParametrosPage() {
           modoCodigoRubro: params.modoCodigoRubro,
         }
       : undefined,
+    // Guardar el CI recarga los parámetros: lo editado sin guardar se conserva.
+    resetOptions: { keepDirtyValues: true },
   });
 
   if (isPending) return <CargandoTabla />;
@@ -192,7 +194,7 @@ export function ParametrosPage() {
               <Label>Moneda</Label>
               <Select
                 value={form.watch("moneda")}
-                onValueChange={(v) => form.setValue("moneda", v)}
+                onValueChange={(v) => form.setValue("moneda", v, { shouldDirty: true })}
               >
                 <SelectTrigger>
                   <SelectValue />
@@ -383,32 +385,42 @@ export function ParametrosPage() {
             <ParametroSwitch
               label="Mostrar secciones vacías"
               checked={form.watch("mostrarSeccionesVacias")}
-              onCheckedChange={(v) => form.setValue("mostrarSeccionesVacias", v)}
+              onCheckedChange={(v) =>
+                form.setValue("mostrarSeccionesVacias", v, { shouldDirty: true })
+              }
             />
             <ParametroSwitch
               label="Sufijos de sección activos"
               checked={form.watch("sufijosSeccionActivos")}
-              onCheckedChange={(v) => form.setValue("sufijosSeccionActivos", v)}
+              onCheckedChange={(v) =>
+                form.setValue("sufijosSeccionActivos", v, { shouldDirty: true })
+              }
             />
             <ParametroSwitch
               label="Subtotales por sección"
               checked={form.watch("mostrarSubtotalesSeccion")}
-              onCheckedChange={(v) => form.setValue("mostrarSubtotalesSeccion", v)}
+              onCheckedChange={(v) =>
+                form.setValue("mostrarSubtotalesSeccion", v, { shouldDirty: true })
+              }
             />
             <ParametroSwitch
               label="Subtotales al pie"
               checked={form.watch("mostrarSubtotalesPie")}
-              onCheckedChange={(v) => form.setValue("mostrarSubtotalesPie", v)}
+              onCheckedChange={(v) =>
+                form.setValue("mostrarSubtotalesPie", v, { shouldDirty: true })
+              }
             />
             <ParametroSwitch
               label="Nombre del proyecto en header"
               checked={form.watch("mostrarNombreProyectoHeader")}
-              onCheckedChange={(v) => form.setValue("mostrarNombreProyectoHeader", v)}
+              onCheckedChange={(v) =>
+                form.setValue("mostrarNombreProyectoHeader", v, { shouldDirty: true })
+              }
             />
             <ParametroSwitch
               label="Enumerar APUs"
               checked={form.watch("enumerarApus")}
-              onCheckedChange={(v) => form.setValue("enumerarApus", v)}
+              onCheckedChange={(v) => form.setValue("enumerarApus", v, { shouldDirty: true })}
             />
           </CardContent>
         </Card>
@@ -421,7 +433,9 @@ export function ParametrosPage() {
             <Select
               value={form.watch("modoCodigoRubro")}
               onValueChange={(v) =>
-                form.setValue("modoCodigoRubro", v as "AUTOGENERADO" | "MANUAL")
+                form.setValue("modoCodigoRubro", v as "AUTOGENERADO" | "MANUAL", {
+                  shouldDirty: true,
+                })
               }
             >
               <SelectTrigger>
