@@ -376,6 +376,9 @@ export interface ApuResponse {
   porcentajeIndirecto?: number;
   /** Ausente cuando ni el APU ni el proyecto tienen un %CI configurado. */
   porcentajeIndirectoEfectivo?: number;
+  /** % de herramienta menor propio del APU; ausente cuando hereda el del proyecto. */
+  porcentajeHerramientaMenor?: number;
+  porcentajeHerramientaMenorEfectivo?: number;
   costoIndirecto: number;
   secciones: Array<{
     tipo: SeccionTipo;
@@ -420,7 +423,8 @@ export interface ApuCrearRequest {
 
 // El record del backend es ApuPatchRequest(codigo, descripcion, unidad): no
 // añadir campos aquí. El %CI se edita con PATCH /apus/{id}/porcentaje-indirecto
-// y un decimal crudo como body (plan 054 §2).
+// y el de herramienta menor con PATCH /apus/{id}/porcentaje-herramienta-menor, los dos con un
+// decimal crudo como body (plan 054 §2).
 export interface ApuPatchRequest {
   codigo?: string;
   descripcion?: string;
@@ -708,7 +712,7 @@ export interface RubroPatchRequest {
 export interface ResumenComponentesResponse {
   /** Costo directo por componente (sin CI). */
   porComponente: Record<string, Decimal>;
-  /** CI y neto del truncamiento: `Σ porComponente + costoIndirecto == totalGeneral`. */
+  /** Costos indirectos: `Σ porComponente + costoIndirecto == totalGeneral`. */
   costoIndirecto: Decimal;
   totalGeneral: Decimal;
   ivaReferencial: Decimal;

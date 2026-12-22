@@ -754,6 +754,13 @@ export const handlers = [
     }
     return HttpResponse.json(apuConHmFixture);
   }),
+  http.patch(`${API}/apus/:id/porcentaje-herramienta-menor`, async ({ request }) => {
+    const cuerpo = await request.json().catch(() => null);
+    if (cuerpo !== null && typeof cuerpo === "object") {
+      return problema(400, "cuerpo-invalido", "Se espera un decimal, no un objeto");
+    }
+    return HttpResponse.json(apuConHmFixture);
+  }),
   // La ET tiene su propio GET; no viaja dentro de ApuResponse.
   http.get(`${API}/apus/:id/especificacion-tecnica`, ({ params }) =>
     HttpResponse.json({ apuId: params.id, contenido: null }),

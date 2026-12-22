@@ -67,6 +67,7 @@ export interface UseApuEditor {
   eliminarFila(detalleId: string): Promise<void>;
   editarEncabezado(patchReq: ApuPatchRequest): Promise<void>;
   editarPorcentajeCi(valor: string | null): Promise<void>;
+  editarPorcentajeHm(valor: string | null): Promise<void>;
   guardarEspecificacionTecnica(texto: string): Promise<void>;
 }
 
@@ -200,6 +201,14 @@ export function useApuEditor(apuId: string, presupuestoId?: string): UseApuEdito
   const porcentajeCiMutation = useMutation({
     mutationFn: (valor: Decimal | null) =>
       patchValidado(`/apus/${apuId}/porcentaje-indirecto`, apuSchema, valor, {
+        headers: { "Content-Type": "application/json" },
+      }),
+    onSuccess: refrescar,
+  });
+
+  const porcentajeHmMutation = useMutation({
+    mutationFn: (valor: Decimal | null) =>
+      patchValidado(`/apus/${apuId}/porcentaje-herramienta-menor`, apuSchema, valor, {
         headers: { "Content-Type": "application/json" },
       }),
     onSuccess: refrescar,
@@ -389,6 +398,13 @@ export function useApuEditor(apuId: string, presupuestoId?: string): UseApuEdito
     [porcentajeCiMutation],
   );
 
+  const editarPorcentajeHm = useCallback(
+    async (valor: string | null) => {
+      await porcentajeHmMutation.mutateAsync(valor === null ? null : parsearEntradaDecimal(valor));
+    },
+    [porcentajeHmMutation],
+  );
+
   const especificacionMutation = useMutation({
     mutationFn: (texto: string) =>
       putValidado(`/apus/${apuId}/especificacion-tecnica`, apuSchema, { texto }),
@@ -419,12 +435,14 @@ export function useApuEditor(apuId: string, presupuestoId?: string): UseApuEdito
       eliminarMutation.isPending ||
       encabezadoMutation.isPending ||
       porcentajeCiMutation.isPending ||
+      porcentajeHmMutation.isPending ||
       especificacionMutation.isPending,
     error: (editMutation.error ??
       agregarMutation.error ??
       eliminarMutation.error ??
       encabezadoMutation.error ??
       porcentajeCiMutation.error ??
+      porcentajeHmMutation.error ??
       especificacionMutation.error) as ApiError | null,
     editarCelda,
     restaurarHerencia,
@@ -433,6 +451,7 @@ export function useApuEditor(apuId: string, presupuestoId?: string): UseApuEdito
     eliminarFila,
     editarEncabezado,
     editarPorcentajeCi,
+    editarPorcentajeHm,
     guardarEspecificacionTecnica,
   };
 }

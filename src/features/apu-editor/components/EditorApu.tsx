@@ -44,6 +44,7 @@ export function EditorApu({
     eliminarFila,
     editarEncabezado,
     editarPorcentajeCi,
+    editarPorcentajeHm,
     guardarEspecificacionTecnica,
   } = useApuEditor(parsedApuId, presupuestoId || undefined);
 
@@ -142,6 +143,7 @@ export function EditorApu({
           <PieTotales
             apu={apu}
             onEditarPorcentajeCi={editarPorcentajeCi}
+            onEditarPorcentajeHm={editarPorcentajeHm}
             onAbrirDesglose={() => abrirDialogo(() => setDesgloseAbierto(true))}
             ciIndividualHabilitado={
               !ciProyecto.isFetching &&

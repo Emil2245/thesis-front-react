@@ -159,6 +159,25 @@ describe("useApuEditor", () => {
     expect(cuerpo).toBe("0.20");
   });
 
+  it("editarPorcentajeHm manda el decimal crudo, o null para heredar, a su propio endpoint", async () => {
+    const cuerpos: string[] = [];
+    server.use(
+      http.patch(`${API}/apus/:id/porcentaje-herramienta-menor`, async ({ request }) => {
+        cuerpos.push(await request.text());
+        return HttpResponse.json(apuDetalleFixture);
+      }),
+    );
+    const { wrapper } = crearConFixture();
+    const { result } = renderHook(() => useApuEditor(APU_ID, PRESUPUESTO_ID), { wrapper });
+
+    await act(async () => {
+      await result.current.editarPorcentajeHm("0.16");
+      await result.current.editarPorcentajeHm(null);
+    });
+
+    expect(cuerpos).toEqual(["0.16", "null"]);
+  });
+
   // El cuerpo es un escalar JSON pelado, no un objeto: axios sólo pone
   // `Content-Type: application/json` solo cuando el cuerpo es un objeto plano,
   // así que este endpoint tiene que pedirlo a mano. Sin la cabecera, axios no

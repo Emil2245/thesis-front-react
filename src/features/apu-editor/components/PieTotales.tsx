@@ -20,6 +20,8 @@ import {
 interface PieTotalesProps {
   apu: ApuResponse;
   onEditarPorcentajeCi: (valor: string | null) => Promise<void>;
+  /** Sin esta función el % de herramienta menor solo se muestra. */
+  onEditarPorcentajeHm?: (valor: string | null) => Promise<void>;
   onAbrirDesglose: () => void;
   ciIndividualHabilitado?: boolean;
   /** %CI del proyecto: el APU sólo trae el efectivo, que con valor propio es el suyo. */
@@ -35,125 +37,167 @@ function Linea({ etiqueta, valor }: { etiqueta: string; valor: string }) {
   );
 }
 
+interface PorcentajeEditableProps {
+  etiqueta: string;
+  /** Nombre accesible del botón de editar. */
+  etiquetaEditar: string;
+  /** Valor propio del APU; ausente cuando hereda el del proyecto. */
+  propio?: number | null;
+  efectivo?: number;
+  delProyecto?: number | null;
+  editable: boolean;
+  onGuardar: (valor: string | null) => Promise<void>;
+  mensajeError: string;
+}
+
+/** Porcentaje que el APU hereda del proyecto y puede sustituir por uno propio. */
+function PorcentajeEditable({
+  etiqueta,
+  etiquetaEditar,
+  propio,
+  efectivo,
+  delProyecto,
+  editable,
+  onGuardar,
+  mensajeError,
+}: PorcentajeEditableProps) {
+  const [abierto, setAbierto] = useState(false);
+  const [texto, setTexto] = useState("");
+  const [error, setError] = useState("");
+  const editando = editable && abierto;
+
+  const iniciar = () => {
+    setTexto(propio != null ? String(fraccionAPorcentaje(propio)) : "");
+    setError("");
+    setAbierto(true);
+  };
+
+  const enviar = async (valor: string | null) => {
+    try {
+      await onGuardar(valor);
+      setAbierto(false);
+      setError("");
+    } catch (e) {
+      setError(mensajeDeError(e, mensajeError));
+    }
+  };
+
+  const guardar = async () => {
+    const trimmed = texto.trim();
+    // Vacío hereda el valor del proyecto; 0 es un valor propio (0 %) y se guarda.
+    if (trimmed === "") return enviar(null);
+    const pct = parsearEntradaNumerica(trimmed, ESCALA_PORCENTAJE);
+    if (pct === null || !cabeEnPorcentajeGuardado(pct)) {
+      setError(pct === null ? mensajeEntradaDecimal(trimmed) : MENSAJE_DECIMALES_PORCENTAJE);
+      return;
+    }
+    await enviar(porcentajeAFraccionDecimal(pct));
+  };
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex items-center justify-between gap-3">
+        <span className="flex items-center gap-1 text-muted-foreground">
+          {etiqueta}
+          {editable && (
+            <button
+              type="button"
+              aria-label={etiquetaEditar}
+              onClick={iniciar}
+              className="text-primary hover:underline"
+            >
+              <Edit2Icon className="size-3" />
+            </button>
+          )}
+        </span>
+        {editando ? (
+          <div className="flex items-center gap-1">
+            {/* Texto, no `type="number"`: ese input pinta el decimal con el
+                separador del locale del navegador (en español, «12,5») y el
+                requisito es punto siempre. `parsearEntradaNumerica` en
+                `guardar` ya acepta las dos formas. */}
+            <Input
+              className="h-7 w-20 text-right text-xs"
+              type="text"
+              inputMode="decimal"
+              aria-label={etiqueta}
+              value={texto}
+              onChange={(e) => setTexto(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") guardar();
+                if (e.key === "Escape") setAbierto(false);
+              }}
+              // oxlint-disable-next-line jsx-a11y/no-autofocus -- inline edit triggered by user click
+              autoFocus
+            />
+            <Button size="xs" variant="ghost" onClick={guardar}>
+              OK
+            </Button>
+            <Button size="xs" variant="ghost" onClick={() => setAbierto(false)}>
+              X
+            </Button>
+          </div>
+        ) : (
+          <span className="flex items-center gap-2">
+            <span className="num font-medium">{formatearPorcentaje(efectivo)}</span>
+            {propio != null && <Badge variant="secondary">Valor propio</Badge>}
+          </span>
+        )}
+      </div>
+      {error && (
+        <p role="alert" className="text-right text-xs text-destructive">
+          {error}
+        </p>
+      )}
+      {editable && !editando && propio != null && (
+        <Button
+          variant="ghost"
+          size="xs"
+          className="self-end text-muted-foreground"
+          onClick={() => enviar(null)}
+        >
+          Usar valor del proyecto
+          {delProyecto != null && ` (${formatearPorcentaje(delProyecto)})`}
+        </Button>
+      )}
+    </div>
+  );
+}
+
 export function PieTotales({
   apu,
   onEditarPorcentajeCi,
+  onEditarPorcentajeHm,
   onAbrirDesglose,
   ciIndividualHabilitado = false,
   porcentajeCiProyecto,
 }: PieTotalesProps) {
-  const [editandoCi, setEditandoCi] = useState(false);
-  const [ciValor, setCiValor] = useState("");
-  const [ciError, setCiError] = useState("");
-  const editando = ciIndividualHabilitado && editandoCi;
-
-  const iniciarEdicionCi = () => {
-    setCiValor(
-      apu.porcentajeIndirecto != null ? String(fraccionAPorcentaje(apu.porcentajeIndirecto)) : "",
-    );
-    setCiError("");
-    setEditandoCi(true);
-  };
-
-  const guardarCi = async () => {
-    const trimmed = ciValor.trim();
-    // Vacío hereda el CI del proyecto; 0 es un valor propio (0 %) y se guarda.
-    let valor: string | null = null;
-    if (trimmed !== "") {
-      const pct = parsearEntradaNumerica(trimmed, ESCALA_PORCENTAJE);
-      if (pct === null || !cabeEnPorcentajeGuardado(pct)) {
-        setCiError(pct === null ? mensajeEntradaDecimal(trimmed) : MENSAJE_DECIMALES_PORCENTAJE);
-        return;
-      }
-      valor = porcentajeAFraccionDecimal(pct);
-    }
-    try {
-      await onEditarPorcentajeCi(valor);
-      setEditandoCi(false);
-    } catch (error) {
-      setCiError(mensajeDeError(error, "No se pudo guardar el % CI"));
-    }
-  };
-
-  const cancelarEdicionCi = () => {
-    setEditandoCi(false);
-  };
-
   return (
     <div className="flex flex-col gap-3">
       <TarjetaTabla titulo="Costo unitario">
         <div className="flex flex-col gap-2.5 p-4 text-sm">
+          <PorcentajeEditable
+            etiqueta="% Herramienta menor"
+            etiquetaEditar="Editar porcentaje de herramienta menor"
+            propio={apu.porcentajeHerramientaMenor}
+            efectivo={apu.porcentajeHerramientaMenorEfectivo}
+            editable={onEditarPorcentajeHm != null}
+            onGuardar={onEditarPorcentajeHm ?? (() => Promise.resolve())}
+            mensajeError="No se pudo guardar el % de herramienta menor"
+          />
+
           <Linea etiqueta="Costo Directo" valor={formatearMoneda(apu.costoDirecto)} />
 
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-center justify-between gap-3">
-              <span className="flex items-center gap-1 text-muted-foreground">
-                % CI
-                {ciIndividualHabilitado && (
-                  <button
-                    type="button"
-                    aria-label="Editar porcentaje de indirectos"
-                    onClick={iniciarEdicionCi}
-                    className="text-primary hover:underline"
-                  >
-                    <Edit2Icon className="size-3" />
-                  </button>
-                )}
-              </span>
-              {editando ? (
-                <div className="flex items-center gap-1">
-                  {/* Texto, no `type="number"`: ese input pinta el decimal con el
-                      separador del locale del navegador (en español, «12,5») y el
-                      requisito es punto siempre. `parsearEntradaNumerica` en
-                      `guardarCi` ya acepta las dos formas. */}
-                  <Input
-                    className="h-7 w-20 text-right text-xs"
-                    type="text"
-                    inputMode="decimal"
-                    value={ciValor}
-                    onChange={(e) => setCiValor(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") guardarCi();
-                      if (e.key === "Escape") cancelarEdicionCi();
-                    }}
-                    // oxlint-disable-next-line jsx-a11y/no-autofocus -- inline edit triggered by user click
-                    autoFocus
-                  />
-                  <Button size="xs" variant="ghost" onClick={guardarCi}>
-                    OK
-                  </Button>
-                  <Button size="xs" variant="ghost" onClick={cancelarEdicionCi}>
-                    X
-                  </Button>
-                </div>
-              ) : (
-                <span className="flex items-center gap-2">
-                  <span className="num font-medium">
-                    {formatearPorcentaje(apu.porcentajeIndirectoEfectivo)}
-                  </span>
-                  {apu.porcentajeIndirecto != null && (
-                    <Badge variant="secondary">Valor propio</Badge>
-                  )}
-                </span>
-              )}
-            </div>
-            {editando && ciError && (
-              <p role="alert" className="text-right text-xs text-destructive">
-                {ciError}
-              </p>
-            )}
-            {ciIndividualHabilitado && !editando && apu.porcentajeIndirecto != null && (
-              <Button
-                variant="ghost"
-                size="xs"
-                className="self-end text-muted-foreground"
-                onClick={() => onEditarPorcentajeCi(null)}
-              >
-                Usar valor del proyecto
-                {porcentajeCiProyecto != null && ` (${formatearPorcentaje(porcentajeCiProyecto)})`}
-              </Button>
-            )}
-          </div>
+          <PorcentajeEditable
+            etiqueta="% CI"
+            etiquetaEditar="Editar porcentaje de indirectos"
+            propio={apu.porcentajeIndirecto}
+            efectivo={apu.porcentajeIndirectoEfectivo}
+            delProyecto={porcentajeCiProyecto}
+            editable={ciIndividualHabilitado}
+            onGuardar={onEditarPorcentajeCi}
+            mensajeError="No se pudo guardar el % CI"
+          />
 
           <Linea etiqueta="Costo Indirecto" valor={formatearMoneda(apu.costoIndirecto)} />
         </div>

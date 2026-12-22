@@ -170,7 +170,7 @@ pantalla que más conviene revisar antes de empezar a armar precios.
 
    | Campo               | ¿Obligatorio? | Formato o valores                                  | Qué hace                                                                                      |
    | ------------------- | ------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-   | % Herramienta menor | Sí            | Número entre 0 y el máximo que muestra la etiqueta | Recalcula la fila de Herramienta Menor de **todos** los APUs                                  |
+   | % Herramienta menor | Sí            | Número entre 0 y el máximo que muestra la etiqueta | Recalcula la fila de Herramienta Menor de los APUs que no tengan un porcentaje propio         |
    | % Indirectos        | No            | Número entre 0 y el máximo que muestra la etiqueta | Es el valor por defecto del proyecto: se aplica a todos los APUs que no tengan el suyo propio |
    | IVA                 | Sí            | Número entre 0 y el máximo que muestra la etiqueta | Solo referencial; no entra en el costo total del APU                                          |
    | Moneda              | Sí            | **USD**                                            | —                                                                                             |

@@ -23,6 +23,10 @@ El total del APU se arma así: **Costo Directo** (la suma de los cuatro bloques 
 costos por hora de la mano de obra y del equipo **no se calculan aquí**: entran ya hechos en el
 catálogo de insumos (§3).
 
+El costo de cada fila, la Herramienta Menor y el Costo Indirecto se redondean a **2 decimales**, y
+los totales son la suma de esas cifras. El Costo Total es también el precio unitario del rubro en
+el presupuesto.
+
 ---
 
 ## 4.1 Ver y buscar los APUs de la versión <!-- P-19 · S-20 -->
@@ -180,6 +184,9 @@ Menor, y entras directamente a editarlo.
 > **La fila de Herramienta Menor.** Aparece sola en el bloque Equipo, vale _%HM × Subtotal de Mano
 > de obra_ y se recalcula cuando cambia la mano de obra. No tiene cantidad, rendimiento ni precio
 > editables y no se puede eliminar; **sí puedes moverla** de lugar dentro del bloque.
+>
+> El porcentaje es el del proyecto. Si un APU necesita otro, cámbialo en el pie del editor, en
+> **% Herramienta menor**; deja el campo vacío para volver a usar el del proyecto.
 
 **Si algo sale mal**
 

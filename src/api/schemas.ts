@@ -437,6 +437,8 @@ export const apuSchema = z
     costoTotal: z.number(),
     porcentajeIndirecto: z.number().optional(),
     porcentajeIndirectoEfectivo: z.number().optional(),
+    porcentajeHerramientaMenor: z.number().optional(),
+    porcentajeHerramientaMenorEfectivo: z.number().optional(),
     costoIndirecto: z.number(),
     secciones: z.array(
       z

@@ -28,6 +28,54 @@ describe("PieTotales", () => {
     expect(screen.getByText("Costo Total")).toBeInTheDocument();
   });
 
+  it("guarda un % de herramienta menor propio y permite volver al del proyecto", async () => {
+    const onEditarPorcentajeHm = vi.fn(() => Promise.resolve());
+    const { user } = renderConProviders(
+      <PieTotales
+        apu={{
+          ...apuDetalleFixture,
+          porcentajeHerramientaMenor: 0.08,
+          porcentajeHerramientaMenorEfectivo: 0.08,
+        }}
+        onEditarPorcentajeCi={() => Promise.resolve()}
+        onEditarPorcentajeHm={onEditarPorcentajeHm}
+        onAbrirDesglose={() => {}}
+      />,
+    );
+
+    await user.click(
+      screen.getByRole("button", { name: /editar porcentaje de herramienta menor/i }),
+    );
+    const campo = screen.getByRole("textbox", { name: "% Herramienta menor" });
+    expect(campo).toHaveValue("8");
+    await user.clear(campo);
+    await user.type(campo, "16");
+    await user.click(screen.getByRole("button", { name: "OK" }));
+    expect(onEditarPorcentajeHm).toHaveBeenLastCalledWith("0.160000");
+
+    await user.click(screen.getByRole("button", { name: "Usar valor del proyecto" }));
+    expect(onEditarPorcentajeHm).toHaveBeenLastCalledWith(null);
+  });
+
+  it("muestra el error si no se puede guardar el % de herramienta menor", async () => {
+    const { user } = renderConProviders(
+      <PieTotales
+        apu={apuDetalleFixture}
+        onEditarPorcentajeCi={() => Promise.resolve()}
+        onEditarPorcentajeHm={() =>
+          Promise.reject(new Error("porcentajeHerramientaMenor supera el máximo permitido"))
+        }
+        onAbrirDesglose={() => {}}
+      />,
+    );
+
+    await user.click(
+      screen.getByRole("button", { name: /editar porcentaje de herramienta menor/i }),
+    );
+    await user.type(screen.getByRole("textbox"), "50{Enter}");
+    expect(await screen.findByRole("alert")).not.toBeEmptyDOMElement();
+  });
+
   it("nunca muestra CD Ajustado (el backend no expone ese campo)", () => {
     renderConProviders(
       <PieTotales
