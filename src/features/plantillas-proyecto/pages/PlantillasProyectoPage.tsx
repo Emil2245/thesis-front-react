@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 import {
   usePlantillasProyecto,
   useCrearDesdePlantilla,
@@ -57,10 +58,23 @@ export function PlantillasProyectoPage() {
   const handleCrear = async () => {
     if (!nombreNuevo.trim() || !usarId) return;
     // El backend envuelve el proyecto en `{proyecto, advertencias?}`.
-    const { proyecto } = await crearDesdePlantilla.mutateAsync({
+    const { proyecto, advertencias } = await crearDesdePlantilla.mutateAsync({
       plantillaId: usarId,
       body: { nombre: nombreNuevo.trim() },
     });
+    const sinPrecio = [...new Set(advertencias?.map((a) => a.insumoCodigo))];
+    if (sinPrecio.length > 0) {
+      toast.warning(
+        sinPrecio.length === 1
+          ? "1 insumo de la plantilla quedó sin precio"
+          : `${sinPrecio.length} insumos de la plantilla quedaron sin precio`,
+        {
+          description: `Complete el precio o agregue el insumo en la base del proyecto: ${sinPrecio.join(", ")}`,
+          duration: Infinity,
+          closeButton: true,
+        },
+      );
+    }
     setUsarId(null);
     setNombreNuevo("");
     navigate(`/proyectos/${proyecto.id}`);

@@ -544,7 +544,10 @@ export const plantillaProyectoSchema = z
   })
   .strict();
 export const proyectoDesdePlantillaSchema = z
-  .object({ proyecto: proyectoSchema, advertencias: z.array(z.unknown()).optional() })
+  .object({
+    proyecto: proyectoSchema,
+    advertencias: z.array(advertenciaPlantillaSchema).optional(),
+  })
   .strict();
 export const parametrosSistemaSchema = z
   .object({
