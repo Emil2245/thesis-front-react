@@ -1,3 +1,4 @@
+import { FAMILIAS_DE_COSTOS } from "@/api/invalidacion";
 import { qk } from "@/api/queryKeys";
 
 /**
@@ -33,7 +34,8 @@ export const destinoProyecto = (proyectoId: string): DestinoInsumos => ({
   rutaImport: `/proyectos/${proyectoId}/insumos/importar`,
   rutaLista: `/proyectos/${proyectoId}/insumos`,
   claveLista: (filtros) => qk.insumos(proyectoId, filtros),
-  invalidar: [qk.insumos(proyectoId)],
+  // El servidor recalcula los APU, presupuestos y cronogramas del proyecto.
+  invalidar: [qk.insumos(proyectoId), ...FAMILIAS_DE_COSTOS],
 });
 
 export const destinoBasePersonal = (baseId: string): DestinoInsumos => ({

@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { getValidado, postValidado, putValidado, patchValidado } from "@/api/request";
+import { invalidarDerivadosDePresupuesto } from "@/api/invalidacion";
 import { qk } from "@/api/queryKeys";
 import type {
   CronogramaResponse,
@@ -47,7 +48,8 @@ export function useCrearCronograma(presupuestoId: string) {
       postValidado(`/presupuestos/${presupuestoId}/cronograma`, cronogramaSchema, body),
     onSuccess: (data) => {
       qc.setQueryData(qk.cronograma(presupuestoId), data);
-      void qc.invalidateQueries({ queryKey: qk.cronogramaVistas(data.id) });
+      // Los rubros ya tienen actividad: cambian la validación y el control previo.
+      invalidarDerivadosDePresupuesto(qc, presupuestoId);
       toast.success("Cronograma creado");
     },
     onError: (err) => {

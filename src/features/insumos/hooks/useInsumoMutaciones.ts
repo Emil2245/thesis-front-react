@@ -2,8 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { postValidado, putValidado, del } from "@/api/request";
 import { copiaBaseResultadoSchema, insumoSchema } from "@/api/schemas";
 import type { CopiarBaseRequest, InsumoCrearRequest, InsumoEditarRequest } from "@/api/contract";
-import { qk } from "@/api/queryKeys";
-import type { DestinoInsumos } from "../destino";
+import { destinoProyecto, type DestinoInsumos } from "../destino";
 
 export function useCrearInsumo(destino: DestinoInsumos) {
   const qc = useQueryClient();
@@ -42,7 +41,9 @@ export function useCopiarBase(proyectoId: string) {
     mutationFn: (body: CopiarBaseRequest) =>
       postValidado(`/proyectos/${proyectoId}/insumos/copiar`, copiaBaseResultadoSchema, body),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: qk.insumos(proyectoId) });
+      destinoProyecto(proyectoId).invalidar.forEach((queryKey) =>
+        qc.invalidateQueries({ queryKey }),
+      );
     },
   });
 }

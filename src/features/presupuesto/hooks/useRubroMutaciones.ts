@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { postValidado, patchValidado, delValidado } from "@/api/request";
+import { invalidarDerivadosDePresupuesto } from "@/api/invalidacion";
 import { qk } from "@/api/queryKeys";
 import type { AgregarPlantillasRequest, PresupuestoResponse } from "@/api/contract";
 import { toast } from "sonner";
@@ -18,10 +19,7 @@ export function useAgregarDesdePlantillas(presupuestoId: string) {
       ),
     onSuccess: (data) => {
       queryClient.setQueryData(qk.presupuesto(presupuestoId), data.presupuesto);
-      queryClient.invalidateQueries({ queryKey: qk.apus(presupuestoId) });
-      queryClient.invalidateQueries({ queryKey: qk.presupuestoValidacion(presupuestoId) });
-      queryClient.invalidateQueries({ queryKey: qk.presupuestoResumen(presupuestoId) });
-      queryClient.invalidateQueries({ queryKey: qk.cronograma(presupuestoId) });
+      invalidarDerivadosDePresupuesto(queryClient, presupuestoId);
     },
   });
 }
@@ -33,9 +31,7 @@ export function useRubroMutaciones(presupuestoId: string) {
   // invalidarlas, el desglose seguía en el total anterior tras cada cambio.
   const onSuccess = (data: PresupuestoResponse) => {
     queryClient.setQueryData(qk.presupuesto(presupuestoId), data);
-    queryClient.invalidateQueries({ queryKey: qk.presupuestoValidacion(presupuestoId) });
-    queryClient.invalidateQueries({ queryKey: qk.presupuestoResumen(presupuestoId) });
-    queryClient.invalidateQueries({ queryKey: qk.cronograma(presupuestoId) });
+    invalidarDerivadosDePresupuesto(queryClient, presupuestoId);
   };
 
   const agregar = useMutation({

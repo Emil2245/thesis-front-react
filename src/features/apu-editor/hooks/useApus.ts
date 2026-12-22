@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { getValidado, postValidado, del } from "@/api/request";
+import { invalidarDerivadosDePresupuesto } from "@/api/invalidacion";
 import { qk } from "@/api/queryKeys";
 import {
   paginaDe,
@@ -43,9 +44,7 @@ export function useCrearApuCompleto(presupuestoId: string) {
     onSuccess: (data) => {
       qc.setQueryData(qk.apu(data.apu.id), data.apu);
       qc.setQueryData(qk.presupuesto(presupuestoId), data.presupuesto);
-      qc.invalidateQueries({ queryKey: qk.apus(presupuestoId) });
-      qc.invalidateQueries({ queryKey: qk.presupuestoValidacion(presupuestoId) });
-      qc.invalidateQueries({ queryKey: qk.cronograma(presupuestoId) });
+      invalidarDerivadosDePresupuesto(qc, presupuestoId);
     },
   });
 }
