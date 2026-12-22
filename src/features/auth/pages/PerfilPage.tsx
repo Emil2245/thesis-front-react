@@ -8,7 +8,11 @@ import { Field } from "@/components/ui/field";
 import { Badge } from "@/components/ui/badge";
 import { useSesionStore } from "../sesion";
 import { perfilSchema, cambiarPasswordSchema } from "../schemas";
-import { useActualizarPerfil, useCambiarPassword } from "../hooks/useAuthMutaciones";
+import {
+  olvidarDatosDeSesion,
+  useActualizarPerfil,
+  useCambiarPassword,
+} from "../hooks/useAuthMutaciones";
 
 export function PerfilPage() {
   const usuario = useSesionStore((s) => s.usuario);
@@ -89,6 +93,7 @@ export function PerfilPage() {
               });
               passwordForm.reset();
               cerrar();
+              olvidarDatosDeSesion();
             })}
             className="space-y-4"
           >

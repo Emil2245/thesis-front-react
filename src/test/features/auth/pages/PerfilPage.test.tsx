@@ -1,3 +1,5 @@
+import { getAccessToken, setAccessToken } from "@/api/client";
+import { queryClient } from "@/api/queryClient";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import { toast } from "sonner";
@@ -103,6 +105,22 @@ describe("PerfilPage", () => {
       });
     });
     await waitFor(() => expect(useSesionStore.getState().usuario).toBeNull());
+  });
+
+  // H-6.4: quien entre después en la misma pestaña no debe ver datos de esta cuenta.
+  it("cambiar la contraseña vacía la caché y el token de acceso", async () => {
+    queryClient.setQueryData(["proyectos", {}], ["de la cuenta anterior"]);
+    setAccessToken("vigente");
+    const { user } = renderConProviders(<PerfilPage />);
+
+    await user.type(screen.getByLabelText(/contraseña actual/i), "vieja1234");
+    await user.type(screen.getByLabelText(/nueva contraseña/i), "nueva1234");
+    await user.type(screen.getByLabelText(/confirmar contraseña/i), "nueva1234");
+    await user.click(screen.getByRole("button", { name: /cambiar contraseña/i }));
+
+    await waitFor(() => expect(useSesionStore.getState().usuario).toBeNull());
+    await waitFor(() => expect(queryClient.getQueryCache().getAll()).toHaveLength(0));
+    expect(getAccessToken()).toBeNull();
   });
 
   // El aviso decía "las demás sesiones", insinuando que la propia seguía

@@ -23,6 +23,8 @@ export function useLogin() {
   return useMutation({
     mutationFn: (body: LoginRequest) => postValidado("/auth/login", tokenSchema, body),
     onSuccess: (r, vars) => {
+      // La caché no distingue usuarios: lo que haya es de la cuenta anterior.
+      queryClient.clear();
       setAccessToken(r.accessToken);
       iniciar(r.usuario, r.refreshToken ?? null, vars.recordarSesion);
       const params = new URLSearchParams(window.location.search);
@@ -73,6 +75,12 @@ export function useAceptarInvitacion() {
   });
 }
 
+/** La caché guarda datos del usuario y sus claves no lo incluyen. */
+export function olvidarDatosDeSesion() {
+  setAccessToken(null);
+  queryClient.clear();
+}
+
 export function useCerrarSesion() {
   const cerrar = useSesionStore((s) => s.cerrar);
   return useMutation({
@@ -87,10 +95,7 @@ export function useCerrarSesion() {
           cerrar();
         }
       }),
-    onSettled: () => {
-      setAccessToken(null);
-      queryClient.clear();
-    },
+    onSettled: olvidarDatosDeSesion,
   });
 }
 

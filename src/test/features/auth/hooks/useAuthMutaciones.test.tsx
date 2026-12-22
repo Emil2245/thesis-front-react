@@ -12,6 +12,7 @@ import { espiar, ultima, cuerpoInvalido } from "@/test/espia";
 import { problema } from "@/test/handlers";
 import { usuarioFixture } from "@/test/fixtures/auth";
 import { ApiError } from "@/api/problem";
+import { queryClient } from "@/api/queryClient";
 import { getAccessToken, setAccessToken, setOnSesionExpirada, setRefrescador } from "@/api/client";
 import { get, post } from "@/api/request";
 import { useSesionStore } from "@/features/auth/sesion";
@@ -79,6 +80,19 @@ describe("contrato de las mutaciones de auth", () => {
         recordarSesion: true,
       }),
     );
+  });
+
+  it("entrar no hereda la caché de la cuenta anterior (H-6.4)", async () => {
+    queryClient.setQueryData(["proyectos", {}], ["de la cuenta anterior"]);
+
+    const { result } = renderHook(() => useLogin(), { wrapper });
+    await result.current.mutateAsync({
+      email: "ana@ejemplo.ec",
+      password: "abc12345",
+      recordarSesion: false,
+    });
+
+    expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
   });
 
   // El backend lee `recordarSesion`; cualquier variante se descartaría en
