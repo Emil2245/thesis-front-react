@@ -6,6 +6,8 @@ import { server } from "@/test/server";
 import { pagina } from "@/test/handlers";
 import { insumosBusquedaFixture } from "@/test/fixtures/insumos";
 import { http, HttpResponse } from "msw";
+import userEvent from "@testing-library/user-event";
+import type { InsumoBusquedaResponse } from "@/api/contract";
 
 const API = "*/api/v1";
 
@@ -217,6 +219,79 @@ describe("SelectorInsumo", () => {
     await waitFor(() => {
       const items = screen.getAllByText((c) => c.includes("Cemento"));
       expect(items.length).toBeGreaterThanOrEqual(1);
+    });
+  });
+
+  // H-5.3: antes la fila tomaba el precio del proyecto sin decirlo.
+  describe("cuando el proyecto ya tiene ese código", () => {
+    const abrirCon = async (cambios: Partial<InsumoBusquedaResponse>) => {
+      onClose.mockClear();
+      onSeleccionar.mockClear();
+      const insumo = { ...insumosBusquedaFixture[2], precioUnitario: 0.59, ...cambios };
+      server.use(
+        http.get(`${API}/proyectos/:id/insumos/selector`, () =>
+          HttpResponse.json(pagina([insumo])),
+        ),
+      );
+      renderConProviders(
+        <SelectorInsumo
+          abierto
+          onClose={onClose}
+          proyectoId={"01927f4e-1a2b-7c3d-8e4f-000000000001"}
+          tipo="MATERIAL"
+          onSeleccionar={onSeleccionar}
+        />,
+      );
+      await userEvent.click(await screen.findByText(/Cemento IESS/));
+      return insumo;
+    };
+
+    it.each([
+      ["Usar el del proyecto", "PROYECTO"],
+      ["Usar el que elegí", "ELEGIDO"],
+    ])("con otro precio, «%s» manda %s", async (boton, usarPrecio) => {
+      const insumo = await abrirCon({ enProyecto: { precioUnitario: 0.01, unidad: "kg" } });
+
+      expect(onSeleccionar).not.toHaveBeenCalled();
+      expect(screen.getByText(/0[.,]01 \/ kg/)).toBeInTheDocument();
+      expect(screen.getByText(/0[.,]59 \/ kg/)).toBeInTheDocument();
+      await userEvent.click(screen.getByRole("button", { name: boton }));
+
+      expect(onSeleccionar).toHaveBeenCalledWith(
+        { seccionTipo: "MATERIAL", insumoId: insumo.id, usarPrecio },
+        insumo,
+      );
+      expect(onClose).toHaveBeenCalled();
+    });
+
+    it("con otra unidad solo deja usar el del proyecto", async () => {
+      await abrirCon({ enProyecto: { precioUnitario: 0.59, unidad: "saco" } });
+
+      expect(screen.getByRole("button", { name: "Usar el del proyecto" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Usar el que elegí" })).not.toBeInTheDocument();
+    });
+
+    it("muestra más decimales si con dos los precios parecen iguales", async () => {
+      await abrirCon({ enProyecto: { precioUnitario: 0.591234, unidad: "kg" } });
+
+      expect(screen.getByText(/0[.,]591234 \/ kg/)).toBeInTheDocument();
+    });
+
+    it("«Volver» regresa a la lista sin elegir", async () => {
+      await abrirCon({ enProyecto: { precioUnitario: 0.01, unidad: "kg" } });
+      await userEvent.click(screen.getByRole("button", { name: "Volver" }));
+
+      expect(await screen.findByText(/Cemento IESS/)).toBeInTheDocument();
+      expect(onSeleccionar).not.toHaveBeenCalled();
+    });
+
+    it("con el mismo precio y unidad no pregunta", async () => {
+      const insumo = await abrirCon({ enProyecto: { precioUnitario: 0.59, unidad: "KG" } });
+
+      expect(onSeleccionar).toHaveBeenCalledWith(
+        { seccionTipo: "MATERIAL", insumoId: insumo.id },
+        insumo,
+      );
     });
   });
 });

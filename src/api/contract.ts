@@ -295,6 +295,8 @@ export interface InsumoBusquedaResponse {
   // pero eso es un parámetro de búsqueda, no el valor que vuelve.
   fuente: "CENTRAL" | "PROYECTO";
   baseNombre: string | null;
+  /** Solo en insumos centrales: lo que el proyecto ya tiene con ese mismo código. */
+  enProyecto?: { precioUnitario: number; unidad: string };
 }
 
 export interface ImportResultadoResponse {
@@ -433,7 +435,11 @@ export interface ApuDetalleCrearRequest {
   insumoId: string;
   cantidad: Decimal;
   rendimiento?: Decimal;
+  usarPrecio?: UsarPrecio;
 }
+
+/** Qué precio usa la fila si el proyecto ya tiene ese código con otro; sin él, el backend responde 409. */
+export type UsarPrecio = "PROYECTO" | "ELEGIDO";
 
 export interface ApuDetallePatchRequest {
   cantidad?: Decimal;

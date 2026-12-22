@@ -517,6 +517,7 @@ export const insumoBusquedaSchema = z
     desactualizado: z.boolean(),
     fuente: z.enum(["CENTRAL", "PROYECTO"]),
     baseNombre: z.string().nullable(),
+    enProyecto: z.object({ precioUnitario: z.number(), unidad: z.string() }).strict().optional(),
   })
   .strict();
 export const insumoUsoSchema = z

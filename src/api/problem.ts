@@ -62,6 +62,7 @@ export const PROBLEM_TYPES = [
   "version-vigente-protegida",
   "cronograma-ya-existe",
   "insumo-en-uso",
+  "insumo-precio-distinto",
   "ci-individual-deshabilitado",
   "presupuesto-sin-capitulos",
   "plantilla-lote-fallida",

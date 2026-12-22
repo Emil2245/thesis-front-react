@@ -113,6 +113,7 @@ describe("ApiError contra el cuerpo real del backend", () => {
         "version-vigente-protegida",
         "vigente-duplicado",
         "insumo-en-uso",
+        "insumo-precio-distinto",
         "ci-individual-deshabilitado",
         "presupuesto-sin-capitulos",
         "plantilla-lote-fallida",

@@ -784,7 +784,14 @@ export const handlers = [
       .catch(() => ({}))) as Record<string, unknown>;
     const faltan = ["seccionTipo", "insumoId", "cantidad"].filter((c) => cuerpo[c] == null);
     return (
-      (await soloCampos(request, "seccionTipo", "insumoId", "cantidad", "rendimiento")) ??
+      (await soloCampos(
+        request,
+        "seccionTipo",
+        "insumoId",
+        "cantidad",
+        "rendimiento",
+        "usarPrecio",
+      )) ??
       (faltan.length
         ? problema(400, "campo-requerido", `Campos obligatorios: ${faltan.join(", ")}`)
         : HttpResponse.json(apuConHmFixture, { status: 201 }))
@@ -1099,7 +1106,13 @@ export const handlers = [
       cuerpo.detalles.some(
         (detalle) =>
           !esRegistro(detalle) ||
-          !camposExactos(detalle, ["seccionTipo", "insumoId", "cantidad", "rendimiento"]) ||
+          !camposExactos(detalle, [
+            "seccionTipo",
+            "insumoId",
+            "cantidad",
+            "rendimiento",
+            "usarPrecio",
+          ]) ||
           !["EQUIPO", "MANO_OBRA", "MATERIAL", "TRANSPORTE"].includes(
             String(detalle.seccionTipo),
           ) ||

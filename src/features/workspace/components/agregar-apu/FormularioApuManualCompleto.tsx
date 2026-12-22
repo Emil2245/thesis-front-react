@@ -6,6 +6,7 @@ import type {
   InsumoBusquedaResponse,
   ApuManualCompletoResponse,
   SeccionTipo,
+  UsarPrecio,
 } from "@/api/contract";
 import { ApiError } from "@/api/problem";
 import { Button } from "@/components/ui/button";
@@ -35,6 +36,7 @@ interface BorradorDetalle {
   id: number;
   seccionTipo: SeccionTipo;
   insumoId: string;
+  usarPrecio?: UsarPrecio;
   insumo: Pick<InsumoBusquedaResponse, "codigo" | "descripcion" | "unidad">;
   cantidad: string;
   rendimiento: string;
@@ -116,6 +118,7 @@ export function FormularioApuManualCompleto({
     seccionTipo: SeccionTipo,
     insumoId: string,
     insumo: BorradorDetalle["insumo"],
+    usarPrecio?: UsarPrecio,
   ) => {
     setBorradores((actuales) => [
       ...actuales,
@@ -123,6 +126,7 @@ export function FormularioApuManualCompleto({
         id: siguienteId.current++,
         seccionTipo,
         insumoId,
+        usarPrecio,
         insumo,
         cantidad: "1.000000",
         rendimiento: "",
@@ -238,6 +242,7 @@ export function FormularioApuManualCompleto({
           return {
             seccionTipo,
             insumoId: borrador.insumoId,
+            ...(borrador.usarPrecio ? { usarPrecio: borrador.usarPrecio } : {}),
             cantidad,
             ...(requiereRendimiento && rendimiento != null ? { rendimiento } : {}),
           };
@@ -558,8 +563,8 @@ export function FormularioApuManualCompleto({
           proyectoId={proyectoId}
           tipo={selector}
           onClose={() => setSelector(null)}
-          onSeleccionar={({ seccionTipo, insumoId }, insumo) =>
-            agregarBorrador(seccionTipo, insumoId, insumo)
+          onSeleccionar={({ seccionTipo, insumoId, usarPrecio }, insumo) =>
+            agregarBorrador(seccionTipo, insumoId, insumo, usarPrecio)
           }
         />
       )}

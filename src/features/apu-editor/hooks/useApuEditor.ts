@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { getValidado, patchValidado, postValidado, putValidado, delValidado } from "@/api/request";
 import { qk } from "@/api/queryKeys";
 import { asDecimal, parsearEntradaDecimal, type Decimal } from "@/lib/decimal";
+import type { SeleccionInsumo } from "../components/SelectorInsumo";
 import { celdaCantidadSchema, celdaRendimientoSchema, precioOverrideSchema } from "../schemas";
 import type {
   ApuResponse,
@@ -62,7 +63,7 @@ export interface UseApuEditor {
   ): Promise<void>;
   restaurarHerencia(detalleId: string): Promise<void>;
   reordenarFila(detalleId: string, nuevoOrden: number): Promise<void>;
-  agregarFila(sel: { seccionTipo: SeccionTipo; insumoId: string }): Promise<void>;
+  agregarFila(sel: SeleccionInsumo): Promise<void>;
   eliminarFila(detalleId: string): Promise<void>;
   editarEncabezado(patchReq: ApuPatchRequest): Promise<void>;
   editarPorcentajeCi(valor: string | null): Promise<void>;
@@ -343,7 +344,7 @@ export function useApuEditor(apuId: string, presupuestoId?: string): UseApuEdito
   );
 
   const agregarFila = useCallback(
-    async (sel: { seccionTipo: SeccionTipo; insumoId: string }) => {
+    async (sel: SeleccionInsumo) => {
       try {
         // `cantidad` es @NotNull con mínimo 0.000001: el selector no la pide,
         // así que la fila nace en 1 y el usuario la corrige en su celda.

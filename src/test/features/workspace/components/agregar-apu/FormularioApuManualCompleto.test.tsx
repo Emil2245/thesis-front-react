@@ -3,7 +3,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vitest";
 
-import type { SeccionTipo } from "@/api/contract";
+import type { SeccionTipo, UsarPrecio } from "@/api/contract";
 import { FormularioApuManualCompleto } from "@/features/workspace/components/agregar-apu/FormularioApuManualCompleto";
 import { crearQueryClient, renderConProviders } from "@/test/render";
 import { qk } from "@/api/queryKeys";
@@ -33,7 +33,7 @@ vi.mock("@/features/apu-editor/components/SelectorInsumo", () => ({
     abierto: boolean;
     tipo: SeccionTipo;
     onSeleccionar: (
-      seleccion: { seccionTipo: SeccionTipo; insumoId: string },
+      seleccion: { seccionTipo: SeccionTipo; insumoId: string; usarPrecio?: UsarPrecio },
       insumo: { codigo: string; descripcion: string; unidad: string },
     ) => void;
   }) =>
@@ -63,6 +63,17 @@ vi.mock("@/features/apu-editor/components/SelectorInsumo", () => ({
             Seleccionar MATERIAL alternativo
           </button>
         )}
+        <button
+          type="button"
+          onClick={() =>
+            onSeleccionar(
+              { seccionTipo: tipo, insumoId: IDS[tipo], usarPrecio: "ELEGIDO" },
+              { codigo: `C-${tipo}`, descripcion: "Insumo central", unidad: "u" },
+            )
+          }
+        >
+          Usar el precio elegido
+        </button>
       </div>
     ) : null,
 }));
@@ -294,6 +305,39 @@ describe("FormularioApuManualCompleto", () => {
     });
     expect(screen.getByLabelText("Descripción")).toHaveValue("");
     expect(screen.getByRole("region", { name: "MATERIAL" })).toHaveTextContent("Sin insumos");
+  });
+
+  // H-5.3: la decisión tomada en el selector tiene que llegar al backend.
+  it("envía qué precio usar cuando el usuario lo eligió", async () => {
+    let body: { detalles: unknown[] } | undefined;
+    server.use(
+      http.post(`${API}/presupuestos/:id/apus/completo`, async ({ request }) => {
+        body = (await request.json()) as { detalles: unknown[] };
+        return HttpResponse.json(
+          { apu: apuDetalleFixture, presupuesto: presupuestoFixture },
+          { status: 201 },
+        );
+      }),
+    );
+    const { user } = renderFormulario();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Crear APU" })).toBeEnabled());
+    await user.type(screen.getByLabelText("Descripción"), "APU");
+    await user.type(screen.getByLabelText("Unidad"), "u");
+    const region = screen.getByRole("region", { name: "MATERIAL" });
+    await user.click(within(region).getByRole("button", { name: "Agregar insumo" }));
+    await user.click(screen.getByRole("button", { name: "Usar el precio elegido" }));
+    await user.click(screen.getByRole("button", { name: "Crear APU" }));
+
+    await waitFor(() =>
+      expect(body?.detalles).toEqual([
+        {
+          seccionTipo: "MATERIAL",
+          insumoId: IDS.MATERIAL,
+          cantidad: "1.000000",
+          usarPrecio: "ELEGIDO",
+        },
+      ]),
+    );
   });
 
   it("omite el código automático, bloquea doble submit y conserva borradores ante error", async () => {
