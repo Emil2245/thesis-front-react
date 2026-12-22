@@ -153,51 +153,42 @@ export function useApuEditor(apuId: string, presupuestoId?: string): UseApuEdito
     });
   }, [apu, estadoCeldas, mensajesValidacion]);
 
+  // Cambiar el APU cambia su desglose, el rubro, los totales y las vistas del
+  // cronograma, que se piden aparte.
+  const refrescar = (response: ApuResponse) => {
+    qc.setQueryData(qk.apu(apuId), response);
+    void qc.invalidateQueries({ queryKey: qk.apuCalculo(apuId) });
+    if (presupuestoId) {
+      void qc.invalidateQueries({
+        queryKey: qk.presupuesto(presupuestoId),
+        // La especificación técnica no cambia: recargarla borraría el texto en edición.
+        predicate: ({ queryKey }) => queryKey.at(-1) !== "especificacion-tecnica",
+      });
+    }
+    void qc.invalidateQueries({ queryKey: ["cronograma"] });
+  };
+
   const editMutation = useMutation({
     mutationFn: ({ detalleId, body }: { detalleId: string; body: ApuDetallePatchRequest }) =>
       patchValidado(`/apus/${apuId}/detalles/${detalleId}`, apuSchema, body),
-    onSuccess: (response) => {
-      qc.setQueryData(qk.apu(apuId), response);
-      if (presupuestoId) {
-        qc.invalidateQueries({ queryKey: qk.presupuesto(presupuestoId) });
-        qc.invalidateQueries({ queryKey: qk.cronograma(presupuestoId) });
-      }
-    },
+    onSuccess: refrescar,
   });
 
   const agregarMutation = useMutation({
     mutationFn: (body: ApuDetalleCrearRequest) =>
       postValidado(`/apus/${apuId}/detalles`, apuSchema, body),
-    onSuccess: (response) => {
-      qc.setQueryData(qk.apu(apuId), response);
-      if (presupuestoId) {
-        qc.invalidateQueries({ queryKey: qk.presupuesto(presupuestoId) });
-        qc.invalidateQueries({ queryKey: qk.cronograma(presupuestoId) });
-      }
-    },
+    onSuccess: refrescar,
   });
 
   const eliminarMutation = useMutation({
     mutationFn: (detalleId: string) =>
       delValidado(`/apus/${apuId}/detalles/${detalleId}`, apuSchema),
-    onSuccess: (response) => {
-      qc.setQueryData(qk.apu(apuId), response);
-      if (presupuestoId) {
-        qc.invalidateQueries({ queryKey: qk.presupuesto(presupuestoId) });
-        qc.invalidateQueries({ queryKey: qk.cronograma(presupuestoId) });
-      }
-    },
+    onSuccess: refrescar,
   });
 
   const encabezadoMutation = useMutation({
     mutationFn: (body: ApuPatchRequest) => patchValidado(`/apus/${apuId}`, apuSchema, body),
-    onSuccess: (response) => {
-      qc.setQueryData(qk.apu(apuId), response);
-      if (presupuestoId) {
-        qc.invalidateQueries({ queryKey: qk.apus(presupuestoId) });
-        qc.invalidateQueries({ queryKey: qk.apuWorkspace(presupuestoId, apuId), exact: true });
-      }
-    },
+    onSuccess: refrescar,
   });
 
   // El %CI no cabe en ApuPatchRequest: el backend lo descartaba en silencio.
@@ -210,13 +201,7 @@ export function useApuEditor(apuId: string, presupuestoId?: string): UseApuEdito
       patchValidado(`/apus/${apuId}/porcentaje-indirecto`, apuSchema, valor, {
         headers: { "Content-Type": "application/json" },
       }),
-    onSuccess: (response) => {
-      qc.setQueryData(qk.apu(apuId), response);
-      if (presupuestoId) {
-        qc.invalidateQueries({ queryKey: qk.presupuesto(presupuestoId) });
-        qc.invalidateQueries({ queryKey: qk.cronograma(presupuestoId) });
-      }
-    },
+    onSuccess: refrescar,
   });
 
   // Clave por celda, no por fila: editar cantidad no debe tocar el mensaje de

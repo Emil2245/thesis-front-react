@@ -13,6 +13,7 @@ import {
   MENSAJE_DECIMALES_PORCENTAJE,
   cabeEnPorcentajeGuardado,
   fraccionAPorcentaje,
+  mensajeEntradaDecimal,
   parsearEntradaNumerica,
   porcentajeAFraccion,
 } from "@/lib/decimal";
@@ -36,7 +37,9 @@ import { useParametrosSistema, useActualizarParametros } from "../hooks/useParam
 // como texto y se cuantizan una sola vez, en la frontera de entrada (plan 061).
 const fraccion = z
   .string()
-  .refine((v) => parsearEntradaNumerica(v, ESCALA_PORCENTAJE) !== null, "Ingresa un número válido")
+  .refine((v) => parsearEntradaNumerica(v, ESCALA_PORCENTAJE) !== null, {
+    error: (issue) => mensajeEntradaDecimal(String(issue.input ?? "")),
+  })
   .refine((v) => {
     const n = parsearEntradaNumerica(v, ESCALA_PORCENTAJE);
     return n !== null && n >= 0 && n <= 100;

@@ -86,6 +86,7 @@ async function setup({
           itemsPuCero: [],
           itemsCantidadCero: [],
           itemsSinActividad: [],
+          itemsConFilasPendientes: [],
         }),
       ),
     );
@@ -107,6 +108,23 @@ describe("ExportPage", () => {
     await setup();
     expect(screen.getByText("Exportar")).toBeInTheDocument();
     expect(screen.getByText(/descargue documentos/i)).toBeInTheDocument();
+  });
+
+  // H-4.2: el servidor bloquea la exportación; la página debe decir por qué rubro.
+  it("nombra los rubros con filas de APU sin insumo y con precio 0", async () => {
+    server.use(
+      http.get(`${API}/presupuestos/:id/validacion`, () =>
+        HttpResponse.json({
+          ...validacionFixture,
+          itemsPuCero: [],
+          itemsCantidadCero: [],
+          itemsSinActividad: [],
+        }),
+      ),
+    );
+    await setup();
+    expect(await screen.findByText(/filas sin insumo y con precio 0/i)).toBeInTheDocument();
+    expect(screen.getByText(/1\.1\.1/)).toBeInTheDocument();
   });
 
   // Los documentos anteriores continúan disponibles con sus propios gates.
@@ -241,6 +259,7 @@ describe("ExportPage", () => {
           itemsPuCero: [],
           itemsCantidadCero: [],
           itemsSinActividad: [],
+          itemsConFilasPendientes: [],
         }),
       ),
     );

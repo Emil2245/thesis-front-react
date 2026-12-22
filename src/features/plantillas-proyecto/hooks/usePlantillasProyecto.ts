@@ -37,8 +37,7 @@ export function useCrearDesdePlantilla() {
     }: {
       plantillaId: string;
       body: ProyectoDesdePlantillaRequest;
-      // Se devuelve el envoltorio sin aplanar: `advertencias` es información real
-      // y la pantalla debe poder mostrarla más adelante.
+      // Se devuelve el envoltorio sin aplanar: la pantalla muestra `advertencias`.
     }) =>
       postValidado(`/proyectos/desde-plantilla/${plantillaId}`, proyectoDesdePlantillaSchema, body),
     onSuccess: () => {

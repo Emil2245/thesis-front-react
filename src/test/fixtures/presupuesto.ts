@@ -153,6 +153,9 @@ export const validacionFixture: ValidacionPresupuestoResponse = {
   itemsSinActividad: [
     { id: RUBRO_1_1_1, item: "1.1.1", codigo: "APU-001", descripcion: "Excavación a máquina" },
   ],
+  itemsConFilasPendientes: [
+    { id: RUBRO_1_1_1, item: "1.1.1", codigo: "APU-001", descripcion: "Excavación a máquina" },
+  ],
 };
 
 export const resumenComponentesFixture: ResumenComponentesResponse = {

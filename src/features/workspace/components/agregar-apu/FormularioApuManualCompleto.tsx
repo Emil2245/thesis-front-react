@@ -17,9 +17,13 @@ import { useCrearApuCompleto } from "@/features/apu-editor/hooks/useApus";
 import { useParametros, useParametrosCi } from "@/features/proyectos/hooks/useParametros";
 import {
   asDecimal,
+  ESCALA_DINERO,
   ESCALA_PORCENTAJE,
+  escalaDe,
   MENSAJE_DECIMALES_PORCENTAJE,
   cabeEnPorcentajeGuardado,
+  mensajeEntradaDecimal,
+  parsearEntradaDecimal,
   parsearEntradaNumerica,
   porcentajeAFraccion,
 } from "@/lib/decimal";
@@ -47,16 +51,10 @@ export interface FormularioApuManualCompletoProps {
 }
 
 function decimalPositivo(valor: string) {
-  const limpio = valor.trim().replace(",", ".");
-  if (
-    !/^\d+(?:\.\d{1,6})?$/.test(limpio) ||
-    !Number.isFinite(Number(limpio)) ||
-    Number(limpio) <= 0
-  ) {
-    return null;
-  }
+  const limpio = parsearEntradaDecimal(valor);
+  if (limpio === null || escalaDe(limpio) > ESCALA_DINERO || Number(limpio) <= 0) return null;
   const [entero, decimales = ""] = limpio.split(".");
-  return asDecimal(`${entero}.${decimales.padEnd(6, "0")}`);
+  return asDecimal(`${entero}.${decimales.padEnd(ESCALA_DINERO, "0")}`);
 }
 
 function errorDeMutacion(error: unknown) {
@@ -202,7 +200,7 @@ export function FormularioApuManualCompleto({
       if (puntos == null || puntos < 0 || puntos > 100) {
         registrar(
           "porcentajeIndirecto",
-          "Ingrese un porcentaje entre 0 y 100",
+          mensajeEntradaDecimal(porcentajeIndirecto, "Ingrese un porcentaje entre 0 y 100"),
           "apu-manual-porcentaje",
         );
       } else if (!cabeEnPorcentajeGuardado(puntos)) {
@@ -224,7 +222,7 @@ export function FormularioApuManualCompleto({
           if (cantidad == null) {
             registrar(
               `detalle-${borrador.id}-cantidad`,
-              "La cantidad debe ser mayor que cero",
+              mensajeEntradaDecimal(borrador.cantidad, "La cantidad debe ser mayor que cero"),
               `detalle-${borrador.id}-cantidad`,
             );
           }
@@ -233,7 +231,7 @@ export function FormularioApuManualCompleto({
           if (requiereRendimiento && rendimiento == null) {
             registrar(
               `detalle-${borrador.id}-rendimiento`,
-              "El rendimiento debe ser mayor que cero",
+              mensajeEntradaDecimal(borrador.rendimiento, "El rendimiento debe ser mayor que cero"),
               `detalle-${borrador.id}-rendimiento`,
             );
           }

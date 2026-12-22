@@ -77,13 +77,8 @@ export function PestanaEspecificacionTecnica({
       <PanelEspecificacionTecnica
         key={apuId}
         texto={contenido}
-        onGuardar={async (texto) => {
-          try {
-            await guardar(texto);
-          } catch {
-            // The mutation error is rendered above and the panel keeps its local text.
-          }
-        }}
+        // Si falla, el panel recibe el error y conserva el texto escrito.
+        onGuardar={guardar}
       />
     </div>
   );

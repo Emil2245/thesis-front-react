@@ -366,6 +366,10 @@ export function ExportPage() {
               items={validacion.itemsSinActividad}
               titulo="Rubros sin actividad en cronograma"
             />
+            <ListaRubros
+              items={validacion.itemsConFilasPendientes}
+              titulo="Rubros cuyo APU tiene filas sin insumo y con precio 0"
+            />
           </AlertDescription>
         </Alert>
       )}

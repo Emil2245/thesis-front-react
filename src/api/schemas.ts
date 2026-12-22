@@ -368,6 +368,13 @@ export const validacionPresupuestoSchema = z
         .object({ id: z.string(), item: z.string(), codigo: z.string(), descripcion: z.string() })
         .strict(),
     ),
+    itemsConFilasPendientes: z
+      .array(
+        z
+          .object({ id: z.string(), item: z.string(), codigo: z.string(), descripcion: z.string() })
+          .strict(),
+      )
+      .default([]),
   })
   .strict();
 
@@ -537,7 +544,10 @@ export const plantillaProyectoSchema = z
   })
   .strict();
 export const proyectoDesdePlantillaSchema = z
-  .object({ proyecto: proyectoSchema, advertencias: z.array(z.unknown()).optional() })
+  .object({
+    proyecto: proyectoSchema,
+    advertencias: z.array(advertenciaPlantillaSchema).optional(),
+  })
   .strict();
 export const parametrosSistemaSchema = z
   .object({
@@ -665,6 +675,8 @@ export const validacionPresupuestoCompletaSchema: z.ZodType<
     itemsPuCero: z.array(rubroRefSchema),
     itemsCantidadCero: z.array(rubroRefSchema),
     itemsSinActividad: z.array(rubroRefSchema),
+    // Un backend anterior a H-4.2 no lo envía.
+    itemsConFilasPendientes: z.array(rubroRefSchema).default([]),
   })
   .strict();
 const actividadSchema = z

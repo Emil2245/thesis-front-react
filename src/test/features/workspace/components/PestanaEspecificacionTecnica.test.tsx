@@ -17,4 +17,28 @@ describe("PestanaEspecificacionTecnica", () => {
     expect(await screen.findByText("Sin especificación técnica")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
+
+  // H-8.3: la pestaña se tragaba el error y el panel descartaba el borrador.
+  it("conserva el texto escrito si el servidor no puede guardarlo", async () => {
+    server.use(
+      http.get(etUrl, ({ params }) =>
+        HttpResponse.json({ apuId: params.id, contenido: "Texto original" }),
+      ),
+      http.put(etUrl, () =>
+        HttpResponse.json({ codigo: "error-interno", mensaje: "Error interno" }, { status: 500 }),
+      ),
+    );
+    const { user } = renderConProviders(
+      <PestanaEspecificacionTecnica apuId={apuDetalleFixture.id} presupuestoId="presupuesto-1" />,
+    );
+    const campo = await screen.findByRole("textbox", { name: "Especificación técnica" });
+    await user.clear(campo);
+    await user.type(campo, "Texto nuevo");
+    await user.click(screen.getByRole("button", { name: "Guardar" }));
+
+    expect((await screen.findAllByRole("alert")).length).toBeGreaterThan(0);
+    expect(screen.getByRole("textbox", { name: "Especificación técnica" })).toHaveValue(
+      "Texto nuevo",
+    );
+  });
 });

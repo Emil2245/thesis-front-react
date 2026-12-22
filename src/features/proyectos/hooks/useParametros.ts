@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { getValidado, putValidado } from "@/api/request";
+import { FAMILIAS_DE_COSTOS } from "@/api/invalidacion";
 import { qk } from "@/api/queryKeys";
 import type { ParametrosProyectoCiRequest, ParametrosProyectoEditarRequest } from "@/api/contract";
 import { parametrosProyectoCiSchema, parametrosProyectoSchema } from "@/api/schemas";
@@ -27,9 +28,7 @@ export function useGuardarParametrosCi(proyectoId: string) {
       putValidado(`/proyectos/${proyectoId}/ci`, parametrosProyectoCiSchema, body),
     onSuccess: async () => {
       await Promise.all([
-        qc.invalidateQueries({ queryKey: ["apu"] }),
-        qc.invalidateQueries({ queryKey: ["presupuesto"] }),
-        qc.invalidateQueries({ queryKey: ["cronograma"] }),
+        ...FAMILIAS_DE_COSTOS.map((queryKey) => qc.invalidateQueries({ queryKey })),
         qc.invalidateQueries({ queryKey: qk.parametrosProyecto(proyectoId) }),
         qc.invalidateQueries({ queryKey: qk.parametrosProyectoCi(proyectoId) }),
       ]);
@@ -69,7 +68,7 @@ export function useActualizarParametros(proyectoId: string) {
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.parametrosProyecto(proyectoId) });
-      qc.invalidateQueries({ queryKey: ["presupuesto"] });
+      FAMILIAS_DE_COSTOS.forEach((queryKey) => qc.invalidateQueries({ queryKey }));
     },
   });
 }

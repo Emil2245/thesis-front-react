@@ -738,6 +738,8 @@ export interface ValidacionPresupuestoResponse {
   itemsPuCero: RubroRefResponse[];
   itemsCantidadCero: RubroRefResponse[];
   itemsSinActividad: RubroRefResponse[];
+  /** Rubros cuyo APU tiene filas sin insumo y con precio 0. */
+  itemsConFilasPendientes: RubroRefResponse[];
 }
 
 // ————— Cronograma (§11) —————

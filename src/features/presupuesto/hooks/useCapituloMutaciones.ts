@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { postValidado, putValidado, patchValidado, delValidado } from "@/api/request";
+import { invalidarDerivadosDePresupuesto } from "@/api/invalidacion";
 import { qk } from "@/api/queryKeys";
 import type { PresupuestoResponse, CapituloMoverRequest } from "@/api/contract";
 import { presupuestoSchema } from "@/api/schemas";
@@ -13,8 +14,7 @@ export function useCapituloMutaciones(presupuestoId: string) {
   // cronograma, que se piden aparte.
   const onSuccess = (data: PresupuestoResponse) => {
     queryClient.setQueryData(qk.presupuesto(presupuestoId), data);
-    queryClient.invalidateQueries({ queryKey: qk.presupuestoResumen(presupuestoId) });
-    queryClient.invalidateQueries({ queryKey: qk.cronograma(presupuestoId) });
+    invalidarDerivadosDePresupuesto(queryClient, presupuestoId);
   };
 
   const crear = useMutation({

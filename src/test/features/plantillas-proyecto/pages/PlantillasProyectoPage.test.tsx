@@ -1,4 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { http, HttpResponse } from "msw";
+import { toast } from "sonner";
+import { server } from "@/test/server";
+import { proyectoDetalleFixture } from "@/test/fixtures/proyectos";
 import { renderConProviders } from "@/test/render";
 import { screen, waitFor } from "@testing-library/react";
 import { useLocation } from "react-router-dom";
@@ -58,6 +62,32 @@ describe("PlantillasProyectoPage", () => {
       );
     });
     expect(screen.queryByText("Crear proyecto desde plantilla")).not.toBeInTheDocument();
+  });
+
+  // H-8.7: sin este aviso nadie sabe que hay costos incompletos.
+  it("avisa de los insumos que quedaron sin precio", async () => {
+    const aviso = vi.spyOn(toast, "warning").mockClear();
+    server.use(
+      http.post("*/api/v1/proyectos/desde-plantilla/:id", () =>
+        HttpResponse.json({
+          proyecto: { ...proyectoDetalleFixture, id: PROYECTO_DESDE_PLANTILLA },
+          advertencias: ["MAT-001", "MAT-002", "MAT-001"].map((insumoCodigo) => ({
+            insumoCodigo,
+            motivo: "no-existe-en-base-proyecto",
+            mensaje: "Completar el precio o agregar el insumo correspondiente",
+          })),
+        }),
+      ),
+    );
+    const { user } = renderConProviders(<PlantillasProyectoPage />);
+    await user.click(await screen.findByTitle("Crear proyecto desde esta plantilla"));
+    await user.type(screen.getByLabelText(/Nombre/), "Proyecto nuevo");
+    await user.click(screen.getByText("Crear proyecto"));
+
+    await waitFor(() => expect(aviso).toHaveBeenCalledOnce());
+    const [titulo, opciones] = aviso.mock.calls[0];
+    expect(titulo).toMatch(/2 insumos/);
+    expect(opciones?.description).toMatch(/MAT-001, MAT-002/);
   });
 
   it("no envía crear proyecto si el nombre está vacío", async () => {

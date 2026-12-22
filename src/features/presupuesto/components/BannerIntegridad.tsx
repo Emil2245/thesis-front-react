@@ -13,7 +13,10 @@ export function BannerIntegridad({ data, isLoading }: BannerIntegridadProps) {
   if (data.exportable) return null;
 
   const total =
-    data.itemsPuCero.length + data.itemsCantidadCero.length + data.itemsSinActividad.length;
+    data.itemsPuCero.length +
+    data.itemsCantidadCero.length +
+    data.itemsSinActividad.length +
+    data.itemsConFilasPendientes.length;
 
   return (
     <Alert variant="destructive">
@@ -62,6 +65,21 @@ export function BannerIntegridad({ data, isLoading }: BannerIntegridadProps) {
               <span>
                 {data.itemsSinActividad.length} rubro{data.itemsSinActividad.length > 1 ? "s" : ""}{" "}
                 sin actividad: {data.itemsSinActividad.map((i) => i.item).join(", ")}
+              </span>
+            </li>
+          )}
+          {data.itemsConFilasPendientes.length > 0 && (
+            <li className="flex items-center gap-2">
+              <Tooltip>
+                <TooltipTrigger>
+                  <XCircle className="size-3.5 text-destructive" />
+                </TooltipTrigger>
+                <TooltipContent>Filas de APU sin insumo y con precio 0</TooltipContent>
+              </Tooltip>
+              <span>
+                {data.itemsConFilasPendientes.length} rubro
+                {data.itemsConFilasPendientes.length > 1 ? "s" : ""} con filas de APU sin insumo y
+                con precio 0: {data.itemsConFilasPendientes.map((i) => i.item).join(", ")}
               </span>
             </li>
           )}
