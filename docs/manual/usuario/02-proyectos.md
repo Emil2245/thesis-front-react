@@ -181,9 +181,30 @@ pantalla que más conviene revisar antes de empezar a armar precios.
    > pantalla te dice cuántos tienen uno propio.
 
    > Los máximos no son fijos: los define el administrador del sistema y la etiqueta de cada
-   > campo te muestra el rango vigente, por ejemplo **% Herramienta menor (0–20 %)**.
+   > campo te muestra el rango vigente, por ejemplo **% Herramienta menor (0–20 %)**. La
+   > herramienta menor y los indirectos admiten hasta 4 decimales (por ejemplo **12.7998**); el IVA,
+   > hasta 2.
 
-3. El grupo **Presentación** son seis interruptores pensados para cambiar cómo se ve el APU:
+3. En **Redondeo de los cálculos**, elige el **Perfil de redondeo**. Debajo aparece qué hace y con
+   cuántos decimales queda cada paso:
+
+   | Perfil                      | Qué hace                                                                                                |
+   | --------------------------- | ------------------------------------------------------------------------------------------------------- |
+   | Cada costo a 2              | Cada costo se redondea a 2 decimales antes de sumarlo. Es la regla inicial de todos los proyectos       |
+   | Costo hora y cada costo a 2 | Lo mismo, y además redondea a 2 el costo hora y el total de cada rubro                                  |
+   | Filas a 4                   | Filas con 4 decimales; costo directo, indirectos y precio unitario con 2                                |
+   | Solo el precio final        | Los costos conservan todos sus decimales; solo se redondea el precio unitario, a 2                      |
+   | Escalonado 4-3-2            | Subtotales con 4 decimales, costo directo e indirectos con 3 y precio unitario con 2                    |
+   | Precio a 5 decimales        | Filas con 2 decimales y precio unitario con 5                                                           |
+   | Personalizado               | Tú eliges los decimales de cada paso: sin redondear, o de 2 a 5. El precio unitario siempre se redondea |
+
+   En **Si la cifra termina justo en 5** eliges entre **Hacia arriba: 15.425 → 15.43** y **Al par:
+   15.425 → 15.42**. Cambiar de perfil no cambia esta elección.
+
+   > Con el precio unitario a más de 2 decimales aparece un aviso: el formulario de licitación de
+   > obras del SERCOP de 2026 pide 2. Puedes guardar igualmente.
+
+4. El grupo **Presentación** son seis interruptores pensados para cambiar cómo se ve el APU:
    **Mostrar secciones vacías**, **Sufijos de sección activos**, **Subtotales por sección**,
    **Subtotales al pie**, **Nombre del proyecto en header** y **Enumerar APUs**.
 
@@ -191,14 +212,15 @@ pantalla que más conviene revisar antes de empezar a armar precios.
    > pantalla del APU ni los documentos que exportas los tienen en cuenta. Puedes dejarlos como
    > vengan.
 
-4. En **Codificación**, elige cómo se asignan los códigos de los rubros:
+5. En **Codificación**, elige cómo se asignan los códigos de los rubros:
 
    | Valor        | Qué significa                         |
    | ------------ | ------------------------------------- |
    | Autogenerado | El sistema pone el código de cada APU |
    | Manual       | Tú escribes el código de cada APU     |
 
-5. Pulsa **Guardar**.
+6. Pulsa **Guardar parámetros**. Si cambiaste el redondeo, el sistema pregunta **¿Cambiar el redondeo
+   de los cálculos?**: pulsa **Cambiar y recalcular**, o **Cancelar** para no guardar nada.
 
 **Si algo sale mal**
 
@@ -207,7 +229,8 @@ pantalla que más conviene revisar antes de empezar a armar precios.
 
 **Al terminar:** los parámetros quedan guardados **solo en este proyecto**; no afectan a tus
 otros proyectos. Si cambiaste el % de Herramienta Menor o el % de Indirectos, los APUs se
-recalculan de inmediato.
+recalculan de inmediato. Si cambiaste el redondeo, se recalculan los APUs, el presupuesto y el
+cronograma de **todas las versiones** del proyecto.
 
 ---
 

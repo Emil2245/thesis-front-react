@@ -82,7 +82,8 @@ Tres reglas que se derivan:
 1. **El frontend no hace aritmética de dinero.** Guarda automática: `pnpm run guard:adr9`, dentro
    de `verify`. `toFixed`/`parseFloat` solo en `src/lib/decimal.ts`.
 2. **Se cuantiza una sola vez, al entrar** — `parsearEntradaNumerica(entrada, escala)`.
-3. **Escalas fijas:** dinero 6 decimales, porcentajes y avances 4.
+3. **Escalas fijas:** dinero 6 decimales, porcentajes 4 y avances 8. El redondeo de los
+   cálculos lo elige cada proyecto y lo aplica el backend: aquí solo se muestra.
 
 > La doctrina anterior —«money travels as decimal strings … never parse to `number` and send it
 > back»— **era falsa** desde que existe el backend real. Si la encuentras en algún sitio, es

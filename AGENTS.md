@@ -85,8 +85,13 @@ backend y se verifica como tal**.
 - **No aritmética de dinero en el cliente:** todo cálculo viene del servidor
   (ADR 9). `toFixed`/`parseFloat` sólo dentro de `src/lib/decimal.ts`, con la
   guarda `pnpm run guard:adr9` encadenada dentro de `verify`. Los porcentajes
-  viajan como fracción (`0.1800` = 18 %); dinero a escala 6, porcentajes y
-  avances a escala 4
+  viajan como fracción (`0.1800` = 18 %); dinero a escala 6, herramienta menor e
+  indirectos a escala 6, IVA y rangos a escala 4, avances a escala 8
+- **Redondeo por proyecto** (plan 048 del backend): la regla viaja en
+  `GET/PUT /proyectos/{id}/parametros` (`reglaRedondeo`) y el catálogo, en
+  `GET /config/perfiles-redondeo`. El cliente no redondea: `decimalesDe` (`src/lib/redondeo.ts`)
+  da los decimales con que se **muestra** cada paso y `useReglaRedondeo` lee la regla. El precio
+  de un APU es `precioUnitario`, nunca `costoTotal`
 - **Módulos sin backend:** el inventario está en `src/lib/disponibilidad.ts`. Las
   páginas pendientes que tienen contrato backend aprobado se degradan con
   `ModuloNoDisponible` y conservan su implementación real exportada como

@@ -23,9 +23,10 @@ El total del APU se arma así: **Costo Directo** (la suma de los cuatro bloques 
 costos por hora de la mano de obra y del equipo **no se calculan aquí**: entran ya hechos en el
 catálogo de insumos (§3).
 
-El costo de cada fila, la Herramienta Menor y el Costo Indirecto se redondean a **2 decimales**, y
-los totales son la suma de esas cifras. El Costo Total es también el precio unitario del rubro en
-el presupuesto.
+El **precio unitario** del rubro en el presupuesto es el Costo Total redondeado. Con la regla inicial,
+el costo de cada fila, la Herramienta Menor y el Costo Indirecto se redondean a **2 decimales**, y el
+Costo Total y el precio unitario son el mismo número. Cada proyecto puede elegir otra regla (§2.4);
+si con ella los dos números son distintos, el APU muestra ambos.
 
 ---
 
@@ -44,8 +45,8 @@ el presupuesto.
 
    ![La lista de APUs de la versión](../img/04-apu/01-lista.png)
 
-   La tabla muestra **Código**, **Descripción**, **Unidad**, **CD** (costo directo) y **CT**
-   (costo total). Un icono de enlace junto al **CT** indica que el APU ya está vinculado a un ítem
+   La tabla muestra **Código**, **Descripción**, **Unidad**, **CD** (costo directo) y
+   **Precio unitario**. Un icono de enlace junto al precio indica que el APU ya está vinculado a un ítem
    del presupuesto.
 
 2. Escribe en **Buscar por código o descripción…** para filtrar la lista.
@@ -345,7 +346,8 @@ proyecto no cambia.
 
 2. El diálogo muestra el **%HM** y el **%CI aplicado** arriba, y, por cada bloque (**M · Equipo**,
    **N · Mano de obra**, **O · Materiales**, **P · Transporte**), cada fila con **su operación y su
-   resultado**, y el subtotal del bloque. Al final, **CD**, **CI** y **CT**.
+   resultado**, y el subtotal del bloque. Al final, **CD**, **CI** y **CT**, y el
+   **Precio unitario** si no es igual al **CT**.
 
    Sirve para comprobar de dónde sale cada número: por ejemplo, una fila de Equipo se lee como
    _cantidad × tarifa × rendimiento_.
