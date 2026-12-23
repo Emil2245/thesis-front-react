@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { formatearPorcentaje } from "@/lib/decimal";
+import { formatearPorcentaje, formatearPorcentajeCalculo } from "@/lib/decimal";
 import type { PlantillaProyectoResponse } from "@/api/contract";
 import { InsigniaOrigen } from "@/components/comunes/InsigniaOrigen";
 
@@ -163,13 +163,13 @@ export function VistaPreviaPlantillaProyecto({
           {parametros?.porcentajeIndirecto != null ? (
             <Dato
               etiqueta="Costos indirectos"
-              valor={formatearPorcentaje(Number(parametros.porcentajeIndirecto), 2)}
+              valor={formatearPorcentajeCalculo(Number(parametros.porcentajeIndirecto))}
             />
           ) : null}
           {parametros?.porcentajeHerramientaMenor != null ? (
             <Dato
               etiqueta="Herramienta menor"
-              valor={formatearPorcentaje(Number(parametros.porcentajeHerramientaMenor), 2)}
+              valor={formatearPorcentajeCalculo(Number(parametros.porcentajeHerramientaMenor))}
             />
           ) : null}
           {parametros?.iva != null ? (

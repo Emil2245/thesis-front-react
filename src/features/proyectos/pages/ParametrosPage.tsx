@@ -12,12 +12,11 @@ import {
 } from "../hooks/useParametros";
 import { useParametrosSistema } from "@/features/admin/hooks/useParametrosSistema";
 import {
-  ESCALA_PORCENTAJE,
-  MENSAJE_DECIMALES_PORCENTAJE,
-  cabeEnPorcentajeGuardado,
+  MENSAJE_DECIMALES_PORCENTAJE_CALCULO,
+  cabeEnPorcentajeCalculo,
   fraccionAPorcentaje,
   mensajeEntradaDecimal,
-  parsearEntradaNumerica,
+  parsearPorcentaje,
   porcentajeAFraccion,
 } from "@/lib/decimal";
 import { CargandoTabla } from "@/components/comunes/CargandoTabla";
@@ -45,16 +44,20 @@ import {
 } from "@/components/ui/select";
 import { TriangleAlertIcon } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import type { ParametrosProyectoCiRequest } from "@/api/contract";
-import { notificarError } from "@/lib/manejoErrores";
+import type {
+  ParametrosProyectoCiRequest,
+  ParametrosProyectoEditarRequest,
+  ReglaRedondeo,
+} from "@/api/contract";
+import { mensajeDeError, notificarError } from "@/lib/manejoErrores";
+import { mismaRegla } from "@/lib/redondeo";
+import { RedondeoCalculos } from "../components/RedondeoCalculos";
 
 // `type="number"` delega el separador decimal al locale del NAVEGADOR: en un
 // Chrome en español el 12.5 que manda el servidor se pinta «12,5». El requisito
 // es punto siempre, así que estos campos viajan como texto y la conversión la
-// hace `parsearEntradaNumerica`, que acepta las dos formas y cuantiza una sola
-// vez (frontera de entrada, ADR 9).
-const aPorcentaje = (v: unknown) =>
-  parsearEntradaNumerica(String(v ?? ""), ESCALA_PORCENTAJE) ?? NaN;
+// hace `parsearPorcentaje`, que acepta las dos formas (frontera de entrada, ADR 9).
+const aPorcentaje = (v: unknown) => parsearPorcentaje(String(v ?? "")) ?? NaN;
 
 const aPorcentajeNullable = (v: unknown) => (String(v ?? "").trim() === "" ? null : aPorcentaje(v));
 
@@ -88,6 +91,9 @@ export function ParametrosPage() {
   const [ciIndividual, setCiIndividual] = useState(false);
   const [ciError, setCiError] = useState("");
   const [confirmacion, setConfirmacion] = useState<ParametrosProyectoCiRequest | null>(null);
+  const [reglaEditada, setReglaEditada] = useState<ReglaRedondeo | null>(null);
+  // Parámetros listos para enviar, a la espera de confirmar el recálculo.
+  const [porConfirmar, setPorConfirmar] = useState<ParametrosProyectoEditarRequest | null>(null);
 
   useEffect(() => {
     if (ciQuery.data) {
@@ -144,11 +150,22 @@ export function ParametrosPage() {
   if (isPending) return <CargandoTabla />;
   if (!params) return <p className="text-muted-foreground">Parámetros no encontrados</p>;
 
+  const regla = reglaEditada ?? params.reglaRedondeo;
+
+  const guardar = async (cuerpo: ParametrosProyectoEditarRequest) => {
+    await actualizar.mutateAsync(cuerpo);
+    toast.success("Parámetros actualizados");
+    navigate(`/proyectos/${proyectoId}`);
+  };
+
   const handleGuardar = form.handleSubmit(async (values) => {
+    if (!mismaRegla(regla, params.reglaRedondeo)) {
+      actualizar.reset();
+      setPorConfirmar({ ...values, reglaRedondeo: regla });
+      return;
+    }
     try {
-      await actualizar.mutateAsync(values);
-      toast.success("Parámetros actualizados");
-      navigate(`/proyectos/${proyectoId}`);
+      await guardar(values);
     } catch (error) {
       notificarError(error, "Error al guardar parámetros");
     }
@@ -265,8 +282,8 @@ export function ParametrosPage() {
                       setCiError(mensajeEntradaDecimal(ciValor, "Ingrese un porcentaje válido."));
                       return;
                     }
-                    if (porcentaje != null && !cabeEnPorcentajeGuardado(porcentaje)) {
-                      setCiError(`${MENSAJE_DECIMALES_PORCENTAJE}.`);
+                    if (porcentaje != null && !cabeEnPorcentajeCalculo(porcentaje)) {
+                      setCiError(`${MENSAJE_DECIMALES_PORCENTAJE_CALCULO}.`);
                       return;
                     }
                     if (
@@ -372,6 +389,55 @@ export function ParametrosPage() {
               </Button>
               <Button type="button" variant="ghost" onClick={() => setConfirmacion(null)}>
                 Cancelar
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        <RedondeoCalculos regla={regla} onChange={setReglaEditada} />
+
+        <Dialog
+          open={porConfirmar !== null}
+          onOpenChange={(open) => !open && !actualizar.isPending && setPorConfirmar(null)}
+        >
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>¿Cambiar el redondeo de los cálculos?</DialogTitle>
+              <DialogDescription>
+                Se recalcularán los APU, el presupuesto y el cronograma de todas las versiones del
+                proyecto. Los precios y los totales pueden cambiar.
+              </DialogDescription>
+            </DialogHeader>
+            {actualizar.isError && (
+              <p role="alert" className="text-sm text-destructive">
+                {mensajeDeError(
+                  actualizar.error,
+                  "No se pudieron guardar los parámetros. Intente nuevamente.",
+                )}
+              </p>
+            )}
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={actualizar.isPending}
+                onClick={() => setPorConfirmar(null)}
+              >
+                Cancelar
+              </Button>
+              <Button
+                type="button"
+                disabled={actualizar.isPending}
+                onClick={async () => {
+                  if (!porConfirmar) return;
+                  try {
+                    await guardar(porConfirmar);
+                  } catch {
+                    // El diálogo sigue abierto con el error para poder reintentar.
+                  }
+                }}
+              >
+                {actualizar.isPending ? "Recalculando…" : "Cambiar y recalcular"}
               </Button>
             </DialogFooter>
           </DialogContent>

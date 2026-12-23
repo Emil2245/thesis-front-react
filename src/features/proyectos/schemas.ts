@@ -1,6 +1,8 @@
 import { z } from "zod";
 import {
   MENSAJE_DECIMALES_PORCENTAJE,
+  MENSAJE_DECIMALES_PORCENTAJE_CALCULO,
+  cabeEnPorcentajeCalculo,
   cabeEnPorcentajeGuardado,
   porcentajeAFraccion,
 } from "@/lib/decimal";
@@ -46,7 +48,7 @@ export function crearParametrosSchema(r: RangosValidacion = RANGOS_DEFAULT) {
         .number()
         .min(0, "Mínimo 0 %")
         .max(r.hmMax, `Máximo ${r.hmMax} %`)
-        .refine(cabeEnPorcentajeGuardado, MENSAJE_DECIMALES_PORCENTAJE),
+        .refine(cabeEnPorcentajeCalculo, MENSAJE_DECIMALES_PORCENTAJE_CALCULO),
       porcentajeIndirecto: z
         .number()
         .min(0, "Mínimo 0 %")

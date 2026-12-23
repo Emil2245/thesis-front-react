@@ -3,6 +3,7 @@ import {
   PROYECTO_1,
   firmantesFixture,
   parametrosFixture,
+  perfilesRedondeoFixture,
   proyectoDetalleFixture,
   proyectosFixture,
 } from "../../src/test/fixtures/proyectos";
@@ -63,6 +64,9 @@ async function baseAutenticado(page: import("@playwright/test").Page) {
   );
   await page.route(`${API}/proyectos/${PROYECTO_1}/parametros`, (route) =>
     route.fulfill(json(parametrosFixture)),
+  );
+  await page.route(`${API}/config/perfiles-redondeo`, (route) =>
+    route.fulfill(json(perfilesRedondeoFixture)),
   );
   await page.route(`${API}/proyectos/${PROYECTO_1}/ci`, (route) =>
     route.fulfill(
@@ -181,7 +185,7 @@ test("08-parametros", async ({ page }, testInfo) => {
     timeout: 30000,
   });
   await expect(page.getByRole("heading", { name: "Parámetros del proyecto" })).toBeVisible();
-  await expect(page.getByText("Cálculo")).toBeVisible();
+  await expect(page.getByText("Cálculo", { exact: true })).toBeVisible();
   await capturar(page, "08-parametros", testInfo, true);
 });
 

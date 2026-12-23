@@ -173,9 +173,8 @@ describe("ParametrosPage", () => {
     await waitFor(() => expect(sentBody).toMatchObject({ porcentajeIndirecto: 0 }));
   });
 
-  // El backend guarda la fracción a 4 decimales: 12.345 % da 400 en /ci y se
-  // redondeaba en silencio en /parametros.
-  it("rechaza porcentajes con más de dos decimales antes de enviarlos", async () => {
+  // El backend guarda la fracción a 6 decimales: con más de 4 en el porcentaje da 400.
+  it("rechaza porcentajes con más de cuatro decimales antes de enviarlos", async () => {
     const puts: string[] = [];
     server.use(
       http.put(`${API}/proyectos/:id/:recurso`, ({ params }) => {
@@ -192,14 +191,14 @@ describe("ParametrosPage", () => {
 
     const ci = await screen.findByLabelText(/CI del proyecto/i);
     await user.clear(ci);
-    await user.type(ci, "12.345");
+    await user.type(ci, "12.79981");
     await user.click(screen.getByRole("button", { name: /guardar CI/i }));
     const hm = await screen.findByDisplayValue("5");
     await user.clear(hm);
-    await user.type(hm, "7.125");
+    await user.type(hm, "7.12345");
     await user.click(screen.getByRole("button", { name: /guardar parámetros/i }));
 
-    expect(await screen.findAllByText(/máximo 2 decimales/i)).toHaveLength(2);
+    expect(await screen.findAllByText(/máximo 4 decimales/i)).toHaveLength(2);
     expect(puts).toEqual([]);
   });
 

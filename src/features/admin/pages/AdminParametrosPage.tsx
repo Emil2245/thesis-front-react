@@ -9,12 +9,13 @@ import { Field, FieldError } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EncabezadoPagina } from "@/components/comunes/EncabezadoPagina";
 import {
-  ESCALA_PORCENTAJE,
   MENSAJE_DECIMALES_PORCENTAJE,
+  MENSAJE_DECIMALES_PORCENTAJE_CALCULO,
+  cabeEnPorcentajeCalculo,
   cabeEnPorcentajeGuardado,
   fraccionAPorcentaje,
   mensajeEntradaDecimal,
-  parsearEntradaNumerica,
+  parsearPorcentaje,
   porcentajeAFraccion,
 } from "@/lib/decimal";
 import { useParametrosSistema, useActualizarParametros } from "../hooks/useParametrosSistema";
@@ -31,23 +32,29 @@ import { useParametrosSistema, useActualizarParametros } from "../hooks/useParam
  * como funcionalidad editable porque descuento global fue retirado.
  */
 
-// La API guarda fracciones en [0, 1] (`precision 5, scale 4` en la entidad), pero
+// La API guarda fracciones en [0, 1], pero
 // la UI las edita como porcentaje 0–100 %, igual que ParametrosPage: se siembran
 // con `fraccionAPorcentaje` y se mandan con `porcentajeAFraccion`. Se teclean
 // como texto y se cuantizan una sola vez, en la frontera de entrada (plan 061).
-const fraccion = z
+const fraccionBase = z
   .string()
-  .refine((v) => parsearEntradaNumerica(v, ESCALA_PORCENTAJE) !== null, {
+  .refine((v) => parsearPorcentaje(v) !== null, {
     error: (issue) => mensajeEntradaDecimal(String(issue.input ?? "")),
   })
   .refine((v) => {
-    const n = parsearEntradaNumerica(v, ESCALA_PORCENTAJE);
+    const n = parsearPorcentaje(v);
     return n !== null && n >= 0 && n <= 100;
-  }, "Debe estar entre 0 y 100 %")
-  .refine((v) => {
-    const n = parsearEntradaNumerica(v, ESCALA_PORCENTAJE);
-    return n === null || cabeEnPorcentajeGuardado(n);
-  }, MENSAJE_DECIMALES_PORCENTAJE);
+  }, "Debe estar entre 0 y 100 %");
+
+const conDecimales = (cabe: (porcentaje: number) => boolean, mensaje: string) =>
+  fraccionBase.refine((v) => {
+    const n = parsearPorcentaje(v);
+    return n === null || cabe(n);
+  }, mensaje);
+
+const fraccion = conDecimales(cabeEnPorcentajeGuardado, MENSAJE_DECIMALES_PORCENTAJE);
+// Herramienta menor e indirectos admiten 6 decimales en la fracción; el IVA y los rangos, 4.
+const fraccionCalculo = conDecimales(cabeEnPorcentajeCalculo, MENSAJE_DECIMALES_PORCENTAJE_CALCULO);
 
 const RANGOS = [
   ["rangoHmMin", "rangoHmMax", "HM"],
@@ -57,9 +64,9 @@ const RANGOS = [
 
 const esquema = z
   .object({
-    porcentajeHerramientaMenor: fraccion,
+    porcentajeHerramientaMenor: fraccionCalculo,
     // El único nullable de la entidad: vacío se manda como null, no como 0.
-    porcentajeIndirecto: z.union([z.literal(""), fraccion]),
+    porcentajeIndirecto: z.union([z.literal(""), fraccionCalculo]),
     iva: fraccion,
     rangoHmMin: fraccion,
     rangoHmMax: fraccion,
@@ -75,8 +82,8 @@ const esquema = z
   // un min por encima del max deja el rango vacío y bloquea esa pantalla.
   .superRefine((datos, ctx) => {
     for (const [min, max] of RANGOS) {
-      const nMin = parsearEntradaNumerica(datos[min], ESCALA_PORCENTAJE);
-      const nMax = parsearEntradaNumerica(datos[max], ESCALA_PORCENTAJE);
+      const nMin = parsearPorcentaje(datos[min]);
+      const nMax = parsearPorcentaje(datos[max]);
       if (nMin !== null && nMax !== null && nMin > nMax) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
@@ -89,7 +96,7 @@ const esquema = z
 
 type FormularioParametros = z.infer<typeof esquema>;
 
-const num = (v: string) => porcentajeAFraccion(parsearEntradaNumerica(v, ESCALA_PORCENTAJE) ?? 0);
+const num = (v: string) => porcentajeAFraccion(parsearPorcentaje(v) ?? 0);
 const pct = (fraccion: number) => String(fraccionAPorcentaje(fraccion));
 
 export function AdminParametrosPage() {

@@ -19,13 +19,12 @@ import { useParametros, useParametrosCi } from "@/features/proyectos/hooks/usePa
 import {
   asDecimal,
   ESCALA_DINERO,
-  ESCALA_PORCENTAJE,
   escalaDe,
-  MENSAJE_DECIMALES_PORCENTAJE,
-  cabeEnPorcentajeGuardado,
+  MENSAJE_DECIMALES_PORCENTAJE_CALCULO,
+  cabeEnPorcentajeCalculo,
   mensajeEntradaDecimal,
   parsearEntradaDecimal,
-  parsearEntradaNumerica,
+  parsearPorcentaje,
   porcentajeAFraccion,
 } from "@/lib/decimal";
 
@@ -200,15 +199,19 @@ export function FormularioApuManualCompleto({
 
     let porcentaje: number | undefined;
     if (ciIndividualHabilitado && porcentajeIndirecto.trim()) {
-      const puntos = parsearEntradaNumerica(porcentajeIndirecto, ESCALA_PORCENTAJE);
+      const puntos = parsearPorcentaje(porcentajeIndirecto);
       if (puntos == null || puntos < 0 || puntos > 100) {
         registrar(
           "porcentajeIndirecto",
           mensajeEntradaDecimal(porcentajeIndirecto, "Ingrese un porcentaje entre 0 y 100"),
           "apu-manual-porcentaje",
         );
-      } else if (!cabeEnPorcentajeGuardado(puntos)) {
-        registrar("porcentajeIndirecto", MENSAJE_DECIMALES_PORCENTAJE, "apu-manual-porcentaje");
+      } else if (!cabeEnPorcentajeCalculo(puntos)) {
+        registrar(
+          "porcentajeIndirecto",
+          MENSAJE_DECIMALES_PORCENTAJE_CALCULO,
+          "apu-manual-porcentaje",
+        );
       } else {
         porcentaje = porcentajeAFraccion(puntos);
       }

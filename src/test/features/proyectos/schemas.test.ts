@@ -167,6 +167,14 @@ describe("crearParametrosSchema con rangos custom", () => {
   it("acepta %HM = hmMax custom", () => {
     expect(schema.safeParse({ ...base, porcentajeHerramientaMenor: 10 }).success).toBe(true);
   });
+
+  it("admite 4 decimales en %HM y solo 2 en IVA", () => {
+    const con = (cambios: object) =>
+      schema.safeParse({ ...base, porcentajeHerramientaMenor: 5, ...cambios }).success;
+    expect(con({ porcentajeHerramientaMenor: 5.1234 })).toBe(true);
+    expect(con({ porcentajeHerramientaMenor: 5.12345 })).toBe(false);
+    expect(con({ iva: 12.125 })).toBe(false);
+  });
 });
 
 describe("firmanteSchema", () => {
