@@ -759,7 +759,7 @@ export interface ValidacionPresupuestoResponse {
 // anterior a los planes de backend 026–030.
 //
 // Dos escalas conviven aquí: el dinero va a 6 decimales
-// (`totalGeneral`, `precioTotal`, …) y todo lo que es porcentaje o avance a 4
+// (`totalGeneral`, `precioTotal`, …) y todo lo que es porcentaje o avance a 8
 // (`pesoPonderado`, `avancePorPeriodo`, `desviacion`, `avanceFinal`).
 export type UnidadTiempo = "SEMANA" | "MES";
 
@@ -782,7 +782,7 @@ export interface ActividadCronogramaResponse {
   cantidad: Decimal;
   precioUnitario: Decimal;
   precioTotal: Decimal;
-  /** Porcentaje escala 4: 75,6757 se manda como `"75.6757"`, no como `0.756757`. */
+  /** Puntos de porcentaje, escala 8: 75,6757 se manda como `"75.67570000"`, no como `0.756757`. */
   pesoPonderado: Decimal;
   /**
    * Disperso: sólo los períodos asignados, con la clave 1-based como string.
@@ -790,7 +790,7 @@ export interface ActividadCronogramaResponse {
    */
   avancePorPeriodo: Record<string, Decimal>;
   segmentos: SegmentoResponse[];
-  /** `pesoPonderado − Σ avancePorPeriodo`, escala 4. */
+  /** `pesoPonderado − Σ avancePorPeriodo`, escala 8. */
   desviacion: Decimal;
 }
 
@@ -804,7 +804,7 @@ export interface CronogramaResponse {
   fechaRevision: string | null;
   estadoDistribucion: EstadoDistribucion;
   desactualizado: boolean;
-  /** Σ de todos los avances, escala 4. */
+  /** Σ de todos los avances, escala 8. */
   avanceFinal: Decimal;
   actividades: ActividadCronogramaResponse[];
   /** Array **denso** de largo `numeroPeriodos`: la posición 0 es el período 1. */

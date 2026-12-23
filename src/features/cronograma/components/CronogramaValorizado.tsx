@@ -45,12 +45,12 @@ const RESUMENES: Resumen[] = [
   {
     clave: "porcentaje-parcial",
     etiqueta: "Porcentaje parcial",
-    valor: (periodo) => periodo.porcentajeParcial,
+    valor: (periodo) => formatearPuntosPorcentaje(periodo.porcentajeParcial, 2),
   },
   {
     clave: "porcentaje-acumulado",
     etiqueta: "Porcentaje acumulado",
-    valor: (periodo) => periodo.porcentajeAcumulado,
+    valor: (periodo) => formatearPuntosPorcentaje(periodo.porcentajeAcumulado, 2),
   },
   {
     clave: "monto-parcial",

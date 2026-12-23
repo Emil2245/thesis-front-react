@@ -185,7 +185,10 @@ describe("GanttJerarquicoInteractivo", () => {
       capitulos.forEach((c) => {
         c.rubros.forEach((r) => {
           if (r.actividad?.id === ACTIVIDAD_3) {
-            r.actividad.avancePorPeriodo = { "2": asDecimal("7.0000"), "4": asDecimal("3.8108") };
+            r.actividad.avancePorPeriodo = {
+              "2": asDecimal("7.00000000"),
+              "4": asDecimal("3.81080000"),
+            };
           }
         });
         fijar(c.subcapitulos);
@@ -198,7 +201,7 @@ describe("GanttJerarquicoInteractivo", () => {
 
     expect(await cuerpoDe(peticiones, ACTIVIDAD_3)).toEqual({
       operacion: "REEMPLAZAR_AVANCES",
-      avancePorPeriodo: { "1": "1.9054", "2": "7.0000", "4": "1.9054" },
+      avancePorPeriodo: { "1": "1.90540000", "2": "7.00000000", "4": "1.90540000" },
     });
   });
 
@@ -217,7 +220,7 @@ describe("GanttJerarquicoInteractivo", () => {
     // Excavación pesa 10.8108: la mitad en M1 y el resto a partes iguales.
     expect(await cuerpoDe(peticiones, ACTIVIDAD_1)).toEqual({
       operacion: "REEMPLAZAR_AVANCES",
-      avancePorPeriodo: { "1": "5.4054", "2": "2.7027", "3": "2.7027" },
+      avancePorPeriodo: { "1": "5.40540000", "2": "2.70270000", "3": "2.70270000" },
     });
   });
 

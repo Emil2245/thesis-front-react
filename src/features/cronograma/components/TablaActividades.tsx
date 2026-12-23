@@ -45,7 +45,7 @@ export function TablaActividades({
               <td className="px-3 py-1.5 text-right font-mono tabular-nums">
                 {formatearMoneda(act.precioTotal)}
               </td>
-              {/* Peso, avances y desviación son puntos de porcentaje escala 4,
+              {/* Peso, avances y desviación son puntos de porcentaje escala 8,
                   no dinero ni fracciones. */}
               <td className="px-3 py-1.5 text-right font-mono tabular-nums">
                 {formatearPuntosPorcentaje(act.pesoPonderado)}

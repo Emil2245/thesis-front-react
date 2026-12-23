@@ -31,8 +31,8 @@ describe("CronogramaValorizado", () => {
     expect(screen.queryByText("Capítulo")).not.toBeInTheDocument();
 
     const parcial = screen.getByTestId("resumen-porcentaje-parcial");
-    expect(within(parcial).getByText("4.9550")).toBeInTheDocument();
-    expect(within(parcial).getByText("30.6307")).toBeInTheDocument();
+    expect(within(parcial).getByText("4.96 %")).toBeInTheDocument();
+    expect(within(parcial).getByText("30.63 %")).toBeInTheDocument();
     const acumulado = screen.getByTestId("resumen-monto-acumulado");
     expect(within(acumulado).getByText("$18,500.00")).toBeInTheDocument();
     expect(screen.queryByText(/\d\.\d{6}\b/)).not.toBeInTheDocument();
@@ -83,9 +83,9 @@ describe("CronogramaValorizado", () => {
       ...cronogramaVistasFixture.valorizado,
       totales: {
         ...cronogramaVistasFixture.valorizado.totales,
-        avanceFinalPorcentaje: asDecimal("40.0000"),
+        avanceFinalPorcentaje: asDecimal("40.00000000"),
         montoTotalGeneral: asDecimal("10000.000000"),
-        porcentajeCierre: asDecimal("40.0000"),
+        porcentajeCierre: asDecimal("40.00000000"),
         montoPresupuesto: asDecimal("25000.000000"),
         montoSinProgramar: asDecimal("15000.000000"),
         actividadesSinAsignar: 3,

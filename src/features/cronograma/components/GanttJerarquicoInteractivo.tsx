@@ -38,7 +38,7 @@ import {
   cuantizar,
   esCero,
   formatearPuntosPorcentaje,
-  ESCALA_PORCENTAJE,
+  ESCALA_AVANCE,
   type Decimal,
 } from "@/lib/decimal";
 import { cn } from "@/lib/utils";
@@ -193,7 +193,7 @@ function segmentoResumen(periodos: number[]): SegmentoResponse[] {
  */
 function pesoAgregado(actividades: ActividadCronogramaResponse[]): number {
   const suma = actividades.reduce((total, actividad) => total + Number(actividad.pesoPonderado), 0);
-  return cuantizar(suma, ESCALA_PORCENTAJE);
+  return cuantizar(suma, ESCALA_AVANCE);
 }
 
 function filasDe(

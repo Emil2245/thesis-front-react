@@ -50,7 +50,7 @@ export function formatearPorcentaje(
 }
 
 /**
- * El cronograma manda **puntos de porcentaje** escala 4 (`"75.6757"` son
+ * El cronograma manda **puntos de porcentaje** (`"75.6757"` son
  * 75,6757 %), no la fracción que usa el resto del contrato (`"0.756757"`).
  * Pasarlos por `formatearPorcentaje` los multiplica por 100 y pinta
  * «7.567,57 %», que es lo que hacía la tabla de actividades.
@@ -100,9 +100,10 @@ export function mensajeEntradaDecimal(
   return `«${texto}» puede leerse de dos formas: escribe ${texto.replace(",", ".")} o ${texto.replace(",", "")}`;
 }
 
-// Escalas que fija el backend: dinero 6 decimales, porcentajes y avances 4.
+// Escalas que fija el backend: dinero 6 decimales, porcentajes 4, pesos y avances del cronograma 8.
 export const ESCALA_DINERO = 6;
 export const ESCALA_PORCENTAJE = 4;
+export const ESCALA_AVANCE = 8;
 
 // Un porcentaje a escala 4 (12,3456 %) es una fracción a escala 6 (0,123456).
 const ESCALA_FRACCION = ESCALA_PORCENTAJE + 2;
@@ -171,24 +172,24 @@ export function esCero(valor: Decimal | number | null | undefined): boolean {
 }
 
 /**
- * Porcentaje escala 4 en unidades enteras de 0,0001: `"25.2252"` → 252252.
+ * Avance del cronograma en unidades enteras de su última cifra: `"25.22520000"` → 2522520000.
  * Repartir en enteros (como `AvancePatchCalculos` del backend) garantiza que
- * la suma cuadre exacta con el peso; en float64 se escaparía una diezmilésima.
+ * la suma cuadre exacta con el peso; en float64 se escaparía una unidad.
  */
 export function aUnidadesPorcentaje(valor: Decimal | string | null | undefined): number {
   if (valor == null) return 0;
   const [entero = "0", fraccion = ""] = valor.trim().split(".");
   const negativo = entero.startsWith("-");
-  const cuatro = (fraccion + "0000").slice(0, ESCALA_PORCENTAJE);
-  const unidades = Math.abs(Number(entero)) * 10 ** ESCALA_PORCENTAJE + Number(cuatro);
+  const decimales = fraccion.padEnd(ESCALA_AVANCE, "0").slice(0, ESCALA_AVANCE);
+  const unidades = Math.abs(Number(entero)) * 10 ** ESCALA_AVANCE + Number(decimales);
   return negativo ? -unidades : unidades;
 }
 
-/** 252252 → `"25.2252"`, el decimal string que exige `REEMPLAZAR_AVANCES`. */
+/** 2522520000 → `"25.22520000"`, el decimal string que exige `REEMPLAZAR_AVANCES`. */
 export function deUnidadesPorcentaje(unidades: number): Decimal {
   const signo = unidades < 0 ? "-" : "";
   const abs = Math.abs(Math.trunc(unidades));
-  const escala = 10 ** ESCALA_PORCENTAJE;
-  const fraccion = String(abs % escala).padStart(ESCALA_PORCENTAJE, "0");
+  const escala = 10 ** ESCALA_AVANCE;
+  const fraccion = String(abs % escala).padStart(ESCALA_AVANCE, "0");
   return asDecimal(`${signo}${Math.floor(abs / escala)}.${fraccion}`);
 }

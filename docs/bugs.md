@@ -44,8 +44,8 @@ Lee el record de Java.
 2. **Se cuantiza una sola vez, en la frontera de entrada.** Cuando el usuario teclea, se convierte
    a número con la escala del campo y no se vuelve a tocar. El helper es
    `parsearEntradaNumerica(entrada, escala)` en `src/lib/decimal.ts`.
-3. **Escalas fijas:** dinero **6** decimales (`ESCALA_DINERO`), porcentajes y avances **4**
-   (`ESCALA_PORCENTAJE`). El backend cuantiza a esas escalas y rechaza más.
+3. **Escalas fijas:** dinero **6** decimales (`ESCALA_DINERO`), porcentajes **4**
+   (`ESCALA_PORCENTAJE`), pesos y avances del cronograma **8** (`ESCALA_AVANCE`). El backend cuantiza a esas escalas y rechaza más.
 
 `toFixed` y `parseFloat` **solo** dentro de `src/lib/decimal.ts`. Cualquier otro sitio es un
 segundo motor de cálculo naciendo.

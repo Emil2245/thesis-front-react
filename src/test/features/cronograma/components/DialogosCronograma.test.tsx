@@ -111,7 +111,7 @@ describe("TablaActividades", () => {
     expect(screen.getAllByText(HORMIGON.unidad).length).toBeGreaterThan(0);
   });
 
-  // `pesoPonderado` son puntos de porcentaje escala 4: 75,6757 se pinta
+  // `pesoPonderado` son puntos de porcentaje escala 8: 75,6757 se pinta
   // «75,6757 %», no «7.567,57 %» como salía al tratarlo como fracción.
   it("pinta el peso ponderado como puntos de porcentaje, no como fracción", () => {
     tabla();

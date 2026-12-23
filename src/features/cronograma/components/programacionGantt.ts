@@ -1,5 +1,10 @@
 import type { ActividadProgramarRequest, SegmentoResponse } from "@/api/contract";
-import { aUnidadesPorcentaje, deUnidadesPorcentaje, type Decimal } from "@/lib/decimal";
+import {
+  aUnidadesPorcentaje,
+  deUnidadesPorcentaje,
+  ESCALA_AVANCE,
+  type Decimal,
+} from "@/lib/decimal";
 
 /**
  * Álgebra de la programación de una actividad en el Gantt. Cada gesto —crear,
@@ -114,8 +119,8 @@ export function mismosPeriodos(a: number[], b: number[]) {
 }
 
 /**
- * Meses con un valor fijado por el usuario, en unidades de 0,0001 del
- * proyecto. El resto de meses con barra se reparte en partes iguales lo que
+ * Meses con un valor fijado por el usuario, en unidades enteras
+ * del proyecto (`aUnidadesPorcentaje`). El resto de meses con barra se reparte en partes iguales lo que
  * queda del peso, así que agregar, mover o cortar no pisa lo que el usuario
  * decidió a mano.
  */
@@ -150,8 +155,8 @@ export function desplazarFijos(fijos: Fijos, segmento: SegmentoResponse, delta: 
  * El backend no guarda qué mes fijó el usuario, sólo los valores. Se deduce:
  * el grupo más numeroso de valores iguales es el reparto uniforme y los que
  * se salen de él son fijos. «Iguales» tolera tantas diezmilésimas como meses
- * haya, que es lo más que el residual del reparto uniforme mueve el último
- * mes. Si hay empate —dos meses, dos valores—, el grupo libre es el del
+ * haya: es lo que el residual movía el último mes cuando los avances se
+ * guardaban con 4 decimales, y esos cronogramas siguen existiendo. Si hay empate —dos meses, dos valores—, el grupo libre es el del
  * último mes, que es donde el backend deja el residual.
  */
 export function detectarFijos(avancePorPeriodo: Record<string, Decimal>): Fijos {
@@ -160,7 +165,7 @@ export function detectarFijos(avancePorPeriodo: Record<string, Decimal>): Fijos 
     .sort((a, b) => a.periodo - b.periodo);
   if (entradas.length < 2) return {};
 
-  const tolerancia = entradas.length;
+  const tolerancia = entradas.length * 10 ** (ESCALA_AVANCE - 4);
   const grupos: { minimo: number; periodos: number[] }[] = [];
   for (const { periodo, unidades } of [...entradas].sort((a, b) => a.unidades - b.unidades)) {
     const grupo = grupos.find((g) => Math.abs(unidades - g.minimo) <= tolerancia);

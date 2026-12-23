@@ -23,7 +23,7 @@ export const ACTIVIDAD_4 = "0198c1a4-0000-7000-8000-000000000200";
  * (`CronogramaSincronizacionService`), así que hay una por rubro de
  * `presupuestoFixture` y `precioTotal` es el del rubro.
  *
- * `avancePorPeriodo` de actividad son **puntos de porcentaje escala 4**, no
+ * `avancePorPeriodo` de actividad son **puntos de porcentaje escala 8**, no
  * dinero: `desviacion = pesoPonderado − Σ avancePorPeriodo` y los pesos suman
  * 100,0000. El mapa es disperso —sólo los períodos asignados— y `segmentos`
  * son sus corridas consecutivas.
@@ -71,10 +71,10 @@ const EXCAVACION = actividad(
   "50.000000",
   "40.000000",
   "2000.000000",
-  "10.8108",
-  { "1": "3.6036", "2": "3.6036", "3": "3.6036" },
+  "10.81080000",
+  { "1": "3.60360000", "2": "3.60360000", "3": "3.60360000" },
   [{ inicio: 1, fin: 3 }],
-  "0.0000",
+  "0.00000000",
 );
 
 /** 500 / 18500 = 2,7027 % repartido en P1..P2. */
@@ -88,10 +88,10 @@ const RELLENO = actividad(
   "20.000000",
   "25.000000",
   "500.000000",
-  "2.7027",
-  { "1": "1.3514", "2": "1.3513" },
+  "2.70270000",
+  { "1": "1.35140000", "2": "1.35130000" },
   [{ inicio: 1, fin: 2 }],
-  "0.0000",
+  "0.00000000",
 );
 
 /** 2000 / 18500 = 10,8108 % en P2 y P4: dos segmentos, no uno. */
@@ -105,13 +105,13 @@ const TRANSPORTE = actividad(
   "100.000000",
   "20.000000",
   "2000.000000",
-  "10.8108",
-  { "2": "5.4054", "4": "5.4054" },
+  "10.81080000",
+  { "2": "5.40540000", "4": "5.40540000" },
   [
     { inicio: 2, fin: 2 },
     { inicio: 4, fin: 4 },
   ],
-  "0.0000",
+  "0.00000000",
 );
 
 /** 14000 / 18500 = 75,6757 % repartido en P2..P4. */
@@ -125,10 +125,10 @@ const HORMIGON = actividad(
   "10.000000",
   "1400.000000",
   "14000.000000",
-  "75.6757",
-  { "2": "25.2252", "3": "25.2252", "4": "25.2253" },
+  "75.67570000",
+  { "2": "25.22520000", "3": "25.22520000", "4": "25.22530000" },
   [{ inicio: 2, fin: 4 }],
-  "0.0000",
+  "0.00000000",
 );
 
 export const actividadesFixture: ActividadCronogramaResponse[] = [
@@ -154,11 +154,11 @@ export const cronogramaFixture: CronogramaResponse = {
   fechaRevision: "2026-07-15T00:00:00Z",
   estadoDistribucion: "COMPLETO",
   desactualizado: false,
-  avanceFinal: asDecimal("100.0000"),
+  avanceFinal: asDecimal("100.00000000"),
   actividades: actividadesFixture,
   // Denso y 1-based por posición: el índice 0 es el período 1.
-  avancePorPeriodo: densa("4.9550", "35.5855", "28.8288", "30.6307"),
-  avanceAcumulado: densa("4.9550", "40.5405", "69.3693", "100.0000"),
+  avancePorPeriodo: densa("4.95500000", "35.58550000", "28.82880000", "30.63070000"),
+  avanceAcumulado: densa("4.95500000", "40.54050000", "69.36930000", "100.00000000"),
 };
 
 const rubroVistas = (
@@ -242,29 +242,29 @@ const capitulosVistas: CapituloCronogramaResponse[] = [
 const periodosVistas: PeriodoValorizadoResponse[] = [
   {
     periodo: 1,
-    porcentajeParcial: asDecimal("4.9550"),
-    porcentajeAcumulado: asDecimal("4.9550"),
+    porcentajeParcial: asDecimal("4.95500000"),
+    porcentajeAcumulado: asDecimal("4.95500000"),
     montoParcial: asDecimal("916.675000"),
     montoAcumulado: asDecimal("916.675000"),
   },
   {
     periodo: 2,
-    porcentajeParcial: asDecimal("35.5855"),
-    porcentajeAcumulado: asDecimal("40.5405"),
+    porcentajeParcial: asDecimal("35.58550000"),
+    porcentajeAcumulado: asDecimal("40.54050000"),
     montoParcial: asDecimal("6583.317500"),
     montoAcumulado: asDecimal("7499.992500"),
   },
   {
     periodo: 3,
-    porcentajeParcial: asDecimal("28.8288"),
-    porcentajeAcumulado: asDecimal("69.3693"),
+    porcentajeParcial: asDecimal("28.82880000"),
+    porcentajeAcumulado: asDecimal("69.36930000"),
     montoParcial: asDecimal("5333.328000"),
     montoAcumulado: asDecimal("12833.320500"),
   },
   {
     periodo: 4,
-    porcentajeParcial: asDecimal("30.6307"),
-    porcentajeAcumulado: asDecimal("100.0000"),
+    porcentajeParcial: asDecimal("30.63070000"),
+    porcentajeAcumulado: asDecimal("100.00000000"),
     montoParcial: asDecimal("5666.679500"),
     montoAcumulado: asDecimal("18500.000000"),
   },
@@ -277,9 +277,9 @@ export const cronogramaVistasFixture: CronogramaVistasResponse = {
     periodos: periodosVistas,
     capitulos: capitulosVistas,
     totales: {
-      avanceFinalPorcentaje: asDecimal("100.0000"),
+      avanceFinalPorcentaje: asDecimal("100.00000000"),
       montoTotalGeneral: asDecimal("18500.000000"),
-      porcentajeCierre: asDecimal("100.0000"),
+      porcentajeCierre: asDecimal("100.00000000"),
     },
   },
   curvaS: {
@@ -291,15 +291,15 @@ export const cronogramaValorizado120PeriodosFixture: ValorizadoBloqueResponse = 
   ...cronogramaVistasFixture.valorizado,
   periodos: Array.from({ length: 120 }, (_, index) => ({
     periodo: index + 1,
-    porcentajeParcial: asDecimal("0.0000"),
-    porcentajeAcumulado: asDecimal("0.0000"),
+    porcentajeParcial: asDecimal("0.00000000"),
+    porcentajeAcumulado: asDecimal("0.00000000"),
     montoParcial: asDecimal("0.000000"),
     montoAcumulado: asDecimal("0.000000"),
   })),
   totales: {
-    avanceFinalPorcentaje: asDecimal("0.0000"),
+    avanceFinalPorcentaje: asDecimal("0.00000000"),
     montoTotalGeneral: asDecimal("0.000000"),
-    porcentajeCierre: asDecimal("0.0000"),
+    porcentajeCierre: asDecimal("0.00000000"),
   },
 };
 
@@ -312,7 +312,7 @@ export const cronogramaBorradorFixture: CronogramaResponse = {
   estadoDistribucion: "BORRADOR",
   totalGeneralRevisado: null,
   fechaRevision: null,
-  avanceFinal: asDecimal("74.7747"),
+  avanceFinal: asDecimal("74.77470000"),
   actividades: [
     EXCAVACION,
     RELLENO,
@@ -320,15 +320,15 @@ export const cronogramaBorradorFixture: CronogramaResponse = {
     {
       ...HORMIGON,
       avancePorPeriodo: {
-        "2": asDecimal("25.2252"),
-        "3": asDecimal("25.2252"),
+        "2": asDecimal("25.22520000"),
+        "3": asDecimal("25.22520000"),
       },
       segmentos: [{ inicio: 2, fin: 3 }],
-      desviacion: asDecimal("25.2253"),
+      desviacion: asDecimal("25.22530000"),
     },
   ],
-  avancePorPeriodo: densa("4.9550", "35.5855", "28.8288", "5.4054"),
-  avanceAcumulado: densa("4.9550", "40.5405", "69.3693", "74.7747"),
+  avancePorPeriodo: densa("4.95500000", "35.58550000", "28.82880000", "5.40540000"),
+  avanceAcumulado: densa("4.95500000", "40.54050000", "69.36930000", "74.77470000"),
 };
 
 /**
@@ -344,8 +344,8 @@ export const cronogramaDesactualizadoFixture: CronogramaResponse = {
 
 /** Las `perdidas` que viaja el 409 de configuración. */
 export const perdidasFixture = [
-  { actividadId: ACTIVIDAD_4, periodo: 4, valor: asDecimal("25.2253") },
-  { actividadId: ACTIVIDAD_3, periodo: 4, valor: asDecimal("5.4054") },
+  { actividadId: ACTIVIDAD_4, periodo: 4, valor: asDecimal("25.22530000") },
+  { actividadId: ACTIVIDAD_3, periodo: 4, valor: asDecimal("5.40540000") },
 ];
 
 // ———— Exportación documental del cronograma (plan 031 del backend) ————
