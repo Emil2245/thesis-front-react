@@ -285,6 +285,51 @@ describe("DialogoAgregarApu", () => {
     );
   });
 
+  it("si varias plantillas traen advertencias, muestra un solo aviso", async () => {
+    vi.mocked(toast.warning).mockClear();
+    server.use(
+      http.post(`${API}/presupuestos/:id/rubros/desde-plantillas`, () =>
+        HttpResponse.json(
+          {
+            presupuesto: presupuestoFixture,
+            resultados: [plantillaA, plantillaB].map(({ id, nombre }, i) => ({
+              plantillaId: id,
+              plantillaNombre: nombre,
+              apuId: `018f8a40-0000-7000-8000-00000000009${i}`,
+              codigo: `APU-09${i}`,
+              advertencias: [
+                {
+                  insumoCodigo: `MAT-00${i}`,
+                  motivo: "no-existe-en-base-proyecto",
+                  mensaje: "Completar el precio",
+                },
+              ],
+            })),
+          },
+          { status: 201 },
+        ),
+      ),
+    );
+    const { user, onOpenChange } = renderDialogo();
+
+    await user.click(
+      await screen.findByRole("checkbox", { name: "Seleccionar Hormigón estructural" }),
+    );
+    await user.click(screen.getByRole("checkbox", { name: "Seleccionar Acero de refuerzo" }));
+    await user.click(screen.getByRole("button", { name: "Agregar plantillas" }));
+
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(toast.warning).toHaveBeenCalledOnce();
+    expect(toast.warning).toHaveBeenCalledWith(
+      "2 plantillas necesitan revisión",
+      expect.objectContaining({
+        description: expect.stringMatching(
+          /Hormigón estructural\nMAT-000.*\n\nAcero de refuerzo\nMAT-001/,
+        ),
+      }),
+    );
+  });
+
   it("mantiene visibles las acciones del selector y del formulario manual", async () => {
     const { user, onCrearManualmente } = renderDialogo();
 

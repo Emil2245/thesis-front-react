@@ -19,7 +19,7 @@ import {
   useBusquedaPlantillas,
 } from "@/features/apu-editor/hooks/usePlantillas";
 import { useAgregarDesdePlantillas } from "@/features/presupuesto/hooks/useRubroMutaciones";
-import { CLASES_AVISO, lineasDeAvisos } from "@/lib/avisosPlantilla";
+import { avisoDePlantillas, CLASES_AVISO } from "@/lib/avisosPlantilla";
 import { BuscadorFiltrosPlantillas } from "./agregar-apu/BuscadorFiltrosPlantillas";
 import { DetallePlantilla } from "./agregar-apu/DetallePlantilla";
 import { FormularioApuManualCompleto } from "./agregar-apu/FormularioApuManualCompleto";
@@ -181,15 +181,15 @@ export function DialogoAgregarApu({
         ...(capituloId === CAPITULO_AL_FINAL ? {} : { capituloId }),
         plantillaIds,
       });
-      response.resultados.forEach((resultado) => {
-        if (resultado.advertencias.length === 0) return;
-        toast.warning(resultado.plantillaNombre, {
-          description: lineasDeAvisos(resultado.advertencias),
+      const aviso = avisoDePlantillas(response.resultados);
+      if (aviso) {
+        toast.warning(aviso.titulo, {
+          description: aviso.descripcion,
           classNames: CLASES_AVISO,
           duration: Infinity,
           closeButton: true,
         });
-      });
+      }
       toast.success(
         plantillaIds.length === 1
           ? "Plantilla agregada al presupuesto"

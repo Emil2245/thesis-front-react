@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { avisoDeProyecto, lineasDeAvisos } from "@/lib/avisosPlantilla";
+import { avisoDePlantillas, avisoDeProyecto, lineasDeAvisos } from "@/lib/avisosPlantilla";
 
 const avisos = (motivo: string, prefijo: string, n: number) =>
   Array.from({ length: n }, (_, i) => ({
@@ -31,5 +31,37 @@ describe("avisos de plantillas", () => {
     expect(
       lineasDeAvisos([...derivado, ...derivado, ...avisos("codigo-de-otro-insumo", "OTRO", 1)]),
     ).toBe("OTRO-1: mensaje OTRO\nDER-1: mensaje DER");
+  });
+
+  it("junta en un solo aviso las plantillas agregadas a la vez, sin repetir insumos", () => {
+    const plantilla = (plantillaNombre: string, advertencias: ReturnType<typeof avisos>) => ({
+      plantillaNombre,
+      advertencias,
+    });
+    const tres = avisos("no-existe-en-base-proyecto", "NO", 3);
+    const otro = avisos("codigo-de-otro-insumo", "OTRO", 1);
+
+    expect(avisoDePlantillas([plantilla("Limpia", [])])).toBeNull();
+    expect(avisoDePlantillas([plantilla("Limpia", []), plantilla("Muro", otro)])).toEqual({
+      titulo: "Muro",
+      descripcion: "OTRO-1: mensaje OTRO",
+    });
+    expect(
+      avisoDePlantillas([
+        plantilla("Losa", tres),
+        plantilla("Limpia", []),
+        plantilla("Muro", [...tres, ...otro]),
+        plantilla("Zapata", otro),
+        plantilla("Viga", tres),
+        plantilla("Columna", tres),
+      ]),
+    ).toEqual({
+      titulo: "5 plantillas necesitan revisión",
+      descripcion:
+        "Losa\nNO-1: mensaje NO\nNO-2: mensaje NO\n…y 1 más\n\n" +
+        "Muro\nOTRO-1: mensaje OTRO\n\n" +
+        "Zapata\nLos mismos avisos que las anteriores\n\n" +
+        "…y 2 plantillas más",
+    });
   });
 });

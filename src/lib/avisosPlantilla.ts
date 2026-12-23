@@ -9,13 +9,15 @@ export const CLASES_AVISO = { description: "whitespace-pre-line [overflow-wrap:a
 const yMas = (total: number, maximo: number) =>
   total > maximo ? [`…y ${total - maximo} más`] : [];
 
+const lineaDe = (a: AdvertenciaPlantillaResponse) => `${a.insumoCodigo}: ${a.mensaje}`;
+
 /** Una línea por insumo, con su código: el `mensaje` habla de «ese código» sin decir cuál. */
 export function lineasDeAvisos(advertencias: AdvertenciaPlantillaResponse[], maximo = 4): string {
   const sinPrecioPrimero = [
     ...advertencias.filter((a) => SIN_PRECIO.has(a.motivo)),
     ...advertencias.filter((a) => !SIN_PRECIO.has(a.motivo)),
   ];
-  const lineas = [...new Set(sinPrecioPrimero.map((a) => `${a.insumoCodigo}: ${a.mensaje}`))];
+  const lineas = [...new Set(sinPrecioPrimero.map(lineaDe))];
   return [...lineas.slice(0, maximo), ...yMas(lineas.length, maximo)].join("\n");
 }
 
@@ -53,6 +55,36 @@ export function avisoDeProyecto(advertencias: AdvertenciaPlantillaResponse[]) {
       : `${sinPrecio} insumos de la plantilla quedaron sin precio`;
   return {
     titulo: sinPrecio > 0 ? tituloSinPrecio : tituloDerivados,
+    descripcion: partes.join("\n\n"),
+  };
+}
+
+/** Un solo aviso para todas las plantillas agregadas a la vez (hasta 20); `null` si no hay nada que revisar. */
+export function avisoDePlantillas(
+  resultados: { plantillaNombre: string; advertencias: AdvertenciaPlantillaResponse[] }[],
+) {
+  const conAvisos = resultados.filter((r) => r.advertencias.length > 0);
+  const [primera] = conAvisos;
+  if (!primera) return null;
+  if (conAvisos.length === 1) {
+    return {
+      titulo: primera.plantillaNombre,
+      descripcion: lineasDeAvisos(primera.advertencias),
+    };
+  }
+
+  const vistas = new Set<string>();
+  const partes = conAvisos.slice(0, 3).map(({ plantillaNombre, advertencias }) => {
+    const nuevas = advertencias.filter((a) => !vistas.has(lineaDe(a)));
+    for (const a of nuevas) vistas.add(lineaDe(a));
+    return nuevas.length > 0
+      ? `${plantillaNombre}\n${lineasDeAvisos(nuevas, 2)}`
+      : `${plantillaNombre}\nLos mismos avisos que las anteriores`;
+  });
+  const resto = conAvisos.length - partes.length;
+  if (resto > 0) partes.push(resto === 1 ? "…y 1 plantilla más" : `…y ${resto} plantillas más`);
+  return {
+    titulo: `${conAvisos.length} plantillas necesitan revisión`,
     descripcion: partes.join("\n\n"),
   };
 }
