@@ -204,13 +204,11 @@ pantalla que más conviene revisar antes de empezar a armar precios.
    > Con el precio unitario a más de 2 decimales aparece un aviso: el formulario de licitación de
    > obras del SERCOP de 2026 pide 2. Puedes guardar igualmente.
 
-4. El grupo **Presentación** son seis interruptores pensados para cambiar cómo se ve el APU:
+4. El grupo **Presentación** son seis interruptores que cambian cómo se imprime el APU:
    **Mostrar secciones vacías**, **Sufijos de sección activos**, **Subtotales por sección**,
    **Subtotales al pie**, **Nombre del proyecto en header** y **Enumerar APUs**.
 
-   > **Todavía no cambian nada.** Su valor se guarda con el resto de parámetros, pero hoy ni la
-   > pantalla del APU ni los documentos que exportas los tienen en cuenta. Puedes dejarlos como
-   > vengan.
+   > Cambian los **documentos que exportas**, no la pantalla del APU.
 
 5. En **Codificación**, elige cómo se asignan los códigos de los rubros:
 
@@ -267,6 +265,5 @@ puede deshacer.**
   el backend consolidado no expone esos contratos. Para reutilizar la estructura de un proyecto,
   usa **Guardar como plantilla** en el menú **⋯** y luego crea el nuevo proyecto desde esa
   plantilla (§8.3). Para ajustar costos, edita los precios de los insumos (§3.2).
-- Los seis interruptores del grupo **Presentación**, en los parámetros del proyecto (§2.4), se
-  guardan pero **no tienen efecto todavía**: ni en la pantalla del APU, ni en los documentos
-  exportados.
+- Los seis interruptores del grupo **Presentación**, en los parámetros del proyecto (§2.4), cambian
+  los documentos exportados, pero **no la pantalla del APU**.
