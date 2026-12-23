@@ -1,6 +1,7 @@
 import type {
   ProyectoResponse,
   ParametrosProyectoResponse,
+  PerfilRedondeoResponse,
   ParametrosProyectoCiResponse,
   FirmanteResponse,
 } from "@/api/contract";
@@ -81,6 +82,43 @@ export const parametrosCiFixture: ParametrosProyectoCiResponse = {
   cantidadOverrides: 0,
 };
 
+/** Catálogo de `PerfilRedondeo` del backend (plan 048), en su orden. */
+const perfil = (
+  codigo: PerfilRedondeoResponse["codigo"],
+  nombre: string,
+  [costoHora, costoFila, subtotales, costoDirecto, costoIndirecto, precioUnitario, renglon]: [
+    number | null,
+    number | null,
+    number | null,
+    number | null,
+    number | null,
+    number,
+    number | null,
+  ],
+): PerfilRedondeoResponse => ({
+  codigo,
+  nombre,
+  porDefecto: codigo === "CADA_COSTO_A_2",
+  reglaRedondeo: {
+    costoHora,
+    costoFila,
+    subtotales,
+    costoDirecto,
+    costoIndirecto,
+    precioUnitario,
+    renglon,
+    empates: "HALF_UP",
+  },
+});
+export const perfilesRedondeoFixture: PerfilRedondeoResponse[] = [
+  perfil("CADA_COSTO_A_2", "Cada costo a 2", [null, 2, null, null, 2, 2, null]),
+  perfil("COSTO_HORA_Y_CADA_COSTO_A_2", "Costo hora y cada costo a 2", [2, 2, null, null, 2, 2, 2]),
+  perfil("FILAS_A_4", "Filas a 4", [null, 4, null, 2, 2, 2, null]),
+  perfil("SOLO_PRECIO_FINAL", "Solo el precio final", [null, null, null, null, null, 2, null]),
+  perfil("ESCALONADO_4_3_2", "Escalonado 4-3-2", [null, null, 4, 3, 3, 2, null]),
+  perfil("PRECIO_A_5", "Precio a 5 decimales", [null, 2, null, null, null, 5, null]),
+];
+
 export const parametrosFixture: ParametrosProyectoResponse = {
   // `proyectoId` lo manda el backend real y `parametrosProyectoSchema` lo exige
   // (es `.strict()`): sin él, `getValidado` rechaza la respuesta y la pantalla
@@ -98,6 +136,8 @@ export const parametrosFixture: ParametrosProyectoResponse = {
   enumerarApus: false,
   mensajeFooter: "",
   modoCodigoRubro: "AUTOGENERADO",
+  reglaRedondeo: perfilesRedondeoFixture[0].reglaRedondeo,
+  perfilRedondeo: "CADA_COSTO_A_2",
 };
 
 export const FIRMANTE_1 = "01927f50-1a2b-7c3d-8e4f-000000000001";

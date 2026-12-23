@@ -25,6 +25,7 @@ export const apuResumenFixture: ApuResumenResponse[] = [
 
     costoDirecto: 800,
     costoTotal: 920,
+    precioUnitario: 920,
     vinculado: false,
   },
   {
@@ -35,6 +36,7 @@ export const apuResumenFixture: ApuResumenResponse[] = [
 
     costoDirecto: 450,
     costoTotal: 517.5,
+    precioUnitario: 517.5,
     vinculado: true,
   },
   {
@@ -45,6 +47,7 @@ export const apuResumenFixture: ApuResumenResponse[] = [
 
     costoDirecto: 120,
     costoTotal: 120,
+    precioUnitario: 120,
     vinculado: false,
   },
   {
@@ -55,6 +58,7 @@ export const apuResumenFixture: ApuResumenResponse[] = [
 
     costoDirecto: 2100,
     costoTotal: 2415,
+    precioUnitario: 2415,
     vinculado: true,
   },
 ];
@@ -67,6 +71,7 @@ export const apuDetalleFixture: ApuResponse = {
 
   costoDirecto: 800,
   costoTotal: 920,
+  precioUnitario: 920,
   porcentajeIndirectoEfectivo: 0.15,
   costoIndirecto: 120,
   secciones: [
@@ -175,7 +180,7 @@ export const apuConHmFixture: ApuResponse = {
 };
 
 // Forma de main: {apuId, codigo, parametros, secciones[{tipo, subtotal,
-// operacion, resultado, lineas[]}], resumen{cd, ci, ct}}. Dinero como `number`.
+// operacion, resultado, lineas[]}], resumen{cd, ci, ct, pu}}. Dinero como `number`.
 // `operacion` la compone el backend: por línea EQUIPO/MANO_OBRA es
 // «cantidad × precio × rendimiento»; por sección, la suma de los resultados.
 export const apuCalculoFixture: ApuCalculoResponse = {
@@ -245,7 +250,7 @@ export const apuCalculoFixture: ApuCalculoResponse = {
     { tipo: "TRANSPORTE", subtotal: 0, operacion: "0", resultado: 0, lineas: [] },
   ],
   // Sin `cdAjustado`: la cadena activa del motor es CD → CI → CT.
-  resumen: { cd: 800, ci: 120, ct: 920 },
+  resumen: { cd: 800, ci: 120, ct: 920, pu: 920 },
 };
 
 export const plantillaDetalleFixture: PlantillaApuDetalleResponse = {

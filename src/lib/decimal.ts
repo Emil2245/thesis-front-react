@@ -10,15 +10,25 @@ export const DECIMAL_ZERO = asDecimal("0.000000");
 // en-US produce exactamente la convención pedida sin tocar cada función.
 const LOCALE = "en-US";
 
-export function formatearMoneda(valor: Decimal | number | null | undefined, dp = 2): string {
+/** Decimales con que se muestra una cifra: fijos, o entre un mínimo y un máximo sin ceros de más. */
+export type DecimalesVisibles = number | { min: number; max: number };
+
+const rangoDeDecimales = (dp: DecimalesVisibles) =>
+  typeof dp === "number" ? { min: dp, max: dp } : dp;
+
+export function formatearMoneda(
+  valor: Decimal | number | null | undefined,
+  dp: DecimalesVisibles = 2,
+): string {
   if (valor == null || valor === "") return "—";
   const n = Number(valor);
   if (!Number.isFinite(n)) return "—";
+  const { min, max } = rangoDeDecimales(dp);
   return new Intl.NumberFormat(LOCALE, {
     style: "currency",
     currency: "USD",
-    minimumFractionDigits: dp,
-    maximumFractionDigits: dp,
+    minimumFractionDigits: min,
+    maximumFractionDigits: max,
   }).format(n);
 }
 
@@ -37,15 +47,16 @@ export function formatearNumero(
 
 export function formatearPorcentaje(
   valor: Decimal | number | null | undefined,
-  dp = ESCALA_PORCENTAJE,
+  dp: DecimalesVisibles = ESCALA_PORCENTAJE,
 ): string {
   if (valor == null || valor === "") return "—";
   const n = Number(valor);
   if (!Number.isFinite(n)) return "—";
+  const { min, max } = rangoDeDecimales(dp);
   return new Intl.NumberFormat(LOCALE, {
     style: "percent",
-    minimumFractionDigits: dp,
-    maximumFractionDigits: dp,
+    minimumFractionDigits: min,
+    maximumFractionDigits: max,
   }).format(n);
 }
 
@@ -122,10 +133,26 @@ export function parsearEntradaNumerica(entrada: string, escala: number): number 
   return decimal === null ? null : cuantizar(Number(decimal), escala);
 }
 
+// Se lee con más decimales de los que caben para que la validación vea los que sobran.
+const ESCALA_LECTURA_PORCENTAJE = 8;
+export const parsearPorcentaje = (entrada: string): number | null =>
+  parsearEntradaNumerica(entrada, ESCALA_LECTURA_PORCENTAJE);
+
 /**
- * HM, CI e IVA se guardan como fracción `NUMERIC(5,4)`: el porcentaje tecleado
- * no puede llevar más de 2 decimales. Con más, `/ci` responde 400 y el resto se
- * redondea en silencio.
+ * Herramienta menor e indirectos se guardan como fracción `NUMERIC(7,6)`: el
+ * porcentaje tecleado admite 4 decimales (12.7998 % = 0.127998).
+ */
+export const cabeEnPorcentajeCalculo = (porcentaje: number): boolean =>
+  cuantizar(porcentaje, ESCALA_PORCENTAJE) === porcentaje;
+export const MENSAJE_DECIMALES_PORCENTAJE_CALCULO = "Máximo 4 decimales";
+/** 0.18 → "18.00%"; 0.127998 → "12.7998%" */
+export const formatearPorcentajeCalculo = (valor: number | null | undefined): string =>
+  formatearPorcentaje(valor, { min: 2, max: ESCALA_PORCENTAJE });
+
+/**
+ * El IVA y los rangos permitidos se guardan como fracción `NUMERIC(5,4)`: el
+ * porcentaje tecleado no puede llevar más de 2 decimales. Con más, se redondea
+ * en silencio.
  */
 export const cabeEnPorcentajeGuardado = (porcentaje: number): boolean =>
   cuantizar(porcentaje, 2) === porcentaje;

@@ -9,10 +9,12 @@ import type {
 } from "@/api/contract";
 import type { Problem } from "@/api/problem";
 import { tokenFixture, usuarioFixture, perfilFixture } from "./fixtures/auth";
+import { reglaRedondeoSchema } from "@/api/schemas";
 import {
   proyectosFixture,
   proyectoDetalleFixture,
   parametrosFixture,
+  perfilesRedondeoFixture,
   parametrosCiFixture,
   firmantesFixture,
 } from "./fixtures/proyectos";
@@ -344,6 +346,14 @@ const ultimoAdministrador = (id: unknown) =>
       )
     : undefined;
 
+/** Como `ReglaRedondeoRequest`: si va la regla, los ocho campos son obligatorios. */
+const reglaRedondeoIncompleta = async (request: Request) => {
+  const { reglaRedondeo } = (await request.clone().json()) as { reglaRedondeo?: unknown };
+  return reglaRedondeo === undefined || reglaRedondeoSchema.safeParse(reglaRedondeo).success
+    ? undefined
+    : problema(400, "validacion", "reglaRedondeo: falta un campo o no es válido");
+};
+
 export const handlers = [
   // El backend expone lectura y escritura en /proyectos/parametros-sistema,
   // fuera de /admin: la lectura sin rol, el PUT como SUPER_ADMIN.
@@ -538,6 +548,7 @@ export const handlers = [
   http.put(
     `${API}/proyectos/:id/parametros`,
     async ({ request }) =>
+      (await reglaRedondeoIncompleta(request)) ??
       (await soloCampos(
         request,
         "porcentajeHerramientaMenor",
@@ -552,7 +563,9 @@ export const handlers = [
         "enumerarApus",
         "mensajeFooter",
         "modoCodigoRubro",
-      )) ?? HttpResponse.json(parametrosFixture),
+        "reglaRedondeo",
+      )) ??
+      HttpResponse.json(parametrosFixture),
   ),
 
   http.get(`${API}/proyectos/:id/presupuestos`, () => HttpResponse.json(versionesStub)),
@@ -1137,6 +1150,7 @@ export const handlers = [
   }),
 
   // ———— Display config ————
+  http.get(`${API}/config/perfiles-redondeo`, () => HttpResponse.json(perfilesRedondeoFixture)),
   http.get(`${API}/config/display`, () =>
     HttpResponse.json({ precisionDinero: 2, precisionPorcentaje: 4 }),
   ),

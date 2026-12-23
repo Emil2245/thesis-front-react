@@ -3,13 +3,30 @@ import { getValidado, putValidado } from "@/api/request";
 import { FAMILIAS_DE_COSTOS } from "@/api/invalidacion";
 import { qk } from "@/api/queryKeys";
 import type { ParametrosProyectoCiRequest, ParametrosProyectoEditarRequest } from "@/api/contract";
-import { parametrosProyectoCiSchema, parametrosProyectoSchema } from "@/api/schemas";
+import {
+  parametrosProyectoCiSchema,
+  parametrosProyectoSchema,
+  perfilRedondeoSchema,
+} from "@/api/schemas";
 
 export function useParametros(proyectoId: string | null) {
   return useQuery({
     queryKey: qk.parametrosProyecto(proyectoId ?? ""),
     queryFn: () => getValidado(`/proyectos/${proyectoId}/parametros`, parametrosProyectoSchema),
     enabled: proyectoId != null,
+  });
+}
+
+/** Regla de redondeo del proyecto; `undefined` mientras carga. */
+export function useReglaRedondeo(proyectoId: string | null) {
+  return useParametros(proyectoId || null).data?.reglaRedondeo;
+}
+
+export function usePerfilesRedondeo() {
+  return useQuery({
+    queryKey: qk.perfilesRedondeo(),
+    queryFn: () => getValidado("/config/perfiles-redondeo", perfilRedondeoSchema.array()),
+    staleTime: Infinity,
   });
 }
 
@@ -65,9 +82,12 @@ export function useActualizarParametros(proyectoId: string) {
         ...(body.enumerarApus !== undefined && { enumerarApus: body.enumerarApus }),
         ...(body.mensajeFooter !== undefined && { mensajeFooter: body.mensajeFooter }),
         ...(body.modoCodigoRubro !== undefined && { modoCodigoRubro: body.modoCodigoRubro }),
+        ...(body.reglaRedondeo !== undefined && { reglaRedondeo: body.reglaRedondeo }),
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.parametrosProyecto(proyectoId) });
+      // Se recalculan todas las versiones: su lista muestra el total de cada una.
+      qc.invalidateQueries({ queryKey: qk.versiones(proyectoId) });
       FAMILIAS_DE_COSTOS.forEach((queryKey) => qc.invalidateQueries({ queryKey }));
     },
   });

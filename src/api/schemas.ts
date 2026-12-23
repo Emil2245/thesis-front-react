@@ -203,6 +203,7 @@ export const apuResumenSchema = z
     unidad: z.string(),
     costoDirecto: z.number(),
     costoTotal: z.number(),
+    precioUnitario: z.number(),
     vinculado: z.boolean(),
   })
   .strict();
@@ -308,6 +309,35 @@ export const parametrosProyectoCiSchema = z
   })
   .strict();
 
+const decimalesRedondeoSchema = z.number().int().min(2).max(5);
+export const reglaRedondeoSchema = z
+  .object({
+    costoHora: decimalesRedondeoSchema.nullable(),
+    costoFila: decimalesRedondeoSchema.nullable(),
+    subtotales: decimalesRedondeoSchema.nullable(),
+    costoDirecto: decimalesRedondeoSchema.nullable(),
+    costoIndirecto: decimalesRedondeoSchema.nullable(),
+    precioUnitario: decimalesRedondeoSchema,
+    renglon: decimalesRedondeoSchema.nullable(),
+    empates: z.enum(["HALF_UP", "HALF_EVEN"]),
+  })
+  .strict();
+const codigosPerfilRedondeo = [
+  "CADA_COSTO_A_2",
+  "COSTO_HORA_Y_CADA_COSTO_A_2",
+  "FILAS_A_4",
+  "SOLO_PRECIO_FINAL",
+  "ESCALONADO_4_3_2",
+  "PRECIO_A_5",
+] as const;
+export const perfilRedondeoSchema = z
+  .object({
+    codigo: z.enum(codigosPerfilRedondeo),
+    nombre: z.string(),
+    porDefecto: z.boolean(),
+    reglaRedondeo: reglaRedondeoSchema,
+  })
+  .strict();
 export const parametrosProyectoSchema = z
   .object({
     proyectoId: z.string(),
@@ -323,6 +353,8 @@ export const parametrosProyectoSchema = z
     enumerarApus: z.boolean(),
     mensajeFooter: z.string(),
     modoCodigoRubro: z.enum(["AUTOGENERADO", "MANUAL"]),
+    reglaRedondeo: reglaRedondeoSchema,
+    perfilRedondeo: z.enum([...codigosPerfilRedondeo, "PERSONALIZADO"]),
   })
   .strict();
 export const firmanteSchema = z
@@ -435,6 +467,7 @@ export const apuSchema = z
     unidad: z.string(),
     costoDirecto: z.number(),
     costoTotal: z.number(),
+    precioUnitario: z.number(),
     porcentajeIndirecto: z.number().optional(),
     porcentajeIndirectoEfectivo: z.number().optional(),
     porcentajeHerramientaMenor: z.number().optional(),
@@ -488,7 +521,7 @@ export const apuCalculoSchema = z
         })
         .strict(),
     ),
-    resumen: z.object({ cd: z.number(), ci: z.number(), ct: z.number() }).strict(),
+    resumen: z.object({ cd: z.number(), ci: z.number(), ct: z.number(), pu: z.number() }).strict(),
   })
   .strict();
 export const especificacionTecnicaSchema = z

@@ -23,7 +23,7 @@ describe("useApuCalculo", () => {
     const { result } = renderHook(() => useApuCalculo(APU_ID), { wrapper: crearWrapper() });
     await waitFor(() => expect(result.current.data).toBeDefined());
 
-    expect(result.current.data!.resumen).toEqual({ cd: 800, ci: 120, ct: 920 });
+    expect(result.current.data!.resumen).toEqual({ cd: 800, ci: 120, ct: 920, pu: 920 });
   });
 
   it("cada sección trae su `operacion` en texto ya compuesta por el backend", async () => {

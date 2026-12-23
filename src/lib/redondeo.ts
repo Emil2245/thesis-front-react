@@ -1,0 +1,40 @@
+import type { ReglaRedondeo } from "@/api/contract";
+import { ESCALA_DINERO } from "./decimal";
+
+export type PasoRedondeo = Exclude<keyof ReglaRedondeo, "empates">;
+
+/** Los siete pasos en el orden del cálculo, con el nombre que ve el usuario. */
+export const PASOS_REDONDEO: readonly { paso: PasoRedondeo; etiqueta: string }[] = [
+  { paso: "costoHora", etiqueta: "Costo hora" },
+  { paso: "costoFila", etiqueta: "Costo de cada fila y herramienta menor" },
+  { paso: "subtotales", etiqueta: "Subtotales" },
+  { paso: "costoDirecto", etiqueta: "Costo directo" },
+  { paso: "costoIndirecto", etiqueta: "Costos indirectos" },
+  { paso: "precioUnitario", etiqueta: "Precio unitario" },
+  { paso: "renglon", etiqueta: "Total de cada rubro" },
+];
+
+export const mismosPasos = (a: ReglaRedondeo, b: ReglaRedondeo): boolean =>
+  PASOS_REDONDEO.every(({ paso }) => a[paso] === b[paso]);
+
+export const mismaRegla = (a: ReglaRedondeo, b: ReglaRedondeo): boolean =>
+  mismosPasos(a, b) && a.empates === b.empates;
+
+/** El costo total es la suma del directo y el indirecto, sin redondeo propio: se muestra entero. */
+export const COSTO_TOTAL = { min: 2, max: ESCALA_DINERO };
+
+/**
+ * Decimales con que se muestra el resultado de un paso, para que las cifras en
+ * pantalla sumen lo mismo que el cálculo. Un paso sin redondear enseña todos
+ * los suyos. El costo hora y el total del rubro sin redondear se muestran con
+ * los decimales de siempre (`undefined`). Mientras la regla carga no se recorta nada.
+ */
+export function decimalesDe(
+  regla: ReglaRedondeo | undefined,
+  paso: PasoRedondeo,
+): { min: number; max: number } | undefined {
+  const decimales = regla?.[paso];
+  if (decimales != null) return { min: decimales, max: decimales };
+  if (paso === "costoHora" || paso === "renglon") return undefined;
+  return COSTO_TOTAL;
+}

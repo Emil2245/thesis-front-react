@@ -1,5 +1,5 @@
 import { formatearMoneda } from "@/lib/decimal";
-import type { Decimal } from "@/lib/decimal";
+import type { Decimal, DecimalesVisibles } from "@/lib/decimal";
 import { cn } from "@/lib/utils";
 import { useDisplayPrecision } from "@/hooks/useDisplayConfig";
 
@@ -9,7 +9,7 @@ export function Moneda({
   className,
 }: {
   valor: Decimal | number | null | undefined;
-  dp?: number;
+  dp?: DecimalesVisibles;
   className?: string;
 }) {
   const { precisionDinero } = useDisplayPrecision();

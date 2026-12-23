@@ -105,6 +105,23 @@ describe("lo que muestra costos se recarga cuando el servidor recalcula", () => 
     expect(pendientes).toEqual([]);
   });
 
+  it("cambiar la regla de redondeo recarga también los totales de las versiones", async () => {
+    const cliente = crearQueryClient();
+    cliente.setDefaultOptions({ queries: { retry: false, gcTime: Infinity } });
+    const claves = [...TODAS.map((c) => CLAVES[c]), qk.versiones(PROYECTO_1)];
+    claves.forEach((clave) => cliente.setQueryData(clave, { anterior: true }));
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={cliente}>{children}</QueryClientProvider>
+    );
+    const { result } = renderHook(() => useActualizarParametros(PROYECTO_1), { wrapper });
+    await result.current.mutateAsync({
+      porcentajeHerramientaMenor: 0.05,
+      iva: 0.12,
+      reglaRedondeo: { ...parametrosFixture.reglaRedondeo, costoFila: 4 },
+    });
+    expect(claves.filter((clave) => !cliente.getQueryState(clave)?.isInvalidated)).toEqual([]);
+  });
+
   it.each([
     [
       "una celda",

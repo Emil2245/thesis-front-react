@@ -180,6 +180,36 @@ export interface FirmanteCrearRequest {
   orden: number;
 }
 
+/** Decimales de cada paso del cálculo; `null` = sin redondear, si no de 2 a 5. */
+export interface ReglaRedondeo {
+  costoHora: number | null;
+  costoFila: number | null;
+  subtotales: number | null;
+  costoDirecto: number | null;
+  costoIndirecto: number | null;
+  /** El único paso que siempre se redondea. */
+  precioUnitario: number;
+  renglon: number | null;
+  /** Un 5 exacto al final: hacia arriba o al par. */
+  empates: "HALF_UP" | "HALF_EVEN";
+}
+
+export type CodigoPerfilRedondeo =
+  | "CADA_COSTO_A_2"
+  | "COSTO_HORA_Y_CADA_COSTO_A_2"
+  | "FILAS_A_4"
+  | "SOLO_PRECIO_FINAL"
+  | "ESCALONADO_4_3_2"
+  | "PRECIO_A_5";
+
+/** GET /config/perfiles-redondeo */
+export interface PerfilRedondeoResponse {
+  codigo: CodigoPerfilRedondeo;
+  nombre: string;
+  porDefecto: boolean;
+  reglaRedondeo: ReglaRedondeo;
+}
+
 export interface ParametrosProyectoResponse {
   proyectoId?: string;
   porcentajeHerramientaMenor: number;
@@ -194,6 +224,9 @@ export interface ParametrosProyectoResponse {
   enumerarApus: boolean;
   mensajeFooter?: string | null;
   modoCodigoRubro: "AUTOGENERADO" | "MANUAL";
+  reglaRedondeo: ReglaRedondeo;
+  /** Solo lectura: el backend lo deduce de la regla. */
+  perfilRedondeo: CodigoPerfilRedondeo | "PERSONALIZADO";
 }
 
 export interface ParametrosProyectoEditarRequest {
@@ -210,6 +243,8 @@ export interface ParametrosProyectoEditarRequest {
   enumerarApus?: boolean;
   mensajeFooter?: string;
   modoCodigoRubro?: "AUTOGENERADO" | "MANUAL";
+  /** Si se omite, el backend conserva la guardada; si se envía, van los ocho campos. */
+  reglaRedondeo?: ReglaRedondeo;
 }
 
 export type PoliticaOverridesCi = "PRESERVAR" | "RESTABLECER";
@@ -372,6 +407,8 @@ export interface ApuResponse {
   unidad: string;
   costoDirecto: number;
   costoTotal: number;
+  /** Costo total con los decimales de la regla de redondeo del proyecto. */
+  precioUnitario: number;
   /** Override del APU; ausente cuando hereda del proyecto. */
   porcentajeIndirecto?: number;
   /** Ausente cuando ni el APU ni el proyecto tienen un %CI configurado. */
@@ -411,6 +448,8 @@ export interface ApuResumenResponse {
   unidad: string;
   costoDirecto: number;
   costoTotal: number;
+  /** Costo total con los decimales de la regla de redondeo del proyecto. */
+  precioUnitario: number;
   vinculado: boolean;
 }
 
@@ -488,7 +527,7 @@ export interface ApuCalculoResponse {
   parametros: { hm: number; ciDefault: number | null; ciAplicado: number };
   secciones: ApuCalculoSeccion[];
   // No existe `cdAjustado`: un contract test del backend lo custodia.
-  resumen: { cd: number; ci: number; ct: number };
+  resumen: { cd: number; ci: number; ct: number; pu: number };
 }
 
 export interface PlantillaApuResumenResponse {

@@ -116,5 +116,6 @@ export const qk = {
   adminLogsFamilia: () => ["admin", "logs"] as const,
   adminLogs: (f?: Record<string, unknown>) => [...qk.adminLogsFamilia(), f ?? {}] as const,
 
+  perfilesRedondeo: () => ["perfiles-redondeo"] as const,
   displayConfig: () => ["display-config"] as const,
 } as const;
