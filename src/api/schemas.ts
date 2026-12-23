@@ -225,6 +225,8 @@ const snapshotDecimalSchema = z.union([z.string().transform(asDecimal), z.number
 const snapshotPlantillaLineaSchema = z.object({
   esHerramientaMenor: z.boolean().optional(),
   insumoCodigo: z.string().optional(),
+  insumoDescripcion: z.string().optional(),
+  insumoUnidad: z.string().optional(),
   cantidad: snapshotDecimalSchema.optional(),
   rendimiento: snapshotDecimalSchema.optional(),
 });

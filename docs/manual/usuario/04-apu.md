@@ -122,8 +122,10 @@ eliminar cualquiera.
 **Si algo sale mal**
 
 - _"El código ya existe"_ → otro APU de la misma versión usa ese código; escribe otro.
-- _"Plantilla aplicada con N advertencia(s)"_ → la plantilla se aplicó, pero el aviso detalla
-  los puntos a revisar. Revísalos en el editor.
+- _"Plantilla aplicada con N advertencia(s)"_ → la plantilla se aplicó, pero hay insumos que
+  revisar en el editor. El aviso dice, por cada código, si la fila quedó sin precio o si se usó el
+  insumo de la plantilla con otro código, por ejemplo _REV-C (2)_, porque en tu proyecto ese código
+  ya era de otro insumo.
 - _"Error al crear APU"_, con el motivo que da el servidor → corrige lo que indica y repite.
 
 **Al terminar:** el APU existe en la versión, con sus cuatro bloques y la fila de Herramienta
@@ -163,7 +165,9 @@ Menor, y entras directamente a editarlo.
 
    ![Selector de insumo, en Combinada](../img/04-apu/07-selector-combinada.png)
 
-   La fila entra con el precio del insumo y la etiqueta **Heredado** (§4.4).
+   La fila entra con el precio del insumo y la etiqueta **Heredado** (§4.4). Si tu proyecto ya
+   tiene ese mismo insumo con otro precio, el sistema te pregunta cuál usar. Si el código ya es de
+   otro insumo, o está en otra unidad, el que elegiste se agrega con un código como _EQ-0001 (2)_.
 
 4. Para cambiar una cantidad o un rendimiento, pulsa el valor en la fila, escribe el nuevo y
    confirma con **Enter** o saliendo del campo. **Esc** cancela. El sistema recalcula el APU en

@@ -1,0 +1,35 @@
+import { describe, expect, it } from "vitest";
+import { avisoDeProyecto, lineasDeAvisos } from "@/lib/avisosPlantilla";
+
+const avisos = (motivo: string, prefijo: string, n: number) =>
+  Array.from({ length: n }, (_, i) => ({
+    insumoCodigo: `${prefijo}-${i + 1}`,
+    motivo,
+    mensaje: `mensaje ${prefijo}`,
+  }));
+
+describe("avisos de plantillas", () => {
+  it("cuenta aparte lo que quedó sin precio y lo que cambió de código", () => {
+    const { titulo, descripcion } = avisoDeProyecto([
+      ...avisos("insumo-con-codigo-derivado", "DER", 5),
+      ...avisos("no-existe-en-base-proyecto", "NO", 12),
+      ...avisos("codigo-de-otro-insumo", "OTRO", 1),
+    ]);
+
+    expect(titulo).toBe("13 insumos de la plantilla quedaron sin precio");
+    expect(descripcion.split("\n\n")).toEqual([
+      "Complete el precio o agregue el insumo en la base del proyecto: " +
+        "NO-1, NO-2, NO-3, NO-4, NO-5, NO-6, NO-7, NO-8, NO-9, NO-10 …y 2 más",
+      "OTRO-1: mensaje OTRO",
+      "5 insumos de la plantilla se agregaron con otro código:\n" +
+        "DER-1: mensaje DER\nDER-2: mensaje DER\n…y 3 más",
+    ]);
+  });
+
+  it("pone primero los que quedaron sin precio y no repite líneas", () => {
+    const derivado = avisos("insumo-con-codigo-derivado", "DER", 1);
+    expect(
+      lineasDeAvisos([...derivado, ...derivado, ...avisos("codigo-de-otro-insumo", "OTRO", 1)]),
+    ).toBe("OTRO-1: mensaje OTRO\nDER-1: mensaje DER");
+  });
+});

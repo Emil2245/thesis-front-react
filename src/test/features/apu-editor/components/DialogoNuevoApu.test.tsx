@@ -5,6 +5,8 @@ import { DialogoNuevoApu } from "@/features/apu-editor/components/DialogoNuevoAp
 import { server } from "@/test/server";
 import { http, HttpResponse } from "msw";
 import { parametrosFixture } from "@/test/fixtures/proyectos";
+import { apuDetalleFixture } from "@/test/fixtures/apu";
+import { toast } from "sonner";
 
 const API = "*/api/v1";
 
@@ -221,5 +223,45 @@ describe("DialogoNuevoApu", () => {
       const codigoInput = screen.getByLabelText(/Código/) as HTMLInputElement;
       expect(codigoInput).toBeDisabled();
     });
+  });
+
+  it("el aviso de la plantilla dice de qué código habla cada mensaje", async () => {
+    const aviso = vi.spyOn(toast, "warning").mockClear();
+    server.use(
+      http.post(`${API}/presupuestos/:id/apus`, () =>
+        HttpResponse.json(
+          {
+            ...apuDetalleFixture,
+            advertencias: [
+              {
+                insumoCodigo: "REV-C",
+                motivo: "insumo-con-codigo-derivado",
+                mensaje: "Se usó «Martillo» (h), a 5.10, con el código REV-C (2)",
+              },
+            ],
+          },
+          { status: 201 },
+        ),
+      ),
+    );
+    const { user } = renderConProviders(
+      <DialogoNuevoApu
+        abierto
+        onClose={onClose}
+        presupuestoId="0198c1a0-0000-7000-8000-000000000011"
+        proyectoId={"01927f4e-1a2b-7c3d-8e4f-000000000001"}
+        onCreate={onCreate}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Crear APU" }));
+
+    await waitFor(() =>
+      expect(aviso).toHaveBeenCalledWith(
+        "Plantilla aplicada con 1 advertencia(s)",
+        expect.objectContaining({
+          description: "REV-C: Se usó «Martillo» (h), a 5.10, con el código REV-C (2)",
+        }),
+      ),
+    );
   });
 });

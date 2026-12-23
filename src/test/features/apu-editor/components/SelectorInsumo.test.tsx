@@ -223,7 +223,7 @@ describe("SelectorInsumo", () => {
   });
 
   // H-5.3: antes la fila tomaba el precio del proyecto sin decirlo.
-  describe("cuando el proyecto ya tiene ese código", () => {
+  describe("cuando el proyecto ya tiene ese insumo", () => {
     const abrirCon = async (cambios: Partial<InsumoBusquedaResponse>) => {
       onClose.mockClear();
       onSeleccionar.mockClear();
@@ -264,11 +264,15 @@ describe("SelectorInsumo", () => {
       expect(onClose).toHaveBeenCalled();
     });
 
-    it("con otra unidad solo deja usar el del proyecto", async () => {
-      await abrirCon({ enProyecto: { precioUnitario: 0.59, unidad: "saco" } });
+    // El backend no manda `enProyecto`: lo copiará con un código derivado.
+    it("si ese código es de otro insumo o está en otra unidad, no pregunta", async () => {
+      const insumo = await abrirCon({ enProyecto: undefined });
 
-      expect(screen.getByRole("button", { name: "Usar el del proyecto" })).toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: "Usar el que elegí" })).not.toBeInTheDocument();
+      expect(onSeleccionar).toHaveBeenCalledWith(
+        { seccionTipo: "MATERIAL", insumoId: insumo.id },
+        insumo,
+      );
+      expect(onClose).toHaveBeenCalled();
     });
 
     it("muestra más decimales si con dos los precios parecen iguales", async () => {

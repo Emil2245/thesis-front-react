@@ -19,6 +19,7 @@ import {
   useBusquedaPlantillas,
 } from "@/features/apu-editor/hooks/usePlantillas";
 import { useAgregarDesdePlantillas } from "@/features/presupuesto/hooks/useRubroMutaciones";
+import { CLASES_AVISO, lineasDeAvisos } from "@/lib/avisosPlantilla";
 import { BuscadorFiltrosPlantillas } from "./agregar-apu/BuscadorFiltrosPlantillas";
 import { DetallePlantilla } from "./agregar-apu/DetallePlantilla";
 import { FormularioApuManualCompleto } from "./agregar-apu/FormularioApuManualCompleto";
@@ -182,10 +183,12 @@ export function DialogoAgregarApu({
       });
       response.resultados.forEach((resultado) => {
         if (resultado.advertencias.length === 0) return;
-        const mensajes = resultado.advertencias
-          .map((advertencia) => `${advertencia.insumoCodigo} — ${advertencia.mensaje}`)
-          .join("; ");
-        toast.warning(`${resultado.plantillaNombre}: ${mensajes}`);
+        toast.warning(resultado.plantillaNombre, {
+          description: lineasDeAvisos(resultado.advertencias),
+          classNames: CLASES_AVISO,
+          duration: Infinity,
+          closeButton: true,
+        });
       });
       toast.success(
         plantillaIds.length === 1

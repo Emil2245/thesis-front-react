@@ -33,6 +33,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EncabezadoPagina } from "@/components/comunes/EncabezadoPagina";
 import { TarjetaTabla } from "@/components/comunes/TarjetaTabla";
+import { avisoDeProyecto, CLASES_AVISO } from "@/lib/avisosPlantilla";
 import type { z } from "zod";
 import type { plantillaProyectoSchema } from "@/api/schemas";
 import { EyeIcon, FolderPlusIcon, Trash2Icon } from "lucide-react";
@@ -62,18 +63,14 @@ export function PlantillasProyectoPage() {
       plantillaId: usarId,
       body: { nombre: nombreNuevo.trim() },
     });
-    const sinPrecio = [...new Set(advertencias?.map((a) => a.insumoCodigo))];
-    if (sinPrecio.length > 0) {
-      toast.warning(
-        sinPrecio.length === 1
-          ? "1 insumo de la plantilla quedó sin precio"
-          : `${sinPrecio.length} insumos de la plantilla quedaron sin precio`,
-        {
-          description: `Complete el precio o agregue el insumo en la base del proyecto: ${sinPrecio.join(", ")}`,
-          duration: Infinity,
-          closeButton: true,
-        },
-      );
+    if (advertencias?.length) {
+      const { titulo, descripcion } = avisoDeProyecto(advertencias);
+      toast.warning(titulo, {
+        description: descripcion,
+        classNames: CLASES_AVISO,
+        duration: Infinity,
+        closeButton: true,
+      });
     }
     setUsarId(null);
     setNombreNuevo("");

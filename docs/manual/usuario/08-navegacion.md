@@ -223,8 +223,10 @@ plantilla"_. Tiene la misma estructura de capítulos, rubros y APUs que la plant
 
 - **Las cantidades de obra de cada rubro vienen en cero.** Complétalas tú en Presupuesto (§5).
 - **Los precios que el sistema no pudo resolver contra tu base de insumos también quedan en
-  cero**, con un aviso. No es que algo haya fallado: es que ese insumo no existe en tu base y te
-  toca fijarle un precio (ver §3, Insumos).
+  cero**, con un aviso. No es que algo haya fallado: es que ese insumo no existe en ninguna base, o
+  que su código es de otro insumo, y te toca fijarle un precio (ver §3, Insumos).
+- **Algunos insumos pueden tener otro código**, por ejemplo _REV-C (2)_, si el original ya era de otro
+  insumo. Estos sí tienen precio; el aviso los muestra aparte.
 
 ---
 

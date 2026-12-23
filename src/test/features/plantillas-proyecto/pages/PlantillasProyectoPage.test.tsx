@@ -90,6 +90,35 @@ describe("PlantillasProyectoPage", () => {
     expect(opciones?.description).toMatch(/MAT-001, MAT-002/);
   });
 
+  it("no llama «sin precio» a los insumos que sí lo tienen", async () => {
+    const aviso = vi.spyOn(toast, "warning").mockClear();
+    server.use(
+      http.post("*/api/v1/proyectos/desde-plantilla/:id", () =>
+        HttpResponse.json({
+          proyecto: { ...proyectoDetalleFixture, id: PROYECTO_DESDE_PLANTILLA },
+          advertencias: [
+            {
+              insumoCodigo: "REV-C",
+              motivo: "insumo-con-codigo-derivado",
+              mensaje: "Se usó «Martillo» (h), a 5.10, con el código REV-C (2)",
+            },
+          ],
+        }),
+      ),
+    );
+    const { user } = renderConProviders(<PlantillasProyectoPage />);
+    await user.click(await screen.findByTitle("Crear proyecto desde esta plantilla"));
+    await user.type(screen.getByLabelText(/Nombre/), "Proyecto nuevo");
+    await user.click(screen.getByText("Crear proyecto"));
+
+    await waitFor(() => expect(aviso).toHaveBeenCalledOnce());
+    const [titulo, opciones] = aviso.mock.calls[0];
+    expect(titulo).toBe("1 insumo de la plantilla se agregó con otro código");
+    expect(opciones?.description).toBe(
+      "REV-C: Se usó «Martillo» (h), a 5.10, con el código REV-C (2)",
+    );
+  });
+
   it("no envía crear proyecto si el nombre está vacío", async () => {
     const { user } = renderConProviders(<PlantillasProyectoPage />);
 

@@ -15,6 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Spinner } from "@/components/ui/spinner";
 import { ApiError } from "@/api/problem";
+import { CLASES_AVISO, lineasDeAvisos } from "@/lib/avisosPlantilla";
 import { toast } from "sonner";
 
 interface DialogoNuevoApuProps {
@@ -67,7 +68,10 @@ export function DialogoNuevoApu({
       });
       if (result.advertencias?.length) {
         toast.warning(`Plantilla aplicada con ${result.advertencias.length} advertencia(s)`, {
-          description: result.advertencias.map((a) => a.mensaje).join(" · "),
+          description: lineasDeAvisos(result.advertencias),
+          classNames: CLASES_AVISO,
+          duration: Infinity,
+          closeButton: true,
         });
       }
       onCreate(result.id);

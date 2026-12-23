@@ -74,6 +74,12 @@ export function DetallePlantilla({ detalle, cargando, error, hayActiva }: Detall
                             ? "Herramienta menor"
                             : (linea.insumoCodigo ?? "Sin código")}
                         </span>
+                        {linea.insumoDescripcion ? (
+                          <span className="mt-1 block text-xs">
+                            {linea.insumoDescripcion}
+                            {linea.insumoUnidad ? ` (${linea.insumoUnidad})` : ""}
+                          </span>
+                        ) : null}
                         <span className="mt-1 block text-xs text-muted-foreground">
                           {linea.cantidad !== undefined
                             ? `Cantidad: ${String(linea.cantidad)}`

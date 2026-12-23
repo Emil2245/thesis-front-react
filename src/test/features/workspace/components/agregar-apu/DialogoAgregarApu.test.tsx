@@ -61,7 +61,16 @@ function instalarCatalogo() {
           secciones: [
             {
               tipo: "MATERIAL",
-              lineas: [{ insumoCodigo: "MAT-001", cantidad: "2.000000", rendimiento: "0.500000" }],
+              lineas: [
+                {
+                  insumoCodigo: "MAT-001",
+                  insumoDescripcion: "Cemento Portland",
+                  insumoUnidad: "kg",
+                  cantidad: "2.000000",
+                  rendimiento: "0.500000",
+                },
+                { insumoCodigo: "MAT-002", cantidad: "1.000000" },
+              ],
             },
           ],
         },
@@ -140,6 +149,8 @@ describe("DialogoAgregarApu", () => {
     const filaB = await screen.findByRole("button", { name: /Ver detalles de Acero de refuerzo/ });
     await user.click(filaB);
     expect(await screen.findByRole("heading", { name: "Acero de refuerzo" })).toBeInTheDocument();
+    expect(screen.getByText("Cemento Portland (kg)")).toBeInTheDocument();
+    expect(screen.getByText("MAT-002").closest("li")).toHaveTextContent(/^MAT-002Cantidad: 1/);
 
     const checkboxB = screen.getByRole("checkbox", { name: "Seleccionar Acero de refuerzo" });
     expect(filaB).not.toContainElement(checkboxB);
@@ -234,8 +245,13 @@ describe("DialogoAgregarApu", () => {
                 advertencias: [
                   {
                     insumoCodigo: "MAT-001",
-                    motivo: "NO_ENCONTRADO",
-                    mensaje: "Insumo sin precio",
+                    motivo: "insumo-con-codigo-derivado",
+                    mensaje: "Se usó «Martillo» (h), a 5.10, con el código MAT-001 (2)",
+                  },
+                  {
+                    insumoCodigo: "MAT-002",
+                    motivo: "no-existe-en-base-proyecto",
+                    mensaje: "Completar el precio",
                   },
                 ],
               },
@@ -259,7 +275,14 @@ describe("DialogoAgregarApu", () => {
     ).toEqual({
       plantillaIds: [PLANTILLA_APU_1],
     });
-    expect(toast.warning).toHaveBeenCalledWith("Hormigón estructural: MAT-001 — Insumo sin precio");
+    expect(toast.warning).toHaveBeenCalledWith(
+      "Hormigón estructural",
+      expect.objectContaining({
+        description:
+          "MAT-002: Completar el precio\n" +
+          "MAT-001: Se usó «Martillo» (h), a 5.10, con el código MAT-001 (2)",
+      }),
+    );
   });
 
   it("mantiene visibles las acciones del selector y del formulario manual", async () => {

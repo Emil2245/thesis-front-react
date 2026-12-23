@@ -330,7 +330,7 @@ export interface InsumoBusquedaResponse {
   // pero eso es un parámetro de búsqueda, no el valor que vuelve.
   fuente: "CENTRAL" | "PROYECTO";
   baseNombre: string | null;
-  /** Solo en insumos centrales: lo que el proyecto ya tiene con ese mismo código. */
+  /** Solo en insumos centrales, si el proyecto ya tiene ese mismo insumo (tipo, descripción y unidad). */
   enProyecto?: { precioUnitario: number; unidad: string };
 }
 
@@ -481,7 +481,7 @@ export interface ApuDetalleCrearRequest {
   usarPrecio?: UsarPrecio;
 }
 
-/** Qué precio usa la fila si el proyecto ya tiene ese código con otro; sin él, el backend responde 409. */
+/** Qué precio usa la fila si el proyecto ya tiene ese insumo con otro; sin él, el backend responde 409. */
 export type UsarPrecio = "PROYECTO" | "ELEGIDO";
 
 export interface ApuDetallePatchRequest {
@@ -542,6 +542,7 @@ export interface PlantillaApuResumenResponse {
 
 export interface AdvertenciaPlantillaResponse {
   insumoCodigo: string;
+  /** `no-existe-en-base-proyecto`, `codigo-de-otro-insumo` o `insumo-con-codigo-derivado` (este, con precio). */
   motivo: string;
   mensaje: string;
 }
@@ -564,6 +565,9 @@ export interface PlantillaApuDetalleResponse extends PlantillaApuResumenResponse
 export interface SnapshotPlantillaApuLinea {
   esHerramientaMenor?: boolean;
   insumoCodigo?: string;
+  /** Las plantillas guardadas antes del plan 053 del backend no los traen. */
+  insumoDescripcion?: string;
+  insumoUnidad?: string;
   cantidad?: Decimal | number;
   rendimiento?: Decimal | number;
 }

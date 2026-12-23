@@ -25,7 +25,7 @@ import { ESCALA_DINERO, formatearMoneda } from "@/lib/decimal";
 export interface SeleccionInsumo {
   seccionTipo: SeccionTipo;
   insumoId: string;
-  /** Solo si el proyecto ya tenía ese código con otro precio o unidad. */
+  /** Solo si el proyecto ya tenía ese insumo con otro precio. */
   usarPrecio?: UsarPrecio;
 }
 
@@ -38,14 +38,12 @@ interface SelectorInsumoProps {
   onSeleccionar: (sel: SeleccionInsumo, insumo: InsumoBusquedaResponse) => void;
 }
 
-const mismaUnidad = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
-
-/** El backend reutiliza el insumo del proyecto si el código coincide; si difiere, decide el usuario. */
-function difiereDelProyecto({ enProyecto, precioUnitario, unidad }: InsumoBusquedaResponse) {
-  return (
-    enProyecto !== undefined &&
-    (enProyecto.precioUnitario !== precioUnitario || !mismaUnidad(enProyecto.unidad, unidad))
-  );
+/**
+ * `enProyecto` llega solo si es el mismo insumo. Con otra descripción o unidad no hay nada que
+ * decidir: el backend copia el elegido con un código derivado.
+ */
+function difiereDelProyecto({ enProyecto, precioUnitario }: InsumoBusquedaResponse) {
+  return enProyecto !== undefined && enProyecto.precioUnitario !== precioUnitario;
 }
 
 /** Con 2 decimales, salvo que así los dos precios parezcan el mismo. */
@@ -193,16 +191,13 @@ function DecidirPrecio({ insumo, enProyecto, onElegir, onVolver }: DecidirPrecio
     enProyecto.precioUnitario,
     insumo.precioUnitario,
   );
-  const comparable = mismaUnidad(enProyecto.unidad, insumo.unidad);
 
   return (
     <>
       <DialogHeader>
         <DialogTitle>El proyecto ya tiene {insumo.codigo}</DialogTitle>
         <DialogDescription>
-          {comparable
-            ? "Su precio es distinto del que eligió. Indique cuál usar en esta fila."
-            : "Está en otra unidad, así que aquí solo puede usarse el del proyecto. Para usar el otro, créelo en el proyecto con otro código."}
+          Su precio es distinto del que eligió. Indique cuál usar en esta fila.
         </DialogDescription>
       </DialogHeader>
       <dl className="grid grid-cols-2 gap-3 text-sm">
@@ -219,27 +214,19 @@ function DecidirPrecio({ insumo, enProyecto, onElegir, onVolver }: DecidirPrecio
           </dd>
         </div>
       </dl>
-      {comparable && (
-        <p className="text-xs text-muted-foreground">
-          Usar el que eligió cambia solo esta fila; el precio del proyecto se mantiene.
-        </p>
-      )}
+      <p className="text-xs text-muted-foreground">
+        Usar el que eligió cambia solo esta fila; el precio del proyecto se mantiene.
+      </p>
       <DialogFooter>
         <Button type="button" variant="ghost" onClick={onVolver}>
           Volver
         </Button>
-        <Button
-          type="button"
-          variant={comparable ? "outline" : "default"}
-          onClick={() => onElegir("PROYECTO")}
-        >
+        <Button type="button" variant="outline" onClick={() => onElegir("PROYECTO")}>
           Usar el del proyecto
         </Button>
-        {comparable && (
-          <Button type="button" onClick={() => onElegir("ELEGIDO")}>
-            Usar el que elegí
-          </Button>
-        )}
+        <Button type="button" onClick={() => onElegir("ELEGIDO")}>
+          Usar el que elegí
+        </Button>
       </DialogFooter>
     </>
   );
