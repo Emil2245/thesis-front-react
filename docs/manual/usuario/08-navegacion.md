@@ -201,9 +201,10 @@ proyecto** del que sale.
 
    ![El listado de plantillas de proyecto](../img/08-navegacion/08-plantillas-proyecto.png)
 
-   La tabla muestra **Nombre**, **Descripción** y **Fecha**. Cada fila tiene dos acciones: el
-   icono de carpeta (_"Crear proyecto desde esta plantilla"_) y el icono de papelera, que borra
-   la plantilla tras confirmar —no afecta a los proyectos ya creados con ella.
+   La tabla muestra **Nombre**, **Descripción**, **Origen** y **Fecha**. Cada fila tiene hasta tres
+   acciones: el icono de ojo abre la **Vista previa** con los capítulos y rubros; el de carpeta
+   (_"Crear proyecto desde esta plantilla"_) la usa; y el de papelera borra una plantilla tuya tras
+   confirmar, sin afectar a los proyectos ya creados con ella.
 
 2. Pulsa el icono de carpeta de la plantilla que quieras usar. Se abre un diálogo para elegir el
    nombre del nuevo proyecto.
@@ -217,6 +218,7 @@ proyecto** del que sale.
 **Si algo sale mal**
 
 - _"Error al crear el proyecto"_ → inténtalo de nuevo.
+- _"No se pudo cargar la plantilla."_ en la vista previa → pulsa **Reintentar**.
 
 **Al terminar:** entras directo al nuevo proyecto, con el aviso _"Proyecto creado desde la
 plantilla"_. Tiene la misma estructura de capítulos, rubros y APUs que la plantilla, pero:

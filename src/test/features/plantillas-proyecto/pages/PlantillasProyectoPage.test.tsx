@@ -7,7 +7,16 @@ import { renderConProviders } from "@/test/render";
 import { screen, waitFor } from "@testing-library/react";
 import { useLocation } from "react-router-dom";
 import { PlantillasProyectoPage } from "@/features/plantillas-proyecto/pages/PlantillasProyectoPage";
-import { PROYECTO_DESDE_PLANTILLA } from "@/test/handlers";
+import { espiar } from "@/test/espia";
+import { problema, PROYECTO_DESDE_PLANTILLA } from "@/test/handlers";
+
+/** Como en la lista: sin contenido. El detalle lo sirve el handler. */
+const PLANTILLA_PERSONAL = {
+  id: "018f8a60-0000-7000-8000-000000000001",
+  nombre: "Plantilla proyecto",
+  tipo: "PERSONAL",
+  fechaCreacion: "2026-01-01T00:00:00Z",
+};
 
 /** Sonda de navegación: el destino de `navigate()` es la aserción, no un detalle. */
 function RutaActual() {
@@ -195,5 +204,43 @@ describe("PlantillasProyectoPage", () => {
     expect(await screen.findByText("Obras preliminares")).toBeInTheDocument();
     expect(screen.getByText("Replanteo y nivelación")).toBeInTheDocument();
     expect(screen.getByText(/1 capítulos · 1 rubros/)).toBeInTheDocument();
+  });
+
+  it("la vista previa pide el detalle al abrirse", async () => {
+    const peticiones = espiar();
+    const { user } = renderConProviders(<PlantillasProyectoPage />);
+    const ver = await screen.findByRole("button", { name: "Ver plantilla" });
+    const detalles = () => peticiones.filter((p) => /\/plantillas-proyecto\/./.test(p.ruta));
+    expect(detalles()).toHaveLength(0);
+
+    await user.click(ver);
+    expect(await screen.findByText("Preliminares")).toBeInTheDocument();
+    expect(detalles().map((p) => p.ruta.split("/").at(-1))).toEqual([PLANTILLA_PERSONAL.id]);
+  });
+
+  it("también funciona si la lista aún trae el contenido", async () => {
+    server.use(
+      http.get("*/api/v1/plantillas-proyecto", () =>
+        HttpResponse.json([{ ...PLANTILLA_PERSONAL, snapshotEstructura: { capitulos: [] } }]),
+      ),
+    );
+    const { user } = renderConProviders(<PlantillasProyectoPage />);
+    await user.click(await screen.findByRole("button", { name: "Ver plantilla" }));
+    expect(await screen.findByText("Preliminares")).toBeInTheDocument();
+  });
+
+  it("si el detalle falla, lo dice y se puede reintentar", async () => {
+    server.use(
+      http.get(
+        "*/api/v1/plantillas-proyecto/:id",
+        () => problema(500, "servidor", "Error interno del servidor"),
+        { once: true },
+      ),
+    );
+    const { user } = renderConProviders(<PlantillasProyectoPage />);
+    await user.click(await screen.findByRole("button", { name: "Ver plantilla" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("No se pudo cargar la plantilla.");
+    await user.click(screen.getByRole("button", { name: "Reintentar" }));
+    expect(await screen.findByText("Preliminares")).toBeInTheDocument();
   });
 });

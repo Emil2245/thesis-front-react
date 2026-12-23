@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
+  usePlantillaProyecto,
   usePlantillasProyecto,
   useCrearDesdePlantilla,
   useEliminarPlantillaProyecto,
@@ -34,12 +35,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EncabezadoPagina } from "@/components/comunes/EncabezadoPagina";
 import { TarjetaTabla } from "@/components/comunes/TarjetaTabla";
 import { avisoDeProyecto, CLASES_AVISO } from "@/lib/avisosPlantilla";
-import type { z } from "zod";
-import type { plantillaProyectoSchema } from "@/api/schemas";
+import type { PlantillaProyectoResumenResponse } from "@/api/contract";
 import { EyeIcon, FolderPlusIcon, Trash2Icon } from "lucide-react";
-
-// El tipo validado, no la interfaz: Zod deja `snapshotEstructura: unknown` opcional.
-type PlantillaProyecto = z.infer<typeof plantillaProyectoSchema>;
 
 /**
  * `GET /plantillas-proyecto` devuelve las SISTEMA y las PERSONALES del usuario
@@ -54,7 +51,7 @@ export function PlantillasProyectoPage() {
 
   const [usarId, setUsarId] = useState<string | null>(null);
   const [nombreNuevo, setNombreNuevo] = useState("");
-  const [preview, setPreview] = useState<PlantillaProyecto | null>(null);
+  const [preview, setPreview] = useState<PlantillaProyectoResumenResponse | null>(null);
 
   const handleCrear = async () => {
     if (!nombreNuevo.trim() || !usarId) return;
@@ -82,7 +79,7 @@ export function PlantillasProyectoPage() {
   const personales = plantillas?.filter((p) => p.tipo === "PERSONAL") ?? [];
   const sistema = plantillas?.filter((p) => p.tipo === "SISTEMA") ?? [];
 
-  const tabla = (lista: PlantillaProyecto[]) => (
+  const tabla = (lista: PlantillaProyectoResumenResponse[]) => (
     <TarjetaTabla>
       <Table>
         <TableHeader>
@@ -191,7 +188,7 @@ export function PlantillasProyectoPage() {
             </DialogDescription>
           </DialogHeader>
           <div className="max-h-[60vh] min-h-0 overflow-y-auto">
-            {preview && <VistaPreviaPlantillaProyecto plantilla={preview} />}
+            {preview && <ContenidoPlantilla id={preview.id} />}
           </div>
           <DialogFooter showCloseButton>
             {preview && (
@@ -238,5 +235,19 @@ export function PlantillasProyectoPage() {
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+function ContenidoPlantilla({ id }: { id: string }) {
+  const { data, isPending, isFetching, refetch } = usePlantillaProyecto(id);
+  if (isPending) return <CargandoTabla />;
+  if (data) return <VistaPreviaPlantillaProyecto plantilla={data} />;
+  return (
+    <div role="alert" className="flex flex-col items-start gap-3">
+      <p className="text-sm text-destructive">No se pudo cargar la plantilla.</p>
+      <Button variant="outline" size="sm" disabled={isFetching} onClick={() => void refetch()}>
+        {isFetching ? "Cargando…" : "Reintentar"}
+      </Button>
+    </div>
   );
 }

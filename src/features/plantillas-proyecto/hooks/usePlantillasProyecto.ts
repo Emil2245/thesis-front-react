@@ -3,14 +3,27 @@ import { getValidado, postValidado, del } from "@/api/request";
 import { qk } from "@/api/queryKeys";
 import { toast } from "sonner";
 import { z } from "zod";
-import { plantillaProyectoSchema, proyectoDesdePlantillaSchema } from "@/api/schemas";
+import {
+  plantillaProyectoResumenSchema,
+  plantillaProyectoSchema,
+  proyectoDesdePlantillaSchema,
+} from "@/api/schemas";
 import type { PlantillaProyectoCrearRequest, ProyectoDesdePlantillaRequest } from "@/api/contract";
 import { notificarError } from "@/lib/manejoErrores";
 
 export function usePlantillasProyecto() {
   return useQuery({
     queryKey: qk.plantillasProyecto(),
-    queryFn: () => getValidado("/plantillas-proyecto", z.array(plantillaProyectoSchema)),
+    queryFn: () => getValidado("/plantillas-proyecto", z.array(plantillaProyectoResumenSchema)),
+  });
+}
+
+/** El detalle, con el contenido que la lista no trae. */
+export function usePlantillaProyecto(id: string | null) {
+  return useQuery({
+    queryKey: qk.plantillaProyecto(id ?? ""),
+    queryFn: () => getValidado(`/plantillas-proyecto/${id}`, plantillaProyectoSchema),
+    enabled: id != null,
   });
 }
 

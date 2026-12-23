@@ -91,6 +91,45 @@ export const PRESUPUESTO_BLOQUEADO = "018f8a60-0000-7000-8000-000000000409";
 export const PROYECTO_COPIADO = "018f8a10-0000-7000-8000-000000000098";
 export const PROYECTO_DESDE_PLANTILLA = "018f8a10-0000-7000-8000-000000000099";
 
+const plantillasProyecto: PlantillaProyectoResponse[] = [
+  // Plan 044 del backend: el listado trae SISTEMA + PERSONALES del caller.
+  {
+    id: "018f8a60-0000-7000-8000-000000000003",
+    nombre: "Edificio tipo",
+    tipo: "SISTEMA",
+    descripcion: "Plantilla del sistema",
+    snapshotEstructura: {
+      cabecera: { codigo: "ED-01", plazoEjecucion: 6, plazoUnidad: "MES" },
+      parametros: { porcentajeIndirecto: 0.18, iva: 0.15, moneda: "USD" },
+      capitulos: [
+        {
+          item: "1",
+          descripcion: "Obras preliminares",
+          hijos: [],
+          rubros: [
+            {
+              item: "1.1",
+              codigo: "R-001",
+              descripcion: "Replanteo y nivelación",
+              unidad: "m2",
+              apu: { codigo: "R-001", filas: [{ seccionTipo: "MANO_OBRA" }] },
+            },
+          ],
+        },
+      ],
+    },
+    fechaCreacion: "2026-01-01T00:00:00Z",
+  },
+  {
+    id: "018f8a60-0000-7000-8000-000000000001",
+    nombre: "Plantilla proyecto",
+    tipo: "PERSONAL",
+    descripcion: "Plantilla de prueba",
+    snapshotEstructura: { capitulos: [{ item: "1", descripcion: "Preliminares" }] },
+    fechaCreacion: "2026-01-01T00:00:00Z",
+  },
+];
+
 const esRegistro = (valor: unknown): valor is Record<string, unknown> =>
   valor !== null && typeof valor === "object" && !Array.isArray(valor);
 
@@ -456,48 +495,16 @@ export const handlers = [
   ),
 
   // ———— Plantillas de proyecto (plan 049) ————
-  // `snapshotEstructura` es un JsonNode opaco y va en la respuesta de main; es
-  // lo que necesita el preview del snapshot (S-36/S-40).
+  // La lista va sin `snapshotEstructura`; solo lo trae el detalle.
   http.get(`${API}/plantillas-proyecto`, () =>
-    HttpResponse.json<PlantillaProyectoResponse[]>([
-      // Plan 044 del backend: el listado trae SISTEMA + PERSONALES del caller.
-      {
-        id: "018f8a60-0000-7000-8000-000000000003",
-        nombre: "Edificio tipo",
-        tipo: "SISTEMA",
-        descripcion: "Plantilla del sistema",
-        snapshotEstructura: {
-          cabecera: { codigo: "ED-01", plazoEjecucion: 6, plazoUnidad: "MES" },
-          parametros: { porcentajeIndirecto: 0.18, iva: 0.15, moneda: "USD" },
-          capitulos: [
-            {
-              item: "1",
-              descripcion: "Obras preliminares",
-              hijos: [],
-              rubros: [
-                {
-                  item: "1.1",
-                  codigo: "R-001",
-                  descripcion: "Replanteo y nivelación",
-                  unidad: "m2",
-                  apu: { codigo: "R-001", filas: [{ seccionTipo: "MANO_OBRA" }] },
-                },
-              ],
-            },
-          ],
-        },
-        fechaCreacion: "2026-01-01T00:00:00Z",
-      },
-      {
-        id: "018f8a60-0000-7000-8000-000000000001",
-        nombre: "Plantilla proyecto",
-        tipo: "PERSONAL",
-        descripcion: "Plantilla de prueba",
-        snapshotEstructura: { capitulos: [{ item: "1", descripcion: "Preliminares" }] },
-        fechaCreacion: "2026-01-01T00:00:00Z",
-      },
-    ]),
+    HttpResponse.json(plantillasProyecto.map((p) => ({ ...p, snapshotEstructura: undefined }))),
   ),
+  http.get(`${API}/plantillas-proyecto/:id`, ({ params }) => {
+    const plantilla = plantillasProyecto.find((p) => p.id === params.id);
+    return plantilla
+      ? HttpResponse.json(plantilla)
+      : problema(404, "no-encontrado", "Plantilla no encontrada");
+  }),
   // El snapshot lo construye el backend: `proyectoId` va en la ruta y el cuerpo
   // solo lleva `nombre` y `descripcion?` (PlantillaProyectoGuardarResource).
   http.post(

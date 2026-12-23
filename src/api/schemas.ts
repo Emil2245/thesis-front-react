@@ -583,6 +583,10 @@ export const plantillaProyectoSchema = z
     fechaCreacion: z.string(),
   })
   .strict();
+// El LISTADO no trae el contenido; se admite por si responde un backend anterior.
+export const plantillaProyectoResumenSchema = plantillaProyectoSchema.extend({
+  snapshotEstructura: z.unknown().optional(),
+});
 export const proyectoEjemploSchema: z.ZodType<ProyectoEjemploResponse, unknown> = z
   .object({
     id: z.string(),

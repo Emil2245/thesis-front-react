@@ -154,6 +154,13 @@ export interface ProyectoEditarRequest {
 
 export type TipoPlantilla = "SISTEMA" | "PERSONAL";
 
+/** `GET /plantillas-proyecto`: sin el contenido, que solo da el detalle. */
+export type PlantillaProyectoResumenResponse = Omit<
+  PlantillaProyectoResponse,
+  "snapshotEstructura"
+>;
+
+/** `GET /plantillas-proyecto/{id}` y la respuesta al guardar una plantilla. */
 export interface PlantillaProyectoResponse {
   id: string;
   nombre: string;
