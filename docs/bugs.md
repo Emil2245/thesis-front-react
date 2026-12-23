@@ -320,3 +320,33 @@ fixture sin revisar.** Parte de la fixture canónica y cambia sólo lo que el ca
 (`{ ...parametrosFixture, modoCodigoRubro: "AUTOGENERADO" }`). Escrito desde cero, se le olvida un
 campo obligatorio, la validación lo rechaza y el test acaba probando el camino de error mientras su
 nombre promete el feliz.
+
+---
+
+## 7. Los interruptores no mostraban si estaban activados (2026-12-22)
+
+**Síntoma.** En los parámetros del proyecto, un interruptor activo y uno inactivo se veían igual: solo
+el círculo, sin fondo y sin moverse.
+
+**Causa.** Los componentes de `src/components/ui/` usan clases como `data-checked:bg-primary`. Radix
+emite `data-state="checked"`, y Tailwind por sí solo traduce `data-checked:` a `[data-checked]`, un
+atributo que no existe. La traducción la da `shadcn/tailwind.css`, que `src/index.css` nunca importó:
+falta desde el andamiaje (`31a3a95`, 2026-07-23), aunque el paquete ya era dependencia. `523562e`
+cambió los colores del interruptor, pero en clases que no se aplicaban.
+
+**Arreglo.** Importar `shadcn/tailwind.css` en `src/index.css`. Se retiró de `tabs.tsx` un parche del
+mismo fallo (emitía `data-horizontal` a mano).
+
+**Qué más cambia:**
+
+| Componente                                        | Antes                         | Ahora                                            |
+| ------------------------------------------------- | ----------------------------- | ------------------------------------------------ |
+| Interruptor y casilla                             | sin fondo según el estado     | fondo y posición correctos                       |
+| Separador                                         | medía 0 px: no se veía        | línea de 1 px                                    |
+| Diálogos, menús, paneles y globos de ayuda        | aparecían de golpe            | entran y salen con una animación de 100 a 200 ms |
+| Submenú abierto                                   | sin resaltar al salir el foco | sigue resaltado                                  |
+| Pestañas, elementos deshabilitados y menú lateral | ya funcionaban                | igual                                            |
+
+**Por qué no lo vio ninguna prueba.** jsdom no carga el CSS, y las pruebas miraban `aria-checked`, que
+estaba bien. `src/test/lib/variantesCss.test.ts` compila ahora `src/index.css` y comprueba que cada
+variante reconoce el atributo de Radix.
