@@ -29,7 +29,7 @@ const EXPLICACION: Record<CodigoPerfilRedondeo | typeof PERSONALIZADO, string> =
   ESCALONADO_4_3_2:
     "Los subtotales se redondean a 4 decimales, el costo directo y los indirectos a 3 y el precio unitario a 2.",
   PRECIO_A_5: "Cada fila se redondea a 2 decimales y el precio unitario se deja con 5.",
-  PERSONALIZADO: "Elija los decimales de cada paso.",
+  PERSONALIZADO: "Elige los decimales de cada paso.",
 };
 
 const SIN_REDONDEAR = "null";
@@ -72,7 +72,7 @@ export function RedondeoCalculos({
           <p className="text-sm text-muted-foreground">Cargando perfiles de redondeo…</p>
         ) : perfiles.isError ? (
           <p role="alert" className="text-sm text-destructive">
-            No se pudieron cargar los perfiles de redondeo. Recargue la página para cambiarlos.
+            No se pudieron cargar los perfiles de redondeo. Recarga la página para cambiarlos.
           </p>
         ) : (
           <Field>
@@ -158,8 +158,8 @@ export function RedondeoCalculos({
           <Alert role="status">
             <TriangleAlertIcon />
             <AlertDescription>
-              El formulario de licitación de obras del SERCOP de 2026 pide 2 decimales. Puede
-              guardar esta regla, pero compruebe antes qué exige su proceso.
+              El formulario de licitación de obras del SERCOP de 2026 pide 2 decimales. Puedes
+              guardar esta regla, pero comprueba antes qué exige tu proceso.
             </AlertDescription>
           </Alert>
         )}

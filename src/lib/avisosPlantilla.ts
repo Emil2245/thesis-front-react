@@ -41,7 +41,7 @@ export function avisoDeProyecto(advertencias: AdvertenciaPlantillaResponse[]) {
   if (noExisten.length > 0) {
     const codigos = [...new Set(noExisten.map((a) => a.insumoCodigo))];
     const lista = [codigos.slice(0, 10).join(", "), ...yMas(codigos.length, 10)].join(" ");
-    partes.push(`Complete el precio o agregue el insumo en la base del proyecto: ${lista}`);
+    partes.push(`Completa el precio o agrega el insumo en la base del proyecto: ${lista}`);
   }
   if (deOtro.length > 0) partes.push(lineasDeAvisos(deOtro, 2));
   if (conPrecio.length > 0) {

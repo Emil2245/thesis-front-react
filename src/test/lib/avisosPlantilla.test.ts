@@ -18,7 +18,7 @@ describe("avisos de plantillas", () => {
 
     expect(titulo).toBe("13 insumos de la plantilla quedaron sin precio");
     expect(descripcion.split("\n\n")).toEqual([
-      "Complete el precio o agregue el insumo en la base del proyecto: " +
+      "Completa el precio o agrega el insumo en la base del proyecto: " +
         "NO-1, NO-2, NO-3, NO-4, NO-5, NO-6, NO-7, NO-8, NO-9, NO-10 …y 2 más",
       "OTRO-1: mensaje OTRO",
       "5 insumos de la plantilla se agregaron con otro código:\n" +

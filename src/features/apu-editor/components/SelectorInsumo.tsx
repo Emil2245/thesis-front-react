@@ -197,7 +197,7 @@ function DecidirPrecio({ insumo, enProyecto, onElegir, onVolver }: DecidirPrecio
       <DialogHeader>
         <DialogTitle>El proyecto ya tiene {insumo.codigo}</DialogTitle>
         <DialogDescription>
-          Su precio es distinto del que eligió. Indique cuál usar en esta fila.
+          Su precio es distinto del que elegiste. Indica cuál usar en esta fila.
         </DialogDescription>
       </DialogHeader>
       <dl className="grid grid-cols-2 gap-3 text-sm">
@@ -215,7 +215,7 @@ function DecidirPrecio({ insumo, enProyecto, onElegir, onVolver }: DecidirPrecio
         </div>
       </dl>
       <p className="text-xs text-muted-foreground">
-        Usar el que eligió cambia solo esta fila; el precio del proyecto se mantiene.
+        Usar el que elegiste cambia solo esta fila; el precio del proyecto se mantiene.
       </p>
       <DialogFooter>
         <Button type="button" variant="ghost" onClick={onVolver}>

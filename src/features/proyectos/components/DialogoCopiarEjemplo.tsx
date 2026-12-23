@@ -78,7 +78,7 @@ export function DialogoCopiarEjemplo({
           <Alert role="note">
             <TriangleAlertIcon />
             <AlertDescription>
-              Revise cantidades, precios y cronograma antes de usarla en una oferta.
+              Revisa cantidades, precios y cronograma antes de usarla en una oferta.
             </AlertDescription>
           </Alert>
           <p aria-live="polite" className="sr-only">

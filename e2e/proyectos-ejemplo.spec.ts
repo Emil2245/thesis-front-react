@@ -93,7 +93,7 @@ test("una cuenta nueva ve los ejemplos, copia uno con el teclado y llega a su co
   await copiar.press("Enter");
   const dialogo = page.getByRole("dialog", { name: "Crear mi copia" });
   await expect(
-    dialogo.getByText("Revise cantidades, precios y cronograma antes de usarla en una oferta."),
+    dialogo.getByText("Revisa cantidades, precios y cronograma antes de usarla en una oferta."),
   ).toBeVisible();
   await sinViolacionesA11y(page);
   const nombre = dialogo.getByLabel("Nombre de la copia");

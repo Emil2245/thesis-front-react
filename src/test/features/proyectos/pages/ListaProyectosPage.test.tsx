@@ -6,6 +6,7 @@ import { ListaProyectosPage } from "@/features/proyectos/pages/ListaProyectosPag
 import { useSesionStore } from "@/features/auth/sesion";
 import { usuarioFixture } from "@/test/fixtures/auth";
 import { proyectosFixture } from "@/test/fixtures/proyectos";
+import { problema } from "@/test/handlers";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/server";
 
@@ -34,6 +35,30 @@ describe("ListaProyectosPage", () => {
       expect(screen.getByText(/crea tu primer proyecto/i)).toBeInTheDocument();
       expect(screen.getByText(/crear proyecto/i)).toBeInTheDocument();
     });
+  });
+
+  it("si no se pueden cargar, lo dice en vez de darla por vacía, y se puede reintentar", async () => {
+    server.use(
+      http.get(`${API}/proyectos`, () => problema(500, "servidor", "Error interno del servidor"), {
+        once: true,
+      }),
+    );
+    const { user } = renderConProviders(
+      <Routes>
+        <Route path="/proyectos" element={<ListaProyectosPage />} />
+      </Routes>,
+      { ruta: "/proyectos" },
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "No se pudieron cargar los proyectos",
+    );
+    expect(screen.queryByText("No hay proyectos")).not.toBeInTheDocument();
+    expect(screen.queryByText("O empieza con un proyecto de ejemplo")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Reintentar" }));
+    expect(await screen.findByText("Puente Ambato")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("renderiza filas de proyectos", async () => {

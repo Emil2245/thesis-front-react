@@ -45,6 +45,7 @@ su dirección web.
 
 - _"No hay proyectos — Crea tu primer proyecto para empezar."_ → todavía no has creado ninguno.
   Continúa en §2.2, o copia uno de ejemplo (§2.6).
+- _"No se pudieron cargar los proyectos"_ → tus proyectos siguen ahí; pulsa **Reintentar**.
 - _"Sin resultados — Ningún proyecto coincide con la búsqueda."_ → borra el texto de búsqueda o
   pon el filtro de estado en **Todos**.
 
@@ -295,7 +296,7 @@ el sistema con datos reales o para partir de una obra parecida a la tuya.
 lo exportas y lo eliminas como cualquier otro, y nada de lo que hagas cambia el original. No trae
 firmantes; agrégalos tú (§2.3).
 
-> **Revise cantidades, precios y cronograma antes de usarla en una oferta.** Son los de la obra
+> **Revisa cantidades, precios y cronograma antes de usarla en una oferta.** Son los de la obra
 > original, no los de la tuya.
 
 > Un ejemplo no es una plantilla. La **plantilla de proyecto** (§8.5) trae solo la estructura, con los

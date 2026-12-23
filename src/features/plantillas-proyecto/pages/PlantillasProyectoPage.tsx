@@ -239,14 +239,14 @@ export function PlantillasProyectoPage() {
 }
 
 function ContenidoPlantilla({ id }: { id: string }) {
-  const { data, isPending, isFetching, refetch } = usePlantillaProyecto(id);
+  const { data, isPending, refetch } = usePlantillaProyecto(id);
   if (isPending) return <CargandoTabla />;
   if (data) return <VistaPreviaPlantillaProyecto plantilla={data} />;
   return (
     <div role="alert" className="flex flex-col items-start gap-3">
       <p className="text-sm text-destructive">No se pudo cargar la plantilla.</p>
-      <Button variant="outline" size="sm" disabled={isFetching} onClick={() => void refetch()}>
-        {isFetching ? "Cargando…" : "Reintentar"}
+      <Button variant="outline" size="sm" onClick={() => void refetch()}>
+        Reintentar
       </Button>
     </div>
   );

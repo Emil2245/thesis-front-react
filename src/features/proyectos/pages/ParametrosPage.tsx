@@ -412,7 +412,7 @@ export function ParametrosPage() {
               <p role="alert" className="text-sm text-destructive">
                 {mensajeDeError(
                   actualizar.error,
-                  "No se pudieron guardar los parámetros. Intente nuevamente.",
+                  "No se pudieron guardar los parámetros. Inténtalo de nuevo.",
                 )}
               </p>
             )}

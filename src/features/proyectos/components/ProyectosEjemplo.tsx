@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { CopyIcon } from "lucide-react";
 import type { ProyectoEjemploResponse } from "@/api/contract";
-import { EstadoVacio } from "@/components/comunes/EstadoVacio";
+import { ErrorDeCarga } from "@/components/comunes/ErrorDeCarga";
 import { Moneda } from "@/components/comunes/Moneda";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
@@ -23,7 +23,7 @@ function textoDuracion({ duracion, duracionUnidad }: ProyectoEjemploResponse) {
  * ejemplos muestra `vacio`; si no se pasa, no ocupa sitio, ni siquiera el título.
  */
 export function ProyectosEjemplo({ titulo, vacio = null }: { titulo?: string; vacio?: ReactNode }) {
-  const { data: ejemplos, isPending, isFetching, refetch } = useProyectosEjemplo();
+  const { data: ejemplos, isPending, refetch } = useProyectosEjemplo();
   const [elegido, setElegido] = useState<ProyectoEjemploResponse | null>(null);
 
   if (ejemplos?.length === 0) return vacio;
@@ -52,17 +52,10 @@ export function ProyectosEjemplo({ titulo, vacio = null }: { titulo?: string; va
           ))}
         </ul>
       ) : (
-        <div role="alert">
-          <EstadoVacio
-            titulo="No se pudieron cargar los ejemplos"
-            descripcion="Comprueba tu conexión e inténtalo de nuevo."
-            accion={
-              <Button variant="outline" disabled={isFetching} onClick={() => void refetch()}>
-                {isFetching ? "Cargando…" : "Reintentar"}
-              </Button>
-            }
-          />
-        </div>
+        <ErrorDeCarga
+          titulo="No se pudieron cargar los ejemplos"
+          onReintentar={() => void refetch()}
+        />
       )}
       {elegido && <DialogoCopiarEjemplo ejemplo={elegido} onClose={() => setElegido(null)} />}
     </section>

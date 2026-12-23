@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ChipEstado } from "@/components/comunes/ChipEstado";
 import { ConfirmarDestructivo } from "@/components/comunes/ConfirmarDestructivo";
+import { ErrorDeCarga } from "@/components/comunes/ErrorDeCarga";
 import { EstadoVacio } from "@/components/comunes/EstadoVacio";
 import { CargandoTabla } from "@/components/comunes/CargandoTabla";
 import { EncabezadoPagina } from "@/components/comunes/EncabezadoPagina";
@@ -78,7 +79,7 @@ export function ListaProyectosPage() {
     return f;
   }, [qBuscado, estado, page]);
 
-  const { data, isPending } = useProyectos(filtros);
+  const { data, isPending, refetch } = useProyectos(filtros);
   const { data: ejemplos } = useProyectosEjemplo();
 
   const eliminar = useEliminarProyecto();
@@ -102,10 +103,17 @@ export function ListaProyectosPage() {
   };
 
   if (isPending) return <CargandoTabla />;
+  if (!data)
+    return (
+      <ErrorDeCarga
+        titulo="No se pudieron cargar los proyectos"
+        onReintentar={() => void refetch()}
+      />
+    );
 
   const hayFiltros = q !== "" || estado !== "";
 
-  if (!data?.contenido.length) {
+  if (!data.contenido.length) {
     return (
       <>
         {hayFiltros ? (

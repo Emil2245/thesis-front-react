@@ -16,7 +16,7 @@ import { server } from "@/test/server";
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const API = "*/api/v1";
-const AVISO = "Revise cantidades, precios y cronograma antes de usarla en una oferta.";
+const AVISO = "Revisa cantidades, precios y cronograma antes de usarla en una oferta.";
 
 const Ruta = () => <p data-testid="ruta">{useLocation().pathname}</p>;
 
