@@ -48,6 +48,8 @@ export function useGuardarParametrosCi(proyectoId: string) {
         ...FAMILIAS_DE_COSTOS.map((queryKey) => qc.invalidateQueries({ queryKey })),
         qc.invalidateQueries({ queryKey: qk.parametrosProyecto(proyectoId) }),
         qc.invalidateQueries({ queryKey: qk.parametrosProyectoCi(proyectoId) }),
+        // Se recalculan todas las versiones: su lista muestra el total de cada una.
+        qc.invalidateQueries({ queryKey: qk.versiones(proyectoId) }),
       ]);
     },
   });
