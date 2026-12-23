@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { AlertTriangleIcon, DownloadIcon, Loader2 } from "lucide-react";
 
 import type { ActividadCronogramaResponse, FormatoExportCronograma } from "@/api/contract";
@@ -34,6 +34,7 @@ export function DescargaCronograma({
   onIrAActividad: (actividad: ActividadCronogramaResponse) => void;
 }) {
   const [listaAbierta, setListaAbierta] = useState(false);
+  const actividadElegida = useRef(false);
   const [descargando, setDescargando] = useState<FormatoExportCronograma | null>(null);
   const { descargarCronograma } = useExportar();
   // XLSX y PDF comparten reglas; MSPDI añade la fecha de inicio del proyecto.
@@ -65,13 +66,22 @@ export function DescargaCronograma({
             </button>
           </PopoverTrigger>
         )}
-        <PopoverContent align="end" className="w-80">
+        <PopoverContent
+          align="end"
+          className="w-80"
+          onCloseAutoFocus={(event) => {
+            // El foco va a la actividad elegida; que no vuelva a la etiqueta.
+            if (actividadElegida.current) event.preventDefault();
+            actividadElegida.current = false;
+          }}
+        >
           <p className="font-medium">Completa el cronograma para descargarlo</p>
           {general.data && (
             <BloqueosCronograma
               bloqueos={general.data.bloqueos}
               actividades={actividades}
               onSeleccionarActividad={(actividad) => {
+                actividadElegida.current = true;
                 setListaAbierta(false);
                 onIrAActividad(actividad);
               }}

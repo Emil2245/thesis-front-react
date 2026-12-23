@@ -164,6 +164,9 @@ también`/admin/usuarios/:id` y las rutas de acción
 - `src/lib/decimal.ts` — `Decimal` branded type and formatters
 - `src/routes/index.tsx` — todas las rutas
 - `src/lib/disponibilidad.ts` — qué módulos aún no tienen backend
+- `src/hooks/useFilasVirtuales.ts` — desde 100 filas, una tabla pinta solo las cercanas (Gantt,
+  valorizado y workspace). En las pruebas, `simularMedidas` (`src/test/medidas.ts`) da las alturas
+  que JSDOM no tiene, y `src/test/fixtures/grandes.ts`, un presupuesto de 800 rubros
 - `src/components/comunes/EncabezadoPagina.tsx` / `TarjetaTabla.tsx` — encabezado
   y contenedor de tabla que usan todas las páginas; el padding y el espaciado los
   pone el shell (`main` con `flex flex-col gap-5 p-6`), no la página

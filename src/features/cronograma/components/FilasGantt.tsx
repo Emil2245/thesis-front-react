@@ -23,6 +23,7 @@ import {
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
 import { esCero, formatearPuntosPorcentaje, type Decimal } from "@/lib/decimal";
+import { atributosDeFila, type FilaMedible } from "@/hooks/useFilasVirtuales";
 import { cn } from "@/lib/utils";
 import { etiquetaPeriodo } from "./etiquetaPeriodo";
 import { estiloGrilla, IDENTITY_WIDTHS, limitar } from "./medidasGantt";
@@ -392,11 +393,26 @@ export type GestosGantt = {
   accionesDe: (actividad: ActividadCronogramaResponse) => AccionesSegmento;
 };
 
-type FilaComun = {
+type FilaComun = FilaMedible & {
   nivel: number;
   periodos: number[];
   anchoPeriodo: number;
+  /** Es la coincidencia del buscador en la que se está. */
+  hallada: boolean;
 };
+
+const atributosComunes = ({ hallada, nivel, ...medible }: FilaComun) => ({
+  ...atributosDeFila(medible),
+  id: `gantt-${medible.clave}`,
+  "data-level": nivel,
+  // La coincidencia recibe el foco para seguir buscando o editando desde ella.
+  tabIndex: hallada ? -1 : undefined,
+  "aria-current": hallada || undefined,
+});
+
+// En las celdas y no en la fila: las fijas llevan fondo propio y la taparían.
+const CLASE_HALLADA =
+  "outline-none *:bg-[color-mix(in_oklab,var(--advertencia)_20%,var(--background))]! focus:*:shadow-[inset_0_2px_var(--ring),inset_0_-2px_var(--ring)]";
 
 const FONDO_CAPITULO = "bg-[color-mix(in_oklab,var(--muted)_20%,var(--background))]";
 const ESTILO_ITEM = { width: IDENTITY_WIDTHS.item };
@@ -419,9 +435,7 @@ export const FilaCapitulo = memo(function FilaCapitulo({
   inicio,
   fin,
   onAlternar,
-  nivel,
-  periodos,
-  anchoPeriodo,
+  ...comun
 }: FilaComun & {
   capitulo: CapituloCronogramaResponse;
   tieneHijos: boolean;
@@ -432,8 +446,12 @@ export const FilaCapitulo = memo(function FilaCapitulo({
   fin?: number;
   onAlternar: (id: string) => void;
 }) {
+  const { nivel, periodos, anchoPeriodo } = comun;
   return (
-    <tr data-level={nivel} className="border-b bg-muted/20">
+    <tr
+      {...atributosComunes(comun)}
+      className={cn("border-b bg-muted/20", comun.hallada && CLASE_HALLADA)}
+    >
       <th
         scope="row"
         className={cn(
@@ -499,12 +517,11 @@ export const FilaCapitulo = memo(function FilaCapitulo({
 
 export const FilaRubro = memo(function FilaRubro({
   rubro,
-  nivel,
-  periodos,
-  anchoPeriodo,
+  ...comun
 }: FilaComun & { rubro: RubroCronogramaResponse }) {
+  const { periodos, anchoPeriodo } = comun;
   return (
-    <tr data-level={nivel} className="border-b">
+    <tr {...atributosComunes(comun)} className={cn("border-b", comun.hallada && CLASE_HALLADA)}>
       <th
         scope="row"
         className="sticky left-0 z-20 border-r bg-background px-2 py-1.5 text-left font-medium"
@@ -544,9 +561,7 @@ export const FilaActividad = memo(function FilaActividad({
   arrastrados,
   fijosSesion,
   gestos,
-  nivel,
-  periodos,
-  anchoPeriodo,
+  ...comun
 }: FilaComun & {
   actividad: ActividadCronogramaResponse;
   unidadTiempo: UnidadTiempo;
@@ -558,14 +573,15 @@ export const FilaActividad = memo(function FilaActividad({
   fijosSesion?: Fijos;
   gestos: GestosGantt;
 }) {
+  const { nivel, periodos, anchoPeriodo } = comun;
   const visibles = arrastrados ?? borrador ?? periodosDeSegmentos(actividad.segmentos);
   return (
     <tr
-      id={`gantt-actividad-${actividad.id}`}
-      data-level={nivel}
+      {...atributosComunes(comun)}
       className={cn(
         "border-b transition-colors duration-700 hover:bg-muted/20",
         resaltada && "bg-advertencia/20",
+        comun.hallada && CLASE_HALLADA,
       )}
     >
       <th

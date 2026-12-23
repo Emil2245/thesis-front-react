@@ -10,6 +10,8 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { CheckIcon, Loader2 } from "lucide-react";
 
+import { FilasVirtuales } from "@/components/comunes/FilasVirtuales";
+import { useFilasVirtuales } from "@/hooks/useFilasVirtuales";
 import type {
   ActividadCronogramaResponse,
   GanttBloqueResponse,
@@ -18,6 +20,7 @@ import type {
 import { qk } from "@/api/queryKeys";
 import { aUnidadesPorcentaje } from "@/lib/decimal";
 import { useProgramarActividad } from "../hooks/useCronograma";
+import { BuscadorGantt } from "./BuscadorGantt";
 import { DescargaCronograma } from "./DescargaCronograma";
 import { DialogoRepartoMes } from "./DialogoRepartoMes";
 import { etiquetaPeriodo } from "./etiquetaPeriodo";
@@ -30,8 +33,11 @@ import {
   type GestosGantt,
 } from "./FilasGantt";
 import {
-  ancestrosDe,
+  altoEstimado,
+  buscarFilas,
+  claveActividad,
   filasDe,
+  filasLocalizables,
   idsDeCapitulos,
   pesosDeCapitulos,
   rangosDeCapitulos,
@@ -201,6 +207,11 @@ export function GanttJerarquicoInteractivo({
     periodo: number;
   } | null>(null);
   const [resaltada, setResaltada] = useState<string | null>(null);
+  const [busqueda, setBusqueda] = useState("");
+  const [hallada, setHallada] = useState<string | null>(null);
+  const campoBusqueda = useRef<HTMLInputElement>(null);
+  // Fila a la que hay que ir en cuanto esté desplegado su capítulo.
+  const [destino, setDestino] = useState<{ clave: string; foco: "fila" | "barra" } | null>(null);
   const arrastre = useRef<Arrastre | null>(null);
   const ultimoArrastre = useRef<ResultadoArrastre | null>(null);
   const omitirClick = useRef(false);
@@ -214,6 +225,18 @@ export function GanttJerarquicoInteractivo({
   const { mutateAsync: programar } = useProgramarActividad(cronogramaId, presupuestoId);
 
   const filas = useMemo(() => filasDe(capitulos, expandidos), [capitulos, expandidos]);
+  const claves = useMemo(() => filas.map((fila) => fila.clave), [filas]);
+  const lista = useFilasVirtuales({
+    claves,
+    contenedor: scrollerRef,
+    altoEstimado: (indice) => altoEstimado(filas[indice]),
+  });
+  const localizables = useMemo(() => filasLocalizables(capitulos), [capitulos]);
+  const coincidencias = useMemo(
+    () => buscarFilas(localizables, busqueda),
+    [localizables, busqueda],
+  );
+  const posicion = coincidencias.findIndex((fila) => fila.clave === hallada);
   const pesos = useMemo(() => pesosDeCapitulos(capitulos), [capitulos]);
   const rangos = useMemo(
     () =>
@@ -329,18 +352,60 @@ export function GanttJerarquicoInteractivo({
     );
   };
 
+  const irAFila = (clave: string, foco: "fila" | "barra") => {
+    const ancestros = localizables.find((fila) => fila.clave === clave)?.ancestros ?? [];
+    setExpandidos((actuales) =>
+      ancestros.every((id) => actuales.has(id)) ? actuales : new Set([...actuales, ...ancestros]),
+    );
+    setDestino({ clave, foco });
+  };
+
+  // Ya desplegado el capítulo: centra la fila y le da el foco. Si estaba lejos
+  // aún no está pintada, y aparece uno o dos cuadros después de acercarse.
+  useEffect(() => {
+    if (!destino) return;
+    lista.acercar(destino.clave);
+    let intentos = 30;
+    let cuadro = 0;
+    const enfocar = () => {
+      const fila = document.getElementById(`gantt-${destino.clave}`);
+      if (!fila) {
+        intentos -= 1;
+        if (intentos > 0) cuadro = requestAnimationFrame(enfocar);
+        return;
+      }
+      fila.scrollIntoView({ block: "center", behavior: lista.virtual ? "auto" : "smooth" });
+      const barra = fila.querySelector<HTMLElement>(
+        "button[aria-label^='Agregar'], [role='button']",
+      );
+      (destino.foco === "barra" ? barra : fila)?.focus({ preventScroll: true });
+    };
+    enfocar();
+    return () => cancelAnimationFrame(cuadro);
+    // Solo cuando se pide ir a una fila; `lista` es nueva en cada pintado.
+    // oxlint-disable-next-line react/exhaustive-deps
+  }, [destino]);
+
   /** Desde la lista de pendientes: abre su capítulo, la centra y la resalta. */
   const irAActividad = (actividad: ActividadCronogramaResponse) => {
-    setExpandidos((actuales) => new Set([...actuales, ...ancestrosDe(capitulos, actividad.id)]));
+    irAFila(claveActividad(actividad.id), "barra");
     setResaltada(actividad.id);
-    setTimeout(() => {
-      const fila = document.getElementById(`gantt-actividad-${actividad.id}`);
-      fila?.scrollIntoView?.({ block: "center", behavior: "smooth" });
-      fila
-        ?.querySelector<HTMLElement>("button[aria-label^='Agregar'], [role='button']")
-        ?.focus({ preventScroll: true });
-    }, 0);
     setTimeout(() => setResaltada((actual) => (actual === actividad.id ? null : actual)), 2500);
+  };
+
+  const cambiarBusqueda = (texto: string) => {
+    setBusqueda(texto);
+    setHallada(null);
+  };
+
+  /** Va a la coincidencia siguiente o anterior; al llegar al final, da la vuelta. */
+  const irACoincidencia = (paso: 1 | -1) => {
+    const total = coincidencias.length;
+    const desde = posicion < 0 && paso < 0 ? 0 : posicion;
+    const fila = coincidencias[(desde + paso + total) % total];
+    if (!fila) return;
+    setHallada(fila.clave);
+    irAFila(fila.clave, "fila");
   };
 
   const capturar = (event: ReactPointerEvent<HTMLElement>) => {
@@ -569,8 +634,31 @@ export function GanttJerarquicoInteractivo({
         />
       )}
 
-      <div ref={scrollerRef} className="max-h-[min(78vh,50rem)] overflow-auto rounded-lg border">
+      <BuscadorGantt
+        campo={campoBusqueda}
+        texto={busqueda}
+        onTexto={cambiarBusqueda}
+        total={coincidencias.length}
+        posicion={posicion}
+        onIr={irACoincidencia}
+      />
+
+      <div
+        ref={scrollerRef}
+        className="max-h-[min(78vh,50rem)] overflow-auto rounded-lg border"
+        {...lista.propsContenedor}
+      >
+        {/* Las teclas llegan desde la fila que tiene el foco, que sí es enfocable. */}
+        {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
         <table
+          // Cabecera, filas y los dos avances del pie.
+          aria-rowcount={lista.virtual ? filas.length + 3 : undefined}
+          // Con el foco en la coincidencia: la fila (`tabIndex`), no una de sus barras.
+          onKeyDown={(event) => {
+            if (!(event.target instanceof HTMLTableRowElement)) return;
+            if (event.key === "Enter") irACoincidencia(event.shiftKey ? -1 : 1);
+            else if (event.key === "Escape") campoBusqueda.current?.focus();
+          }}
           className="mx-auto table-fixed border-collapse text-sm select-none"
           // `width` explícito (no `minWidth`): con `table-layout: fixed` y
           // `width: auto`, el navegador usa el ancho del contenedor en vez
@@ -589,7 +677,7 @@ export function GanttJerarquicoInteractivo({
             <col span={periodos.length} style={{ width: anchoPeriodo }} />
           </colgroup>
           <thead className="sticky top-0 z-30 bg-muted/95">
-            <tr className="border-b">
+            <tr className="border-b" aria-rowindex={lista.virtual ? 1 : undefined}>
               <th
                 scope="col"
                 className="sticky left-0 z-40 border-r bg-muted px-2 py-1.5 text-left font-medium"
@@ -626,47 +714,61 @@ export function GanttJerarquicoInteractivo({
             </tr>
           </thead>
           <tbody>
-            {filas.map((fila) => {
-              const comun = { nivel: fila.nivel, periodos, anchoPeriodo };
-              if (fila.tipo === "capitulo") {
-                const { capitulo } = fila;
-                const rango = rangos.get(capitulo.id);
+            <FilasVirtuales filas={lista.filas} final={lista.final} columnas={4}>
+              {(indice) => {
+                const fila = filas[indice];
+                if (!fila) return null;
+                const comun = {
+                  ...lista.medibleDe(indice),
+                  nivel: fila.nivel,
+                  periodos,
+                  anchoPeriodo,
+                  hallada: hallada === fila.clave,
+                };
+                if (fila.tipo === "capitulo") {
+                  const { capitulo } = fila;
+                  const rango = rangos.get(capitulo.id);
+                  return (
+                    <FilaCapitulo
+                      {...comun}
+                      capitulo={capitulo}
+                      tieneHijos={fila.tieneHijos}
+                      expandido={expandidos.has(capitulo.id)}
+                      peso={pesos.get(capitulo.id) ?? 0}
+                      inicio={rango?.inicio}
+                      fin={rango?.fin}
+                      onAlternar={alternarCapitulo}
+                    />
+                  );
+                }
+                if (fila.tipo === "rubro") {
+                  return <FilaRubro {...comun} rubro={fila.rubro} />;
+                }
+                const { actividad } = fila;
                 return (
-                  <FilaCapitulo
-                    key={fila.clave}
+                  <FilaActividad
                     {...comun}
-                    capitulo={capitulo}
-                    tieneHijos={fila.tieneHijos}
-                    expandido={expandidos.has(capitulo.id)}
-                    peso={pesos.get(capitulo.id) ?? 0}
-                    inicio={rango?.inicio}
-                    fin={rango?.fin}
-                    onAlternar={alternarCapitulo}
+                    actividad={actividad}
+                    unidadTiempo={cronograma.unidadTiempo}
+                    resaltada={resaltada === actividad.id}
+                    borrador={borradores[actividad.id]}
+                    arrastrados={
+                      vistaArrastre?.actividadId === actividad.id
+                        ? vistaArrastre.periodos
+                        : undefined
+                    }
+                    fijosSesion={fijosSesion[actividad.id]}
+                    gestos={gestos}
                   />
                 );
-              }
-              if (fila.tipo === "rubro") {
-                return <FilaRubro key={fila.clave} {...comun} rubro={fila.rubro} />;
-              }
-              const { actividad } = fila;
-              return (
-                <FilaActividad
-                  key={fila.clave}
-                  {...comun}
-                  actividad={actividad}
-                  unidadTiempo={cronograma.unidadTiempo}
-                  resaltada={resaltada === actividad.id}
-                  borrador={borradores[actividad.id]}
-                  arrastrados={
-                    vistaArrastre?.actividadId === actividad.id ? vistaArrastre.periodos : undefined
-                  }
-                  fijosSesion={fijosSesion[actividad.id]}
-                  gestos={gestos}
-                />
-              );
-            })}
+              }}
+            </FilasVirtuales>
             {(["Avance por período", "Avance acumulado"] as const).map((titulo, index) => (
-              <tr key={titulo} className="border-b bg-muted/30">
+              <tr
+                key={titulo}
+                aria-rowindex={lista.virtual ? filas.length + 2 + index : undefined}
+                className="border-b bg-muted/30"
+              >
                 <th
                   scope="row"
                   colSpan={3}

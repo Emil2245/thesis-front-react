@@ -27,21 +27,55 @@ export type Fila =
       nivel: number;
     };
 
+const claveCapitulo = (id: string) => `capitulo-${id}`;
+const claveRubro = (id: string) => `rubro-${id}`;
+export const claveActividad = (id: string) => `actividad-${id}`;
+
 export function idsDeCapitulos(capitulos: CapituloCronogramaResponse[]): string[] {
   return capitulos.flatMap((capitulo) => [capitulo.id, ...idsDeCapitulos(capitulo.subcapitulos)]);
 }
 
-/** Capítulos que hay que abrir para que se vea la fila de la actividad. */
-export function ancestrosDe(
+/** Sin tildes ni mayúsculas, como busca el navegador. */
+const normalizar = (texto: string) =>
+  texto
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase();
+
+export type FilaLocalizable = {
+  clave: string;
+  /** Lo que se compara al buscar: ítem, código y descripción. */
+  texto: string;
+  /** Capítulos que hay que abrir para que se vea la fila. */
+  ancestros: string[];
+};
+
+/** Todas las filas del Gantt, también las plegadas, en el orden en que se ven. */
+export function filasLocalizables(
   capitulos: CapituloCronogramaResponse[],
-  actividadId: string,
-): string[] {
-  for (const capitulo of capitulos) {
-    if (capitulo.rubros.some((rubro) => rubro.actividad?.id === actividadId)) return [capitulo.id];
-    const dentro = ancestrosDe(capitulo.subcapitulos, actividadId);
-    if (dentro.length > 0) return [capitulo.id, ...dentro];
-  }
-  return [];
+  ancestros: string[] = [],
+): FilaLocalizable[] {
+  return capitulos.flatMap((capitulo) => {
+    const dentro = [...ancestros, capitulo.id];
+    return [
+      {
+        clave: claveCapitulo(capitulo.id),
+        texto: normalizar(`${capitulo.item}\n${capitulo.descripcion}`),
+        ancestros,
+      },
+      ...capitulo.rubros.map((rubro) => ({
+        clave: rubro.actividad ? claveActividad(rubro.actividad.id) : claveRubro(rubro.id),
+        texto: normalizar(`${rubro.item}\n${rubro.codigo}\n${rubro.descripcion}`),
+        ancestros: dentro,
+      })),
+      ...filasLocalizables(capitulo.subcapitulos, dentro),
+    ];
+  });
+}
+
+export function buscarFilas(filas: FilaLocalizable[], busqueda: string): FilaLocalizable[] {
+  const buscado = normalizar(busqueda.trim());
+  return buscado ? filas.filter((fila) => fila.texto.includes(buscado)) : [];
 }
 
 /**
@@ -113,7 +147,7 @@ export function filasDe(
     const filas: Fila[] = [
       {
         tipo: "capitulo",
-        clave: `capitulo-${capitulo.id}`,
+        clave: claveCapitulo(capitulo.id),
         capitulo,
         nivel,
         tieneHijos,
@@ -130,13 +164,21 @@ export function filasDe(
         rubro.actividad
           ? {
               tipo: "actividad",
-              clave: `actividad-${rubro.actividad.id}`,
+              clave: claveActividad(rubro.actividad.id),
               actividad: rubro.actividad,
               nivel: nivel + 1,
             }
-          : { tipo: "rubro", clave: `rubro-${rubro.id}`, rubro, nivel: nivel + 1 },
+          : { tipo: "rubro", clave: claveRubro(rubro.id), rubro, nivel: nivel + 1 },
       );
     }
     return [...filas, ...descendientes];
   });
+}
+
+/** Alto aproximado de una fila según las líneas que ocupa su descripción. */
+export function altoEstimado(fila: Fila | undefined): number {
+  if (!fila) return 41;
+  const { descripcion } =
+    fila.tipo === "capitulo" ? fila.capitulo : fila.tipo === "rubro" ? fila.rubro : fila.actividad;
+  return Math.max(41, Math.ceil(descripcion.length / 32) * 16 + 13);
 }
