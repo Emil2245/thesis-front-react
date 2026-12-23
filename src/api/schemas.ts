@@ -18,6 +18,7 @@ import type {
   PresupuestoVersionResponse,
   RubroResponse,
   ResumenComponentesResponse,
+  ProyectoEjemploResponse,
   SnapshotPlantillaApu,
   ValidacionPresupuestoResponse,
 } from "./contract";
@@ -147,6 +148,7 @@ export const proyectoSchema = z
       .optional()
       .transform((valor) => valor ?? undefined),
     tieneLogo: z.boolean().optional(),
+    disponibleParaCopiar: z.boolean().optional(),
     updatedAt: z
       .string()
       .nullable()
@@ -579,6 +581,19 @@ export const plantillaProyectoSchema = z
     descripcion: z.string().optional(),
     snapshotEstructura: z.unknown(),
     fechaCreacion: z.string(),
+  })
+  .strict();
+export const proyectoEjemploSchema: z.ZodType<ProyectoEjemploResponse, unknown> = z
+  .object({
+    id: z.string(),
+    nombreProyecto: z.string(),
+    codigo: z.string().nullable(),
+    descripcion: z.string().nullable(),
+    totalGeneral: decimalSchema,
+    numeroApus: z.number(),
+    numeroVersiones: z.number(),
+    duracion: z.number().nullable(),
+    duracionUnidad: z.enum(["SEMANA", "MES"]).nullable(),
   })
   .strict();
 export const proyectoDesdePlantillaSchema = z

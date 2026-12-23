@@ -75,6 +75,13 @@ export const router = createBrowserRouter([
                 ),
               },
               {
+                path: "/proyectos-ejemplo",
+                lazy: lazyPage(
+                  () => import("@/features/proyectos/pages/ProyectosEjemploPage"),
+                  "ProyectosEjemploPage",
+                ),
+              },
+              {
                 path: "/perfil",
                 lazy: lazyPage(() => import("@/features/auth/pages/PerfilPage"), "PerfilPage"),
               },

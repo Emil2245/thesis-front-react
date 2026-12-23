@@ -116,7 +116,7 @@ backend y se verifica como tal**.
 | Module      | Routes                                                                                                                           | Key files                                                                           |
 | ----------- | -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | auth        | `/login`, `/registro`, `/recuperar`, `/restablecer/:token`, `/verificar-email`, `/perfil`                                        | `sesion.ts`, `useAuthMutaciones.ts`                                                 |
-| proyectos   | `/proyectos`, `/proyectos/:id`, `/proyectos/:id/parametros`                                                                      | `AsistenteCrearProyecto.tsx`, `TabFirmantes.tsx`                                    |
+| proyectos   | `/proyectos`, `/proyectos-ejemplo`, `/proyectos/:id`, `/proyectos/:id/parametros`                                                | `AsistenteCrearProyecto.tsx`, `TabFirmantes.tsx`, `ProyectosEjemplo.tsx`            |
 | insumos     | `/proyectos/:id/insumos`                                                                                                         | `TablaInsumos.tsx`, `DialogoInsumo.tsx`, `AsistenteImportCsv.tsx`                   |
 | apu-editor  | `/proyectos/:id/apus`, `/proyectos/:id/apus/:apuId`                                                                              | `useApuEditor.ts`, `GridSeccion.tsx`, `PieTotales.tsx`                              |
 | presupuesto | `/proyectos/:id/presupuesto`, `/proyectos/:id/versiones`                                                                         | `ArbolPresupuesto.tsx`, `ComparadorVersiones.tsx`                                   |
@@ -145,6 +145,8 @@ revienta. **En MSW no**, y esta línea decía lo contrario hasta el plan 077:
 los handlers de`src/test/handlers.ts`lo lleva —se comprobó: **0 de 51**— y
 añadirlo sería contraproducente, porque`\`${API}/admin/usuarios*\``capturaría
 también`/admin/usuarios/:id` y las rutas de acción
+- En Playwright, `proyectos*` también casa con `/proyectos-ejemplo`: si la prueba usa los ejemplos,
+  registra su ruta después (gana la última)
 - Query by accessible role/label in Spanish
 - Shared test render wrapper in `src/test/render.tsx` (providers: QueryClient, Router, TooltipProvider)
 - Fixtures in `src/test/fixtures/`, handlers in `src/test/handlers.ts`

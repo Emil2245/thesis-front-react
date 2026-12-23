@@ -7,7 +7,9 @@ import { CargandoTabla } from "@/components/comunes/CargandoTabla";
 import { EncabezadoPagina } from "@/components/comunes/EncabezadoPagina";
 import { TarjetaTabla } from "@/components/comunes/TarjetaTabla";
 import { useEliminarProyecto, useProyectos } from "../hooks/useProyectos";
+import { useProyectosEjemplo } from "../hooks/useProyectosEjemplo";
 import { AsistenteCrearProyecto } from "../components/AsistenteCrearProyecto";
+import { ProyectosEjemplo } from "../components/ProyectosEjemplo";
 import {
   Table,
   TableBody,
@@ -36,6 +38,7 @@ import { Pagination, PaginationContent, PaginationItem } from "@/components/ui/p
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
+  CopyIcon,
   MoreHorizontalIcon,
   PlusIcon,
   ExternalLinkIcon,
@@ -71,6 +74,7 @@ export function ListaProyectosPage() {
   }, [qBuscado, estado, page]);
 
   const { data, isPending } = useProyectos(filtros);
+  const { data: ejemplos } = useProyectosEjemplo();
 
   const eliminar = useEliminarProyecto();
   const [asistenteAbierto, setAsistenteAbierto] = useState(false);
@@ -109,15 +113,18 @@ export function ListaProyectosPage() {
             }
           />
         ) : (
-          <EstadoVacio
-            titulo="No hay proyectos"
-            descripcion="Crea tu primer proyecto para empezar."
-            accion={
-              <Button onClick={() => setAsistenteAbierto(true)}>
-                <PlusIcon /> Crear proyecto
-              </Button>
-            }
-          />
+          <>
+            <EstadoVacio
+              titulo="No hay proyectos"
+              descripcion="Crea tu primer proyecto para empezar."
+              accion={
+                <Button onClick={() => setAsistenteAbierto(true)}>
+                  <PlusIcon /> Crear proyecto
+                </Button>
+              }
+            />
+            <ProyectosEjemplo titulo="O empieza con un proyecto de ejemplo" />
+          </>
         )}
         <AsistenteCrearProyecto
           abierto={asistenteAbierto}
@@ -137,6 +144,14 @@ export function ListaProyectosPage() {
         descripcion={`${total} ${total === 1 ? "proyecto" : "proyectos"} · ${enProceso} en proceso`}
         acciones={
           <>
+            {/* Sin ejemplos publicados, el botón llevaría a una página vacía. */}
+            {!!ejemplos?.length && (
+              <Button variant="outline" asChild>
+                <Link to="/proyectos-ejemplo">
+                  <CopyIcon data-icon="inline-start" /> Proyectos de ejemplo
+                </Link>
+              </Button>
+            )}
             <InputGroup className="w-64">
               <InputGroupAddon>
                 <SearchIcon />

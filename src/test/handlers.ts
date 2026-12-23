@@ -13,6 +13,7 @@ import { reglaRedondeoSchema } from "@/api/schemas";
 import {
   proyectosFixture,
   proyectoDetalleFixture,
+  proyectosEjemploFixture,
   parametrosFixture,
   perfilesRedondeoFixture,
   parametrosCiFixture,
@@ -87,6 +88,7 @@ export const VALOR_INEXISTENTE = "ZZZ_NO_EXISTE";
 // false` y 409 en la descarga).
 export const PRESUPUESTO_AJENO = "018f8a60-0000-7000-8000-000000000404";
 export const PRESUPUESTO_BLOQUEADO = "018f8a60-0000-7000-8000-000000000409";
+export const PROYECTO_COPIADO = "018f8a10-0000-7000-8000-000000000098";
 export const PROYECTO_DESDE_PLANTILLA = "018f8a10-0000-7000-8000-000000000099";
 
 const esRegistro = (valor: unknown): valor is Record<string, unknown> =>
@@ -413,6 +415,33 @@ export const handlers = [
       (await soloCampos(request, ...CAMPOS_PROYECTO)) ?? HttpResponse.json(proyectoDetalleFixture),
   ),
   http.delete(`${API}/proyectos/:id`, () => new HttpResponse(null, { status: 204 })),
+
+  // ———— Proyectos de ejemplo (plan 055 del backend) ————
+  http.get(`${API}/proyectos-ejemplo`, () => HttpResponse.json(proyectosEjemploFixture)),
+  http.post<{ id: string }, never, ProyectoResponse | Problem>(
+    `${API}/proyectos-ejemplo/:id/copias`,
+    async ({ request, params }) => {
+      const cuerpo: unknown = await request.json().catch(() => null);
+      if (!esRegistro(cuerpo) || !camposExactos(cuerpo, ["nombre"]))
+        return problema(400, "validacion", "Cuerpo de copia inválido");
+      const { nombre } = cuerpo;
+      if (nombre !== undefined && (typeof nombre !== "string" || nombre.length > 200))
+        return problema(400, "validacion", "nombre: máximo 200 caracteres");
+      const ejemplo = proyectosEjemploFixture.find((e) => e.id === params.id);
+      if (!ejemplo) return problema(404, "no-encontrado", "Proyecto de ejemplo no encontrado");
+      return HttpResponse.json<ProyectoResponse>(
+        {
+          ...proyectoDetalleFixture,
+          id: PROYECTO_COPIADO,
+          nombreProyecto: nombre?.trim() || ejemplo.nombreProyecto,
+          codigo: ejemplo.codigo ?? "",
+          estado: "BORRADOR",
+          disponibleParaCopiar: false,
+        },
+        { status: 201 },
+      );
+    },
+  ),
 
   // ———— Plantillas de proyecto (plan 049) ————
   // `snapshotEstructura` es un JsonNode opaco y va en la respuesta de main; es

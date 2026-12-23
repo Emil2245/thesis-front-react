@@ -5,6 +5,7 @@ export const qk = {
 
   proyectos: (filtros?: Record<string, unknown>) => ["proyectos", filtros ?? {}] as const,
   proyecto: (id: string) => ["proyecto", id] as const,
+  proyectosEjemplo: () => ["proyectos-ejemplo"] as const,
   plantillasProyecto: () => ["plantillas-proyecto"] as const,
   parametrosProyecto: (id: string) => ["proyecto", id, "parametros"] as const,
   parametrosProyectoCi: (id: string) => ["proyecto", id, "ci"] as const,

@@ -103,7 +103,27 @@ export interface ProyectoResponse {
   plazoEjecucion?: number;
   plazoUnidad?: string;
   tieneLogo?: boolean;
+  /** Ejemplo que cualquiera puede copiar; solo lo marca un SUPER_ADMIN en un proyecto suyo. */
+  disponibleParaCopiar?: boolean;
   updatedAt?: string;
+}
+
+/** `GET /proyectos-ejemplo`: la ficha es lo único del original que ve quien no es su dueño. */
+export interface ProyectoEjemploResponse {
+  id: string;
+  nombreProyecto: string;
+  codigo: string | null;
+  descripcion: string | null;
+  totalGeneral: Decimal;
+  numeroApus: number;
+  numeroVersiones: number;
+  duracion: number | null;
+  duracionUnidad: "SEMANA" | "MES" | null;
+}
+
+/** Cuerpo de `POST /proyectos-ejemplo/{id}/copias`: va siempre; sin nombre, la copia lleva el del original. */
+export interface CopiarEjemploRequest {
+  nombre?: string;
 }
 
 // Asimetría real del backend, no error del frontend: `plazoUnidad` es `String`

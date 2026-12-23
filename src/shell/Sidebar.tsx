@@ -145,7 +145,9 @@ export function AppSidebar() {
               <SidebarMenuItem>
                 <SidebarMenuButton
                   asChild
-                  isActive={estaActivo(pathname, "/proyectos")}
+                  isActive={
+                    estaActivo(pathname, "/proyectos") || estaActivo(pathname, "/proyectos-ejemplo")
+                  }
                   tooltip="Proyectos"
                 >
                   <Link to="/proyectos">

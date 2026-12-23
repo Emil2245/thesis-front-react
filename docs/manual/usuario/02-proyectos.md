@@ -2,7 +2,7 @@
 
 Un **proyecto** es el contenedor de todo tu trabajo: los insumos, los análisis de precios
 unitarios (APU), el presupuesto y el cronograma viven dentro de él. Este capítulo cubre cómo
-crear un proyecto, registrar quién lo firma, ajustar los parámetros con los que el sistema
+crear un proyecto, partir de uno de ejemplo, registrar quién lo firma, ajustar los parámetros con los que el sistema
 calcula, y cómo eliminarlo.
 
 Procesos cubiertos: **P-05**, **P-06**, **P-08**, **P-10**, **P-11**.
@@ -44,7 +44,7 @@ su dirección web.
 **Si algo sale mal**
 
 - _"No hay proyectos — Crea tu primer proyecto para empezar."_ → todavía no has creado ninguno.
-  Continúa en §2.2.
+  Continúa en §2.2, o copia uno de ejemplo (§2.6).
 - _"Sin resultados — Ningún proyecto coincide con la búsqueda."_ → borra el texto de búsqueda o
   pon el filtro de estado en **Todos**.
 
@@ -257,6 +257,52 @@ puede deshacer.**
 
 ---
 
+## 2.6 Empezar con un proyecto de ejemplo
+
+Un **proyecto de ejemplo** es una obra completa que el administrador deja para copiar: insumos con
+sus precios, APUs, presupuesto con cantidades, cronograma y todas sus versiones. Sirve para conocer
+el sistema con datos reales o para partir de una obra parecida a la tuya.
+
+**Quién puede hacerlo:** cualquier usuario con sesión iniciada.
+
+**Antes de empezar**
+
+- Que el administrador haya publicado algún ejemplo. Si no hay ninguno, los controles de esta
+  sección no aparecen.
+
+**Pasos**
+
+1. En la pantalla **Proyectos**, pulsa **Proyectos de ejemplo**. Si todavía no tienes proyectos, los
+   ejemplos están en esa misma pantalla, bajo **O empieza con un proyecto de ejemplo**.
+
+   Cada ficha muestra el nombre, el código, el **Total**, cuántos **APU** tiene, la **Duración** y,
+   si hay más de una, cuántas **Versiones**.
+
+2. Pulsa **Crear mi copia** en el ejemplo que quieras.
+
+3. Escribe el nombre en **Nombre de la copia**. Viene puesto el del original; admite hasta 200
+   caracteres y no puede quedar vacío.
+
+4. Pulsa **Crear mi copia**. El botón dice **Copiando…** hasta que termina.
+
+**Si algo sale mal**
+
+- _"No se pudieron cargar los ejemplos"_ → pulsa **Reintentar**.
+- _"Este ejemplo ya no está disponible"_ → el administrador lo retiró mientras lo mirabas. La lista
+  se actualiza sola; elige otro.
+
+**Al terminar:** se abre tu copia, en estado **Borrador**. Es un proyecto más de tu lista: lo editas,
+lo exportas y lo eliminas como cualquier otro, y nada de lo que hagas cambia el original. No trae
+firmantes; agrégalos tú (§2.3).
+
+> **Revise cantidades, precios y cronograma antes de usarla en una oferta.** Son los de la obra
+> original, no los de la tuya.
+
+> Un ejemplo no es una plantilla. La **plantilla de proyecto** (§8.5) trae solo la estructura, con los
+> precios vigentes de la base de insumos y las cantidades en cero.
+
+---
+
 ## Lo que todavía no está disponible
 
 - **Editar un proyecto** desde el botón **Editar** del resumen abre el formulario con los mismos
@@ -264,6 +310,6 @@ puede deshacer.**
 - **Duplicar un proyecto**, **Descuento global** y **subir un logo** no aparecen en la interfaz:
   el backend consolidado no expone esos contratos. Para reutilizar la estructura de un proyecto,
   usa **Guardar como plantilla** en el menú **⋯** y luego crea el nuevo proyecto desde esa
-  plantilla (§8.3). Para ajustar costos, edita los precios de los insumos (§3.2).
+  plantilla (§8.5). Solo se copian enteros los proyectos de ejemplo (§2.6). Para ajustar costos, edita los precios de los insumos (§3.2).
 - Los seis interruptores del grupo **Presentación**, en los parámetros del proyecto (§2.4), cambian
   los documentos exportados, pero **no la pantalla del APU**.

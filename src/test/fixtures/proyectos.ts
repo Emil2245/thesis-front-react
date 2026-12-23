@@ -1,10 +1,12 @@
 import type {
+  ProyectoEjemploResponse,
   ProyectoResponse,
   ParametrosProyectoResponse,
   PerfilRedondeoResponse,
   ParametrosProyectoCiResponse,
   FirmanteResponse,
 } from "@/api/contract";
+import { asDecimal } from "@/lib/decimal";
 
 // UUIDv7 públicos (backend Plan 07 — columna public_id).
 export const PROYECTO_1 = "01927f4e-1a2b-7c3d-8e4f-000000000001";
@@ -25,6 +27,7 @@ export const proyectosFixture: ProyectoResponse[] = [
     plazoEjecucion: 8,
     plazoUnidad: "MES",
     tieneLogo: false,
+    disponibleParaCopiar: false,
     updatedAt: "2026-01-15T00:00:00Z",
   },
   {
@@ -40,6 +43,7 @@ export const proyectosFixture: ProyectoResponse[] = [
     plazoEjecucion: 12,
     plazoUnidad: "MES",
     tieneLogo: false,
+    disponibleParaCopiar: false,
     updatedAt: "2026-03-20T00:00:00Z",
   },
   {
@@ -55,6 +59,7 @@ export const proyectosFixture: ProyectoResponse[] = [
     plazoEjecucion: 6,
     plazoUnidad: "MES",
     tieneLogo: false,
+    disponibleParaCopiar: false,
     updatedAt: "2026-05-10T00:00:00Z",
   },
 ];
@@ -72,8 +77,50 @@ export const proyectoDetalleFixture: ProyectoResponse = {
   plazoEjecucion: 8,
   plazoUnidad: "MES",
   tieneLogo: false,
+  disponibleParaCopiar: false,
   updatedAt: "2026-01-15T00:00:00Z",
 };
+
+export const EJEMPLO_1 = "01927f4e-1a2b-7c3d-8e4f-000000000101";
+export const EJEMPLO_2 = "01927f4e-1a2b-7c3d-8e4f-000000000102";
+export const EJEMPLO_3 = "01927f4e-1a2b-7c3d-8e4f-000000000103";
+
+/** `GET /proyectos-ejemplo`: con dos versiones, con todo y sin los campos que pueden faltar. */
+export const proyectosEjemploFixture: ProyectoEjemploResponse[] = [
+  {
+    id: EJEMPLO_1,
+    nombreProyecto: "Cubiertas del campus universitario",
+    codigo: "CUB-2026-004",
+    descripcion: "Cambio de cubiertas en tres bloques de aulas.",
+    totalGeneral: asDecimal("603591.860000"),
+    numeroApus: 11,
+    numeroVersiones: 2,
+    duracion: 1,
+    duracionUnidad: "MES",
+  },
+  {
+    id: EJEMPLO_2,
+    nombreProyecto: "Mercado municipal",
+    codigo: "MER-2023",
+    descripcion: "Construcción del mercado, con estructura metálica e instalaciones.",
+    totalGeneral: asDecimal("395115.315500"),
+    numeroApus: 298,
+    numeroVersiones: 1,
+    duracion: 12,
+    duracionUnidad: "MES",
+  },
+  {
+    id: EJEMPLO_3,
+    nombreProyecto: "Vereda peatonal",
+    codigo: null,
+    descripcion: null,
+    totalGeneral: asDecimal("0.000000"),
+    numeroApus: 0,
+    numeroVersiones: 1,
+    duracion: null,
+    duracionUnidad: null,
+  },
+];
 
 export const parametrosCiFixture: ParametrosProyectoCiResponse = {
   proyectoId: PROYECTO_1,

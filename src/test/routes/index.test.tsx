@@ -21,6 +21,7 @@ describe("rutas del mapa §3", () => {
     "/restablecer/:token",
     "/aceptar-invitacion",
     "/proyectos",
+    "/proyectos-ejemplo",
     "/perfil",
     "/plantillas",
     "/proyectos/:id",

@@ -14,6 +14,7 @@ import { SelectorProyecto } from "./SelectorProyecto";
 
 const NOMBRES: Record<string, string> = {
   proyectos: "Proyectos",
+  "proyectos-ejemplo": "Proyectos de ejemplo",
   perfil: "Perfil",
   plantillas: "Plantillas",
   "plantillas-proyecto": "Plantillas de proyecto",
