@@ -13,6 +13,25 @@ const LOCALE = "en-US";
 /** Decimales con que se muestra una cifra: fijos, o entre un mínimo y un máximo sin ceros de más. */
 export type DecimalesVisibles = number | { min: number; max: number };
 
+// Crear un `Intl.NumberFormat` cuesta mucho más que usarlo, y aquí solo hay un
+// puñado de combinaciones: cada una se crea una vez.
+const formatos = new Map<string, Intl.NumberFormat>();
+
+function formatoDe(style: "decimal" | "currency" | "percent", min: number, max: number) {
+  const clave = `${style}-${min}-${max}`;
+  let formato = formatos.get(clave);
+  if (!formato) {
+    formato = new Intl.NumberFormat(LOCALE, {
+      style,
+      currency: style === "currency" ? "USD" : undefined,
+      minimumFractionDigits: min,
+      maximumFractionDigits: max,
+    });
+    formatos.set(clave, formato);
+  }
+  return formato;
+}
+
 const rangoDeDecimales = (dp: DecimalesVisibles) =>
   typeof dp === "number" ? { min: dp, max: dp } : dp;
 
@@ -24,12 +43,7 @@ export function formatearMoneda(
   const n = Number(valor);
   if (!Number.isFinite(n)) return "—";
   const { min, max } = rangoDeDecimales(dp);
-  return new Intl.NumberFormat(LOCALE, {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: min,
-    maximumFractionDigits: max,
-  }).format(n);
+  return formatoDe("currency", min, max).format(n);
 }
 
 export function formatearNumero(
@@ -39,10 +53,7 @@ export function formatearNumero(
   if (valor == null || valor === "") return "—";
   const n = Number(valor);
   if (!Number.isFinite(n)) return "—";
-  return new Intl.NumberFormat(LOCALE, {
-    minimumFractionDigits: min,
-    maximumFractionDigits: max,
-  }).format(n);
+  return formatoDe("decimal", min, max).format(n);
 }
 
 export function formatearPorcentaje(
@@ -53,11 +64,7 @@ export function formatearPorcentaje(
   const n = Number(valor);
   if (!Number.isFinite(n)) return "—";
   const { min, max } = rangoDeDecimales(dp);
-  return new Intl.NumberFormat(LOCALE, {
-    style: "percent",
-    minimumFractionDigits: min,
-    maximumFractionDigits: max,
-  }).format(n);
+  return formatoDe("percent", min, max).format(n);
 }
 
 /**

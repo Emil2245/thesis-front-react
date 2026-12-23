@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
+import { espiar } from "@/test/espia";
 import { renderConProviders } from "@/test/render";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { useSesionStore } from "@/features/auth/sesion";
@@ -365,5 +366,17 @@ describe("CronogramaPage", () => {
       expect(screen.getByRole("alert")).toHaveTextContent(/no se pudieron cargar/i),
     );
     expect(screen.getByRole("button", { name: /reconfigurar/i })).toBeInTheDocument();
+  });
+
+  it("cada gesto del Gantt guarda y pide las vistas una sola vez", async () => {
+    const { user } = await setupCronogramaPage();
+    const celda = await screen.findByRole("button", { name: "Agregar M1 a Transporte material" });
+    const peticiones = espiar();
+    await user.click(celda);
+
+    // El indicador pasa a «guardado» cuando ya llegó la última respuesta.
+    expect(await screen.findByText("Cambios guardados", {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(peticiones.filter((p) => p.metodo === "PATCH")).toHaveLength(1);
+    expect(peticiones.filter((p) => p.ruta.endsWith("/vistas"))).toHaveLength(1);
   });
 });

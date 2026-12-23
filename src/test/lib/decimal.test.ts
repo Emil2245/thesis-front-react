@@ -6,6 +6,7 @@ import {
   formatearMoneda,
   formatearNumero,
   formatearPorcentaje,
+  formatearPuntosPorcentaje,
   mensajeEntradaDecimal,
   parsearEntradaDecimal,
   cuantizar,
@@ -32,6 +33,21 @@ describe("formateo es-EC", () => {
 
   it("conserva los decimales significativos de un rendimiento", () => {
     expect(formatearNumero(asDecimal("0.100000"), { min: 2, max: 4 })).toBe("0.10");
+  });
+});
+
+describe("formateadores reutilizados", () => {
+  it("cada estilo y número de decimales conserva su propio texto", () => {
+    // Dos vueltas: en la segunda todos los formateadores ya existen.
+    for (let vuelta = 0; vuelta < 2; vuelta += 1) {
+      expect(formatearMoneda(1234.5)).toBe("$1,234.50");
+      expect(formatearMoneda(1234.5, 4)).toBe("$1,234.5000");
+      expect(formatearMoneda(1234.5, { min: 2, max: 6 })).toBe("$1,234.50");
+      expect(formatearNumero(1234.5)).toBe("1,234.50");
+      expect(formatearNumero(1234.56789, { min: 2, max: 2 })).toBe("1,234.57");
+      expect(formatearPorcentaje(0.18, 2)).toBe("18.00%");
+      expect(formatearPuntosPorcentaje(75.6757, 2)).toBe("75.68 %");
+    }
   });
 });
 

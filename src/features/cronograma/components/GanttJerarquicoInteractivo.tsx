@@ -750,7 +750,12 @@ export function GanttJerarquicoInteractivo({
     );
 
     const cerrar = async (fallo: ErrorGuardado) => {
-      await queryClient.invalidateQueries({ queryKey: qk.cronogramaVistas(cronogramaId) });
+      // Al guardar bien, `useProgramarActividad` ya pidió las vistas: se espera
+      // a esa petición en vez de repetirla. Si falló, se piden aquí.
+      await queryClient.invalidateQueries(
+        { queryKey: qk.cronogramaVistas(cronogramaId) },
+        { cancelRefetch: false },
+      );
       enCurso.current -= 1;
       if (versiones.current.get(id) === version) {
         setBorradores(({ [id]: _descartado, ...resto }) => resto);
