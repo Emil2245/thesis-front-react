@@ -4,17 +4,19 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { formatearMoneda } from "@/lib/decimal";
+import { decimalesDe } from "@/lib/redondeo";
 import { cantidadParaCampo, leerCantidad } from "../cantidadRubro";
-import type { RubroResponse } from "@/api/contract";
+import type { ReglaRedondeo, RubroResponse } from "@/api/contract";
 
 interface FilaRubroProps {
   rubro: RubroResponse;
+  regla?: ReglaRedondeo;
   nivel: number;
   onEliminar: (rubroId: string) => void;
   onCantidadChange: (rubroId: string, cantidad: string) => void;
 }
 
-export function FilaRubro({ rubro, nivel, onEliminar, onCantidadChange }: FilaRubroProps) {
+export function FilaRubro({ rubro, regla, nivel, onEliminar, onCantidadChange }: FilaRubroProps) {
   return (
     <div
       className={cn("flex items-center gap-2 border-b py-2 px-2 text-sm hover:bg-muted/30")}
@@ -42,10 +44,10 @@ export function FilaRubro({ rubro, nivel, onEliminar, onCantidadChange }: FilaRu
         />
       </div>
       <span className="w-28 text-right font-mono tabular-nums text-xs text-muted-foreground">
-        {formatearMoneda(rubro.precioUnitario)}
+        {formatearMoneda(rubro.precioUnitario, decimalesDe(regla, "precioUnitario"))}
       </span>
       <span className="w-28 text-right font-mono tabular-nums text-xs font-semibold">
-        {formatearMoneda(rubro.precioTotal)}
+        {formatearMoneda(rubro.precioTotal, decimalesDe(regla, "renglon"))}
       </span>
       <div className="flex items-center gap-1 w-16 justify-end">
         <Button

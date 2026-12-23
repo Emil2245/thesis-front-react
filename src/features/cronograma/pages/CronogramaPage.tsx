@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { useVersionActiva } from "@/shell/contexto";
+import { useProyectoActivoId, useVersionActiva } from "@/shell/contexto";
+import { useReglaRedondeo } from "@/features/proyectos/hooks/useParametros";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -36,6 +37,7 @@ export function CronogramaPage() {
   // vigente cuando la URL no trae `?v=`.
   const { presupuestoId } = useVersionActiva();
   const versionId = presupuestoId ?? "";
+  const regla = useReglaRedondeo(useProyectoActivoId());
 
   // Esta primera lectura conserva el contrato existente y obtiene el id que
   // necesita la proyección única de vistas.
@@ -190,6 +192,7 @@ export function CronogramaPage() {
               {vistas.data && (
                 <CronogramaValorizado
                   valorizado={vistas.data.valorizado}
+                  regla={regla}
                   unidadTiempo={vistas.data.gantt.cronograma.unidadTiempo}
                 />
               )}

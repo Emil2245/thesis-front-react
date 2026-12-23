@@ -1,5 +1,5 @@
 import type { DragEvent, ReactElement } from "react";
-import type { SeccionTipo } from "@/api/contract";
+import type { ReglaRedondeo, SeccionTipo } from "@/api/contract";
 import type { FilaEditor } from "../hooks/useApuEditor";
 import { CeldaEditable } from "./CeldaEditable";
 import { BadgeHerencia } from "./BadgeHerencia";
@@ -20,10 +20,12 @@ import {
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
 import { ayudaPrecioExacto, formatearMoneda, precioParaCampo } from "@/lib/decimal";
+import { decimalesDe } from "@/lib/redondeo";
 import { cn } from "@/lib/utils";
 
 interface FilaDetalleProps {
   fila: FilaEditor;
+  regla?: ReglaRedondeo;
   muestraRendimiento: boolean;
   onEditarCelda: (
     detalleId: string,
@@ -40,6 +42,7 @@ interface FilaDetalleProps {
 
 export function FilaDetalle({
   fila,
+  regla,
   muestraRendimiento,
   onEditarCelda,
   onRestaurarHerencia,
@@ -184,7 +187,9 @@ export function FilaDetalle({
             {muestraRendimiento && <td className="px-2.5 num">—</td>}
             {muestraRendimiento && <td className="px-2.5 num">—</td>}
             {!muestraRendimiento && <td className="px-2.5 num">—</td>}
-            <td className="px-2.5 num">{formatearMoneda(detalle.costo)}</td>
+            <td className="px-2.5 num">
+              {formatearMoneda(detalle.costo, decimalesDe(regla, "costoFila"))}
+            </td>
             <td className="px-2.5">
               <div className="flex items-center">{botonesOrden}</div>
             </td>
@@ -245,7 +250,9 @@ export function FilaDetalle({
       )}
       {muestraRendimiento && (
         <td className="px-2.5 num">
-          {detalle.costoHora != null ? formatearMoneda(detalle.costoHora) : "—"}
+          {detalle.costoHora != null
+            ? formatearMoneda(detalle.costoHora, decimalesDe(regla, "costoHora"))
+            : "—"}
         </td>
       )}
       {!muestraRendimiento && (
@@ -268,7 +275,9 @@ export function FilaDetalle({
           </div>
         </td>
       )}
-      <td className="px-2.5 num">{formatearMoneda(detalle.costo)}</td>
+      <td className="px-2.5 num">
+        {formatearMoneda(detalle.costo, decimalesDe(regla, "costoFila"))}
+      </td>
       <td className="px-2.5">
         <div className="flex items-center">
           {botonesOrden}

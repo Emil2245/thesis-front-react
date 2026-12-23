@@ -1,5 +1,6 @@
 import { useState, useCallback, useMemo } from "react";
-import { useVersionActiva } from "@/shell/contexto";
+import { useProyectoActivoId, useVersionActiva } from "@/shell/contexto";
+import { useReglaRedondeo } from "@/features/proyectos/hooks/useParametros";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EncabezadoPagina } from "@/components/comunes/EncabezadoPagina";
@@ -24,6 +25,7 @@ export function PresupuestoPage() {
   // pantalla vacía en la primera carga.
   const { presupuestoId } = useVersionActiva();
   const versionId = presupuestoId ?? "";
+  const regla = useReglaRedondeo(useProyectoActivoId());
 
   const { data: presupuesto, isLoading } = usePresupuesto(versionId);
   const { data: resumen, isLoading: resumenLoading } = useResumen(versionId);
@@ -162,6 +164,7 @@ export function PresupuestoPage() {
 
       <ArbolPresupuesto
         presupuesto={presupuesto}
+        regla={regla}
         onAgregarSub={(padreId) => setDialogo({ type: "crear", padreId })}
         onEditarCapitulo={handleEditarCapitulo}
         onEliminarCapitulo={handleEliminarCapitulo}

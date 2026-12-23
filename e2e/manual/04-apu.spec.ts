@@ -247,6 +247,7 @@ test("08-ci-propio-cero", async ({ page }, testInfo) => {
     porcentajeIndirectoEfectivo: 0,
     costoIndirecto: 0,
     costoTotal: 800,
+    precioUnitario: 800,
   };
   await base(page, { apu: apuCero, ciIndividual: true });
   await page.goto(EDITOR, { waitUntil: "networkidle", timeout: 30000 });

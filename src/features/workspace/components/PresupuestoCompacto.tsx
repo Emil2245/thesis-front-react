@@ -2,7 +2,12 @@ import { useMemo, useState, type DragEvent, type KeyboardEvent, type ReactNode }
 import { useSearchParams } from "react-router-dom";
 import { ChevronDown, ChevronRight, Dot, GripVerticalIcon } from "lucide-react";
 import { toast } from "sonner";
-import type { CapituloResponse, PresupuestoResponse, RubroResponse } from "@/api/contract";
+import type {
+  CapituloResponse,
+  PresupuestoResponse,
+  ReglaRedondeo,
+  RubroResponse,
+} from "@/api/contract";
 import { ConfirmarDestructivo } from "@/components/comunes/ConfirmarDestructivo";
 import {
   ContextMenu,
@@ -20,6 +25,7 @@ import { DialogoCapitulo } from "@/features/presupuesto/components/DialogoCapitu
 import { useCapituloMutaciones } from "@/features/presupuesto/hooks/useCapituloMutaciones";
 import { useRubroMutaciones } from "@/features/presupuesto/hooks/useRubroMutaciones";
 import { cantidadParaCampo, leerCantidad } from "@/features/presupuesto/cantidadRubro";
+import { decimalesDe } from "@/lib/redondeo";
 import { cn } from "@/lib/utils";
 
 type RubroEntry = { rubro: RubroResponse; ancestors: string[] };
@@ -97,9 +103,11 @@ function filtrarCapitulos(capitulos: CapituloResponse[], query: string): Capitul
 export function PresupuestoCompacto({
   presupuesto,
   busqueda = "",
+  regla,
 }: {
   presupuesto: PresupuestoResponse;
   busqueda?: string;
+  regla?: ReglaRedondeo;
 }) {
   const [params, setParams] = useSearchParams();
   const { actualizarCantidad, eliminar: eliminarRubro } = useRubroMutaciones(
@@ -367,10 +375,13 @@ export function PresupuestoCompacto({
                       />
                     </td>
                     <td className="whitespace-nowrap px-1.5 py-1 text-right">
-                      <Moneda valor={rubro.precioUnitario} />
+                      <Moneda
+                        valor={rubro.precioUnitario}
+                        dp={decimalesDe(regla, "precioUnitario")}
+                      />
                     </td>
                     <td className="whitespace-nowrap px-1.5 py-1 text-right">
-                      <Moneda valor={rubro.precioTotal} />
+                      <Moneda valor={rubro.precioTotal} dp={decimalesDe(regla, "renglon")} />
                     </td>
                   </tr>
                 </ContextMenuTrigger>

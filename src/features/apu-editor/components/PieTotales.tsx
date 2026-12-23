@@ -1,6 +1,6 @@
 import { useState } from "react";
-import type { ApuResponse } from "@/api/contract";
-import { formatearMoneda, formatearPorcentaje } from "@/lib/decimal";
+import type { ApuResponse, ReglaRedondeo } from "@/api/contract";
+import { COSTO_TOTAL, decimalesDe } from "@/lib/redondeo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -8,17 +8,20 @@ import { TarjetaTabla } from "@/components/comunes/TarjetaTabla";
 import { Edit2Icon, CalculatorIcon } from "lucide-react";
 import { mensajeDeError } from "@/lib/manejoErrores";
 import {
-  ESCALA_PORCENTAJE,
-  MENSAJE_DECIMALES_PORCENTAJE,
-  cabeEnPorcentajeGuardado,
+  MENSAJE_DECIMALES_PORCENTAJE_CALCULO,
+  cabeEnPorcentajeCalculo,
+  formatearMoneda,
+  formatearPorcentajeCalculo,
   mensajeEntradaDecimal,
-  parsearEntradaNumerica,
+  parsearPorcentaje,
   porcentajeAFraccionDecimal,
   fraccionAPorcentaje,
 } from "@/lib/decimal";
 
 interface PieTotalesProps {
   apu: ApuResponse;
+  /** Regla de redondeo del proyecto: fija los decimales de cada cifra. */
+  regla?: ReglaRedondeo;
   onEditarPorcentajeCi: (valor: string | null) => Promise<void>;
   /** Sin esta función el % de herramienta menor solo se muestra. */
   onEditarPorcentajeHm?: (valor: string | null) => Promise<void>;
@@ -86,9 +89,11 @@ function PorcentajeEditable({
     const trimmed = texto.trim();
     // Vacío hereda el valor del proyecto; 0 es un valor propio (0 %) y se guarda.
     if (trimmed === "") return enviar(null);
-    const pct = parsearEntradaNumerica(trimmed, ESCALA_PORCENTAJE);
-    if (pct === null || !cabeEnPorcentajeGuardado(pct)) {
-      setError(pct === null ? mensajeEntradaDecimal(trimmed) : MENSAJE_DECIMALES_PORCENTAJE);
+    const pct = parsearPorcentaje(trimmed);
+    if (pct === null || !cabeEnPorcentajeCalculo(pct)) {
+      setError(
+        pct === null ? mensajeEntradaDecimal(trimmed) : MENSAJE_DECIMALES_PORCENTAJE_CALCULO,
+      );
       return;
     }
     await enviar(porcentajeAFraccionDecimal(pct));
@@ -114,7 +119,7 @@ function PorcentajeEditable({
           <div className="flex items-center gap-1">
             {/* Texto, no `type="number"`: ese input pinta el decimal con el
                 separador del locale del navegador (en español, «12,5») y el
-                requisito es punto siempre. `parsearEntradaNumerica` en
+                requisito es punto siempre. `parsearPorcentaje` en
                 `guardar` ya acepta las dos formas. */}
             <Input
               className="h-7 w-20 text-right text-xs"
@@ -139,7 +144,7 @@ function PorcentajeEditable({
           </div>
         ) : (
           <span className="flex items-center gap-2">
-            <span className="num font-medium">{formatearPorcentaje(efectivo)}</span>
+            <span className="num font-medium">{formatearPorcentajeCalculo(efectivo)}</span>
             {propio != null && <Badge variant="secondary">Valor propio</Badge>}
           </span>
         )}
@@ -157,7 +162,7 @@ function PorcentajeEditable({
           onClick={() => enviar(null)}
         >
           Usar valor del proyecto
-          {delProyecto != null && ` (${formatearPorcentaje(delProyecto)})`}
+          {delProyecto != null && ` (${formatearPorcentajeCalculo(delProyecto)})`}
         </Button>
       )}
     </div>
@@ -166,12 +171,15 @@ function PorcentajeEditable({
 
 export function PieTotales({
   apu,
+  regla,
   onEditarPorcentajeCi,
   onEditarPorcentajeHm,
   onAbrirDesglose,
   ciIndividualHabilitado = false,
   porcentajeCiProyecto,
 }: PieTotalesProps) {
+  // Solo se separan cuando la regla hace que no sean el mismo número.
+  const precioDistinto = apu.precioUnitario !== apu.costoTotal;
   return (
     <div className="flex flex-col gap-3">
       <TarjetaTabla titulo="Costo unitario">
@@ -186,7 +194,10 @@ export function PieTotales({
             mensajeError="No se pudo guardar el % de herramienta menor"
           />
 
-          <Linea etiqueta="Costo Directo" valor={formatearMoneda(apu.costoDirecto)} />
+          <Linea
+            etiqueta="Costo Directo"
+            valor={formatearMoneda(apu.costoDirecto, decimalesDe(regla, "costoDirecto"))}
+          />
 
           <PorcentajeEditable
             etiqueta="% CI"
@@ -199,16 +210,25 @@ export function PieTotales({
             mensajeError="No se pudo guardar el % CI"
           />
 
-          <Linea etiqueta="Costo Indirecto" valor={formatearMoneda(apu.costoIndirecto)} />
+          <Linea
+            etiqueta="Costo Indirecto"
+            valor={formatearMoneda(apu.costoIndirecto, decimalesDe(regla, "costoIndirecto"))}
+          />
+
+          {precioDistinto && (
+            <Linea etiqueta="Costo Total" valor={formatearMoneda(apu.costoTotal, COSTO_TOTAL)} />
+          )}
         </div>
 
         <div className="flex items-baseline justify-between gap-3 border-t bg-muted/60 px-4 py-3.5">
           <span className="flex flex-col gap-0.5">
-            <span className="text-sm font-semibold">Costo Total</span>
+            <span className="text-sm font-semibold">
+              {precioDistinto ? "Precio unitario" : "Costo Total"}
+            </span>
             <span className="text-xs font-normal text-muted-foreground">por {apu.unidad}</span>
           </span>
           <span className="num text-2xl font-semibold tracking-tight">
-            {formatearMoneda(apu.costoTotal)}
+            {formatearMoneda(apu.precioUnitario, decimalesDe(regla, "precioUnitario"))}
           </span>
         </div>
       </TarjetaTabla>

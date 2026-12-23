@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useApuEditor } from "../hooks/useApuEditor";
-import { useParametrosCi } from "@/features/proyectos/hooks/useParametros";
+import { useParametrosCi, useReglaRedondeo } from "@/features/proyectos/hooks/useParametros";
 import { EncabezadoApu } from "./EncabezadoApu";
 import { GridSeccion } from "./GridSeccion";
 import { SelectorInsumo } from "./SelectorInsumo";
@@ -28,6 +28,7 @@ export function EditorApu({
   onEstadoCambio?: (estado: { borrador: boolean; guardando: boolean }) => void;
 }) {
   const ciProyecto = useParametrosCi(proyectoId || null);
+  const regla = useReglaRedondeo(proyectoId);
   const [encabezadoBorrador, setEncabezadoBorrador] = useState(false);
   const [etBorrador, setEtBorrador] = useState(false);
   const {
@@ -114,6 +115,7 @@ export function EditorApu({
             <GridSeccion
               key={seccion.tipo}
               seccion={seccion}
+              regla={regla}
               onEditarCelda={editarCelda}
               onRestaurarHerencia={restaurarHerencia}
               onEliminarFila={eliminarFila}
@@ -142,6 +144,7 @@ export function EditorApu({
         <div className={cn("w-full shrink-0", !compact && "xl:sticky xl:top-19 xl:w-80")}>
           <PieTotales
             apu={apu}
+            regla={regla}
             onEditarPorcentajeCi={editarPorcentajeCi}
             onEditarPorcentajeHm={editarPorcentajeHm}
             onAbrirDesglose={() => abrirDialogo(() => setDesgloseAbierto(true))}
@@ -178,6 +181,7 @@ export function EditorApu({
         onClose={() => setDesgloseAbierto(false)}
         onRestaurarFoco={restaurarFoco}
         apuId={parsedApuId}
+        regla={regla}
       />
     </>
   );

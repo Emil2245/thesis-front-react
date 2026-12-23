@@ -1,10 +1,11 @@
 import { useState, useCallback } from "react";
 import { FilaCapitulo } from "./FilaCapitulo";
 import { FilaRubro } from "./FilaRubro";
-import type { CapituloResponse, PresupuestoResponse } from "@/api/contract";
+import type { CapituloResponse, PresupuestoResponse, ReglaRedondeo } from "@/api/contract";
 
 interface ArbolPresupuestoProps {
   presupuesto: PresupuestoResponse;
+  regla?: ReglaRedondeo;
   onAgregarSub: (padreId: string) => void;
   onEditarCapitulo: (capitulo: CapituloResponse) => void;
   onEliminarCapitulo: (capitulo: CapituloResponse) => void;
@@ -16,6 +17,7 @@ interface ArbolPresupuestoProps {
 
 export function ArbolPresupuesto({
   presupuesto,
+  regla,
   onAgregarSub,
   onEditarCapitulo,
   onEliminarCapitulo,
@@ -57,6 +59,7 @@ export function ArbolPresupuesto({
               <FilaRubro
                 key={r.id}
                 rubro={r}
+                regla={regla}
                 nivel={nivel + 1}
                 onEliminar={(rubroId) => onEliminarRubro(cap.id, rubroId)}
                 onCantidadChange={(rubroId, cantidad) =>

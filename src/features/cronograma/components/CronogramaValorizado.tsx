@@ -2,6 +2,7 @@ import type { CSSProperties, ReactElement, ReactNode } from "react";
 import type {
   CapituloCronogramaResponse,
   PeriodoValorizadoResponse,
+  ReglaRedondeo,
   RubroCronogramaResponse,
   UnidadTiempo,
   ValorizadoBloqueResponse,
@@ -9,6 +10,7 @@ import type {
 import { Moneda } from "@/components/comunes/Moneda";
 import { Numero } from "@/components/comunes/Numero";
 import { formatearMoneda, formatearPuntosPorcentaje, type Decimal } from "@/lib/decimal";
+import { decimalesDe } from "@/lib/redondeo";
 import { textoActividadesIncompletas } from "./actividadesIncompletas";
 import { etiquetaPeriodo } from "./etiquetaPeriodo";
 
@@ -31,6 +33,7 @@ const BASE_COLUMN_COUNT = Object.keys(IDENTITY_WIDTHS).length;
 const TABLE_MIN_WIDTH = Object.values(IDENTITY_WIDTHS).reduce((total, width) => total + width, 0);
 
 type CronogramaValorizadoProps = {
+  regla?: ReglaRedondeo;
   valorizado: ValorizadoBloqueResponse;
   unidadTiempo: UnidadTiempo;
 };
@@ -90,6 +93,7 @@ function filaCapitulo(
   capitulo: CapituloCronogramaResponse,
   periodos: PeriodoValorizadoResponse[],
   nivel: number,
+  regla?: ReglaRedondeo,
 ): ReactElement[] {
   return [
     <tr
@@ -123,8 +127,8 @@ function filaCapitulo(
       </td>
       {celdasEstructurales(periodos)}
     </tr>,
-    ...capitulo.subcapitulos.flatMap((hijo) => filaCapitulo(hijo, periodos, nivel + 1)),
-    ...capitulo.rubros.flatMap((rubro) => filaRubro(rubro, periodos, nivel + 1)),
+    ...capitulo.subcapitulos.flatMap((hijo) => filaCapitulo(hijo, periodos, nivel + 1, regla)),
+    ...capitulo.rubros.flatMap((rubro) => filaRubro(rubro, periodos, nivel + 1, regla)),
   ];
 }
 
@@ -132,6 +136,7 @@ function filaRubro(
   rubro: RubroCronogramaResponse,
   periodos: PeriodoValorizadoResponse[],
   nivel: number,
+  regla?: ReglaRedondeo,
 ): ReactElement[] {
   return [
     <tr
@@ -170,10 +175,10 @@ function filaRubro(
         <Numero valor={rubro.cantidad} min={2} max={2} />
       </td>
       <td className="px-3 py-2 text-right font-mono text-xs tabular-nums">
-        <Moneda valor={rubro.precioUnitario} />
+        <Moneda valor={rubro.precioUnitario} dp={decimalesDe(regla, "precioUnitario")} />
       </td>
       <td className="px-3 py-2 text-right font-mono text-xs tabular-nums">
-        <Moneda valor={rubro.precioTotal} />
+        <Moneda valor={rubro.precioTotal} dp={decimalesDe(regla, "renglon")} />
       </td>
       <td className="px-3 py-2 text-right font-mono text-xs tabular-nums">
         <Moneda valor={rubro.montoTotal} />
@@ -194,8 +199,9 @@ function filaRubro(
 function filasDeCapitulos(
   capitulos: CapituloCronogramaResponse[],
   periodos: PeriodoValorizadoResponse[],
+  regla?: ReglaRedondeo,
 ): ReactElement[] {
-  return capitulos.flatMap((capitulo) => filaCapitulo(capitulo, periodos, 0));
+  return capitulos.flatMap((capitulo) => filaCapitulo(capitulo, periodos, 0, regla));
 }
 
 function filasDeResumen(periodos: PeriodoValorizadoResponse[]) {
@@ -225,10 +231,15 @@ function filasDeResumen(periodos: PeriodoValorizadoResponse[]) {
   ));
 }
 
-export function CronogramaValorizado({ valorizado, unidadTiempo }: CronogramaValorizadoProps) {
+export function CronogramaValorizado({
+  valorizado,
+  regla,
+  unidadTiempo,
+}: CronogramaValorizadoProps) {
   const { periodos, capitulos, totales } = valorizado;
   const hayRubros = tieneRubros(capitulos);
-  const filas = periodos.length > 0 && hayRubros ? filasDeCapitulos(capitulos, periodos) : [];
+  const filas =
+    periodos.length > 0 && hayRubros ? filasDeCapitulos(capitulos, periodos, regla) : [];
 
   return (
     <section aria-labelledby="cronograma-valorizado-titulo" className="space-y-3">

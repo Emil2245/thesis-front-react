@@ -3,6 +3,9 @@ import { useRef, useState } from "react";
 import { DialogoEditarApu } from "@/features/apu-editor/components/DialogoEditarApu";
 import { getApu } from "@/api/apus";
 import { qk } from "@/api/queryKeys";
+import { useReglaRedondeo } from "@/features/proyectos/hooks/useParametros";
+import { formatearNumero } from "@/lib/decimal";
+import { decimalesDe } from "@/lib/redondeo";
 import { mensajeCarga } from "../error";
 import { EstadoVacio } from "@/components/comunes/EstadoVacio";
 import { Button } from "@/components/ui/button";
@@ -26,6 +29,7 @@ export function PestanaApu({
 }) {
   const editarRef = useRef<HTMLButtonElement>(null);
   const [editorIdentidad, setEditorIdentidad] = useState<string | null>(null);
+  const regla = useReglaRedondeo(proyectoId);
   const identidad = `${apuId}-${presupuestoId}`;
   const query = useQuery({
     queryKey: presupuestoId ? qk.apuWorkspace(presupuestoId, apuId ?? "") : qk.apu(apuId ?? ""),
@@ -194,6 +198,23 @@ export function PestanaApu({
           </dt>
           <dd className="num font-semibold">{apu.costoTotal}</dd>
         </div>
+        {apu.precioUnitario !== apu.costoTotal && (
+          <div className="flex items-baseline gap-1">
+            <dt>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button type="button" className="cursor-help font-medium text-muted-foreground">
+                    PU
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent>Precio unitario</TooltipContent>
+              </Tooltip>
+            </dt>
+            <dd className="num font-semibold">
+              {formatearNumero(apu.precioUnitario, decimalesDe(regla, "precioUnitario"))}
+            </dd>
+          </div>
+        )}
         <div className="flex items-baseline gap-1">
           <dt>
             <Tooltip>

@@ -4,6 +4,7 @@ import { screen, waitFor } from "@testing-library/react";
 import { ApiError } from "@/api/problem";
 import { PieTotales } from "@/features/apu-editor/components/PieTotales";
 import { apuDetalleFixture } from "@/test/fixtures/apu";
+import { perfilesRedondeoFixture } from "@/test/fixtures/proyectos";
 import type { ApuResponse } from "@/api/contract";
 
 function apuConPorcentajePropio(): ApuResponse {
@@ -128,7 +129,7 @@ describe("PieTotales", () => {
     expect(onEditarPorcentajeCi).toHaveBeenCalledWith(esperado);
   });
 
-  it("rechaza más de dos decimales y conserva la edición si el backend falla", async () => {
+  it("rechaza más de cuatro decimales y conserva la edición si el backend falla", async () => {
     const onEditarPorcentajeCi = vi.fn(() =>
       Promise.reject(
         new ApiError({ codigo: "ci-individual-deshabilitado", mensaje: "CI deshabilitado" }, 409),
@@ -144,15 +145,15 @@ describe("PieTotales", () => {
     );
 
     await user.click(screen.getByRole("button", { name: /editar porcentaje de indirectos/i }));
-    await user.type(screen.getByRole("textbox"), ".125");
+    await user.type(screen.getByRole("textbox"), ".12345");
     await user.click(screen.getByRole("button", { name: "OK" }));
-    expect(screen.getByRole("alert")).toHaveTextContent("Máximo 2 decimales");
+    expect(screen.getByRole("alert")).toHaveTextContent("Máximo 4 decimales");
     expect(onEditarPorcentajeCi).not.toHaveBeenCalled();
 
     await user.type(screen.getByRole("textbox"), "{Backspace}");
     await user.click(screen.getByRole("button", { name: "OK" }));
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("CI deshabilitado"));
-    expect(screen.getByRole("textbox")).toHaveValue("20.12");
+    expect(screen.getByRole("textbox")).toHaveValue("20.1234");
   });
 
   it("el enlace de vuelta enseña el CI del proyecto, no el del APU", () => {
@@ -166,7 +167,7 @@ describe("PieTotales", () => {
       />,
     );
     expect(screen.getByRole("button", { name: /usar valor del proyecto/i })).toHaveTextContent(
-      "18.0000%",
+      "18.00%",
     );
   });
 
@@ -271,5 +272,44 @@ describe("PieTotales", () => {
 
     await user.click(boton);
     expect(abrir).toHaveBeenCalled();
+  });
+
+  it("acepta 12.7998 % y lo muestra sin ceros de más", async () => {
+    const onEditarPorcentajeCi = vi.fn(() => Promise.resolve());
+    const { user } = renderConProviders(
+      <PieTotales
+        apu={{
+          ...apuDetalleFixture,
+          porcentajeIndirecto: 0.127998,
+          porcentajeIndirectoEfectivo: 0.127998,
+          porcentajeHerramientaMenorEfectivo: 0.05,
+        }}
+        onEditarPorcentajeCi={onEditarPorcentajeCi}
+        onAbrirDesglose={() => {}}
+        ciIndividualHabilitado
+      />,
+    );
+
+    expect(screen.getByText("12.7998%")).toBeInTheDocument();
+    expect(screen.getByText("5.00%")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /editar porcentaje de indirectos/i }));
+    expect(screen.getByRole("textbox")).toHaveValue("12.7998");
+    await user.click(screen.getByRole("button", { name: "OK" }));
+    expect(onEditarPorcentajeCi).toHaveBeenCalledWith("0.127998");
+  });
+
+  it("separa el costo total del precio unitario cuando la regla los hace distintos", () => {
+    renderConProviders(
+      <PieTotales
+        apu={{ ...apuDetalleFixture, costoTotal: 15.424996, precioUnitario: 15.425 }}
+        regla={perfilesRedondeoFixture[5].reglaRedondeo}
+        onEditarPorcentajeCi={() => Promise.resolve()}
+        onAbrirDesglose={() => {}}
+      />,
+    );
+    expect(screen.getByText("Costo Total")).toBeInTheDocument();
+    expect(screen.getByText("$15.424996")).toBeInTheDocument();
+    expect(screen.getByText("Precio unitario")).toBeInTheDocument();
+    expect(screen.getByText("$15.42500")).toBeInTheDocument();
   });
 });

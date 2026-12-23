@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { CapituloResponse } from "@/api/contract";
 import { usePresupuesto } from "@/features/presupuesto/hooks/usePresupuesto";
+import { useReglaRedondeo } from "@/features/proyectos/hooks/useParametros";
 import { useProyecto } from "@/features/proyectos/hooks/useProyectos";
 import { useProyectoActivoId, useVersionActiva } from "@/shell/contexto";
 import { PestanaApu } from "../components/PestanaApu";
@@ -39,6 +40,7 @@ export function WorkspacePage() {
   const { data: proyecto, isPending: proyectoPendiente } = useProyecto(proyectoId);
   const { activa, isPending: versionPendiente } = useVersionActiva();
   const presupuestoQuery = usePresupuesto(activa?.presupuestoId ?? "");
+  const regla = useReglaRedondeo(proyectoId);
   const [params] = useSearchParams();
   const rubroId = params.get("rubro");
   const rubroContext = presupuestoQuery.data
@@ -119,6 +121,7 @@ export function WorkspacePage() {
                 key={presupuestoQuery.data.presupuestoId}
                 presupuesto={presupuestoQuery.data}
                 busqueda={busqueda}
+                regla={regla}
               />
             ) : null}
           </TarjetaTabla>

@@ -109,6 +109,17 @@ const parametros = {
   enumerarApus: false,
   mensajeFooter: "",
   modoCodigoRubro: "AUTOGENERADO",
+  reglaRedondeo: {
+    costoHora: null,
+    costoFila: 2,
+    subtotales: null,
+    costoDirecto: null,
+    costoIndirecto: 2,
+    precioUnitario: 2,
+    renglon: null,
+    empates: "HALF_UP",
+  },
+  perfilRedondeo: "CADA_COSTO_A_2",
 };
 const insumos = [
   {
@@ -160,6 +171,7 @@ const apusResumen = [
     unidad: "m3",
     costoDirecto: 800.0,
     costoTotal: 920.0,
+    precioUnitario: 920.0,
     vinculado: false,
   },
   {
@@ -169,6 +181,7 @@ const apusResumen = [
     unidad: "m3",
     costoDirecto: 450.0,
     costoTotal: 517.5,
+    precioUnitario: 517.5,
     vinculado: true,
   },
   {
@@ -178,6 +191,7 @@ const apusResumen = [
     unidad: "m3",
     costoDirecto: 2100.0,
     costoTotal: 2415.0,
+    precioUnitario: 2415.0,
     vinculado: true,
   },
 ];
@@ -188,6 +202,7 @@ const apuDetalle = {
   unidad: "m3",
   costoDirecto: 800,
   costoTotal: 920,
+  precioUnitario: 920,
   porcentajeIndirectoEfectivo: 0.15,
   costoIndirecto: 120,
   secciones: [
@@ -536,6 +551,18 @@ test("04-parametros", async ({ page }, testInfo) => {
   );
   await page.route(`${API}/proyectos/${PROYECTO_1}/parametros`, (route) =>
     route.fulfill(json(parametros)),
+  );
+  await page.route(`${API}/config/perfiles-redondeo`, (route) =>
+    route.fulfill(
+      json([
+        {
+          codigo: "CADA_COSTO_A_2",
+          nombre: "Cada costo a 2",
+          porDefecto: true,
+          reglaRedondeo: parametros.reglaRedondeo,
+        },
+      ]),
+    ),
   );
   await page.goto(`/proyectos/${PROYECTO_1}/parametros`, {
     waitUntil: "networkidle",

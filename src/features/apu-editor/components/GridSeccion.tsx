@@ -1,13 +1,15 @@
-import type { SeccionTipo } from "@/api/contract";
+import type { ReglaRedondeo, SeccionTipo } from "@/api/contract";
 import type { SeccionEditor } from "../hooks/useApuEditor";
 import { FilaDetalle } from "./FilaDetalle";
 import { TarjetaTabla } from "@/components/comunes/TarjetaTabla";
 import { Button } from "@/components/ui/button";
 import { formatearMoneda } from "@/lib/decimal";
+import { decimalesDe } from "@/lib/redondeo";
 import { PlusIcon } from "lucide-react";
 
 interface GridSeccionProps {
   seccion: SeccionEditor;
+  regla?: ReglaRedondeo;
   onEditarCelda: (
     detalleId: string,
     campo: "cantidad" | "rendimiento" | "precioOverride",
@@ -22,6 +24,7 @@ interface GridSeccionProps {
 
 export function GridSeccion({
   seccion,
+  regla,
   onEditarCelda,
   onRestaurarHerencia,
   onEliminarFila,
@@ -46,7 +49,7 @@ export function GridSeccion({
       accion={
         <div className="flex items-center gap-3">
           <span className="num text-sm text-muted-foreground">
-            Subtotal {formatearMoneda(seccion.subtotal)}
+            Subtotal {formatearMoneda(seccion.subtotal, decimalesDe(regla, "subtotales"))}
           </span>
           <Button
             variant="outline"
@@ -106,6 +109,7 @@ export function GridSeccion({
                 <FilaDetalle
                   key={fila.detalle.id}
                   fila={fila}
+                  regla={regla}
                   muestraRendimiento={seccion.muestraRendimiento}
                   onEditarCelda={onEditarCelda}
                   onRestaurarHerencia={onRestaurarHerencia}
