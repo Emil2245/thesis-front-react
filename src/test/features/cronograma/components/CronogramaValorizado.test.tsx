@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { CronogramaValorizado } from "@/features/cronograma/components/CronogramaValorizado";
@@ -7,6 +7,8 @@ import {
   cronogramaValorizado120PeriodosFixture,
   cronogramaVistasFixture,
 } from "@/test/fixtures/cronograma";
+import { cronogramaVistasGrandeFixture, TOTAL_RUBROS } from "@/test/fixtures/grandes";
+import { ALTO_FILA, desplazar, simularMedidas } from "@/test/medidas";
 
 function renderValorizado(
   valorizado = cronogramaVistasFixture.valorizado,
@@ -153,5 +155,28 @@ describe("CronogramaValorizado", () => {
     expect(screen.getByTestId("sin-programar")).toHaveTextContent(
       "$15.00 (1 actividad con distribución incompleta)",
     );
+  });
+});
+
+describe("CronogramaValorizado con cientos de rubros", () => {
+  simularMedidas();
+  const filas = () => document.querySelectorAll('tr[data-row-kind="rubro"]');
+
+  it("pinta solo las filas cercanas, con los resúmenes siempre al final", async () => {
+    renderValorizado(cronogramaVistasGrandeFixture.valorizado);
+    await waitFor(() => expect(filas().length).toBeGreaterThan(5));
+    expect(filas().length).toBeLessThan(60);
+
+    const tabla = screen.getByRole("table");
+    // Cabecera, tres capítulos, los rubros y los cuatro resúmenes.
+    expect(tabla).toHaveAttribute("aria-rowcount", String(TOTAL_RUBROS + 8));
+    const primera = filas()[0];
+    desplazar(tabla.parentElement!, 400 * ALTO_FILA);
+    await waitFor(() => expect(primera).not.toBeInTheDocument());
+
+    expect(filas().length).toBeGreaterThan(5);
+    const ultima = within(tabla).getAllByRole("row").at(-1);
+    expect(ultima).toHaveTextContent(/^Monto acumulado.*\$20,000\.00$/);
+    expect(ultima).toHaveAttribute("aria-rowindex", String(TOTAL_RUBROS + 8));
   });
 });

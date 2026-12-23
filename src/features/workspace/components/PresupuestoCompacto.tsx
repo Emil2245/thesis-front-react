@@ -1,4 +1,4 @@
-import { useMemo, useState, type DragEvent, type KeyboardEvent, type ReactNode } from "react";
+import { useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ChevronDown, ChevronRight, Dot, GripVerticalIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -9,6 +9,7 @@ import type {
   RubroResponse,
 } from "@/api/contract";
 import { ConfirmarDestructivo } from "@/components/comunes/ConfirmarDestructivo";
+import { FilasVirtuales } from "@/components/comunes/FilasVirtuales";
 import {
   ContextMenu,
   ContextMenuContent,
@@ -25,6 +26,7 @@ import { DialogoCapitulo } from "@/features/presupuesto/components/DialogoCapitu
 import { useCapituloMutaciones } from "@/features/presupuesto/hooks/useCapituloMutaciones";
 import { useRubroMutaciones } from "@/features/presupuesto/hooks/useRubroMutaciones";
 import { cantidadParaCampo, leerCantidad } from "@/features/presupuesto/cantidadRubro";
+import { atributosDeFila, useFilasVirtuales, type FilaMedible } from "@/hooks/useFilasVirtuales";
 import { decimalesDe } from "@/lib/redondeo";
 import { cn } from "@/lib/utils";
 
@@ -100,6 +102,36 @@ function filtrarCapitulos(capitulos: CapituloResponse[], query: string): Capitul
   });
 }
 
+type FilaPresupuesto =
+  | { tipo: "capitulo"; chapter: CapituloResponse; nivel: number }
+  | { tipo: "rubro"; rubro: RubroResponse; capituloId: string };
+
+function filasDe(
+  chapters: CapituloResponse[],
+  expandidos: Set<string>,
+  nivel = 0,
+): FilaPresupuesto[] {
+  return chapters.flatMap((chapter) => {
+    const filas: FilaPresupuesto[] = [{ tipo: "capitulo", chapter, nivel }];
+    if (!expandidos.has(chapter.id)) return filas;
+    return [
+      ...filas,
+      ...filasDe(chapter.subcapitulos, expandidos, nivel + 1),
+      ...chapter.rubros.map((rubro) => ({
+        tipo: "rubro" as const,
+        rubro,
+        capituloId: chapter.id,
+      })),
+    ];
+  });
+}
+
+/** Alto aproximado de una fila: el capítulo va en una línea y el rubro, en las que pida. */
+function altoEstimado(fila: FilaPresupuesto | undefined): number {
+  if (fila?.tipo !== "rubro") return 29;
+  return Math.max(1, Math.ceil(fila.rubro.descripcion.length / 26)) * 20 + 9;
+}
+
 export function PresupuestoCompacto({
   presupuesto,
   busqueda = "",
@@ -145,6 +177,21 @@ export function PresupuestoCompacto({
       ]),
     [capituloIds, colapsados, matchingEntries, query],
   );
+
+  const contenedor = useRef<HTMLDivElement>(null);
+  const filas = useMemo(
+    () => filasDe(capitulosVisibles, visibleExpanded),
+    [capitulosVisibles, visibleExpanded],
+  );
+  const claves = useMemo(
+    () => filas.map((fila) => (fila.tipo === "capitulo" ? fila.chapter.id : fila.rubro.id)),
+    [filas],
+  );
+  const lista = useFilasVirtuales({
+    claves,
+    contenedor,
+    altoEstimado: (indice) => altoEstimado(filas[indice]),
+  });
 
   const toggle = (id: string) => {
     setColapsados((previous) => {
@@ -241,167 +288,161 @@ export function PresupuestoCompacto({
     finalizarArrastreCapitulo();
   };
 
-  const renderChapters = (chapters: CapituloResponse[], nivel = 0): ReactNode[] =>
-    chapters.flatMap((chapter) => {
-      const isExpanded = visibleExpanded.has(chapter.id);
-      const hasChildren = chapter.subcapitulos.length > 0 || chapter.rubros.length > 0;
-      const position = findChapterPosition(presupuesto.capitulos, chapter.id);
-      const esPrimero = !position || position.index === 0;
-      const esUltimo = !position || position.index === position.siblings.length - 1;
-      return [
-        <ContextMenu key={chapter.id}>
-          <ContextMenuTrigger asChild>
-            <tr
-              className={cn(
-                "border-t",
-                nivel === 0 ? "bg-muted font-semibold" : "bg-muted/40",
-                objetivoArrastre?.id === chapter.id && "ring-1 ring-inset ring-ring",
-              )}
-              onDragOver={(event) => arrastrarSobreCapitulo(event, chapter)}
-              onDrop={(event) => soltarSobreCapitulo(event, chapter.id)}
-            >
-              <th colSpan={6} className="px-1.5 py-1 text-left">
-                <div className="flex min-w-0 items-center gap-1">
-                  <button
-                    type="button"
-                    disabled={!hasChildren}
-                    aria-label={
-                      hasChildren
-                        ? `${isExpanded ? "Contraer" : "Expandir"} ${chapter.descripcion}`
-                        : `Sin contenido ${chapter.descripcion}`
-                    }
-                    aria-expanded={hasChildren ? isExpanded : undefined}
-                    onClick={() => toggle(chapter.id)}
-                    className="inline-flex size-5 shrink-0 items-center justify-center rounded hover:bg-muted disabled:cursor-default disabled:opacity-40"
-                  >
-                    {hasChildren ? (
-                      isExpanded ? (
-                        <ChevronDown className="size-4" aria-hidden />
-                      ) : (
-                        <ChevronRight className="size-4" aria-hidden />
-                      )
+  const pintarCapitulo = (chapter: CapituloResponse, nivel: number, medible: FilaMedible) => {
+    const isExpanded = visibleExpanded.has(chapter.id);
+    const hasChildren = chapter.subcapitulos.length > 0 || chapter.rubros.length > 0;
+    const position = findChapterPosition(presupuesto.capitulos, chapter.id);
+    const esPrimero = !position || position.index === 0;
+    const esUltimo = !position || position.index === position.siblings.length - 1;
+    return (
+      <ContextMenu>
+        <ContextMenuTrigger asChild>
+          <tr
+            {...atributosDeFila(medible)}
+            className={cn(
+              "border-t",
+              nivel === 0 ? "bg-muted font-semibold" : "bg-muted/40",
+              objetivoArrastre?.id === chapter.id && "ring-1 ring-inset ring-ring",
+            )}
+            onDragOver={(event) => arrastrarSobreCapitulo(event, chapter)}
+            onDrop={(event) => soltarSobreCapitulo(event, chapter.id)}
+          >
+            <th colSpan={6} className="px-1.5 py-1 text-left">
+              <div className="flex min-w-0 items-center gap-1">
+                <button
+                  type="button"
+                  disabled={!hasChildren}
+                  aria-label={
+                    hasChildren
+                      ? `${isExpanded ? "Contraer" : "Expandir"} ${chapter.descripcion}`
+                      : `Sin contenido ${chapter.descripcion}`
+                  }
+                  aria-expanded={hasChildren ? isExpanded : undefined}
+                  onClick={() => toggle(chapter.id)}
+                  className="inline-flex size-5 shrink-0 items-center justify-center rounded hover:bg-muted disabled:cursor-default disabled:opacity-40"
+                >
+                  {hasChildren ? (
+                    isExpanded ? (
+                      <ChevronDown className="size-4" aria-hidden />
                     ) : (
-                      <Dot className="size-4 text-muted-foreground" aria-hidden />
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    draggable
-                    aria-label={`Arrastrar ${chapter.descripcion}`}
-                    title="Arrastrar para mover"
-                    onDragStart={(event) => iniciarArrastreCapitulo(event, chapter.id)}
-                    onDragEnd={finalizarArrastreCapitulo}
-                    className="inline-flex size-5 shrink-0 cursor-grab items-center justify-center rounded text-muted-foreground hover:bg-muted active:cursor-grabbing"
-                  >
-                    <GripVerticalIcon aria-hidden className="size-3.5" />
-                  </button>
-                  <span className="min-w-0 truncate">
-                    {chapter.item} · {chapter.descripcion}
-                  </span>
-                  <span className="ml-auto whitespace-nowrap font-normal text-muted-foreground">
-                    <Moneda valor={chapter.total} />
-                  </span>
-                </div>
-              </th>
-            </tr>
-          </ContextMenuTrigger>
-          <ContextMenuContent>
-            <ContextMenuItem onSelect={() => setDialogoCapitulo({ padreId: chapter.id })}>
-              Agregar subcapítulo
-            </ContextMenuItem>
-            <ContextMenuSub>
-              <ContextMenuSubTrigger disabled={!position || position.siblings.length <= 1}>
-                Mover
-              </ContextMenuSubTrigger>
-              <ContextMenuSubContent>
-                <ContextMenuItem
-                  disabled={esPrimero}
-                  onSelect={() => moverCapituloRelativo(chapter.id, -1)}
+                      <ChevronRight className="size-4" aria-hidden />
+                    )
+                  ) : (
+                    <Dot className="size-4 text-muted-foreground" aria-hidden />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  draggable
+                  aria-label={`Arrastrar ${chapter.descripcion}`}
+                  title="Arrastrar para mover"
+                  onDragStart={(event) => iniciarArrastreCapitulo(event, chapter.id)}
+                  onDragEnd={finalizarArrastreCapitulo}
+                  className="inline-flex size-5 shrink-0 cursor-grab items-center justify-center rounded text-muted-foreground hover:bg-muted active:cursor-grabbing"
                 >
-                  Mover arriba <span className="ml-auto text-xs text-muted-foreground">↑</span>
-                </ContextMenuItem>
-                <ContextMenuItem
-                  disabled={esUltimo}
-                  onSelect={() => moverCapituloRelativo(chapter.id, 1)}
-                >
-                  Mover abajo <span className="ml-auto text-xs text-muted-foreground">↓</span>
-                </ContextMenuItem>
-              </ContextMenuSubContent>
-            </ContextMenuSub>
-            <ContextMenuSeparator />
-            <ContextMenuItem variant="destructive" onSelect={() => setCapituloEliminar(chapter)}>
-              Eliminar capítulo completo
-            </ContextMenuItem>
-          </ContextMenuContent>
-        </ContextMenu>,
-        ...(isExpanded ? renderChapters(chapter.subcapitulos, nivel + 1) : []),
-        ...(isExpanded
-          ? chapter.rubros.map((rubro) => (
-              <ContextMenu key={rubro.id}>
-                <ContextMenuTrigger asChild>
-                  <tr
-                    tabIndex={0}
-                    aria-selected={selected?.id === rubro.id}
-                    onClick={() => select(rubro)}
-                    onKeyDown={(event) => activate(event, rubro)}
-                    className="cursor-pointer border-t hover:bg-muted/50 aria-selected:bg-muted"
-                  >
-                    <td className="whitespace-nowrap px-1.5 py-1">{rubro.item}</td>
-                    <td className="px-1.5 py-1">{rubro.descripcion}</td>
-                    <td className="whitespace-nowrap px-1.5 py-1">{rubro.unidad}</td>
-                    <td className="px-1 py-1 text-right">
-                      <Input
-                        key={`${rubro.id}-${rubro.cantidad}`}
-                        type="text"
-                        inputMode="decimal"
-                        aria-label={`Cantidad de ${rubro.descripcion}`}
-                        defaultValue={cantidadParaCampo(rubro.cantidad)}
-                        className="h-6 min-w-0 border-transparent bg-transparent px-1 py-0.5 text-right text-sm shadow-none focus-visible:border-ring focus-visible:bg-background"
-                        onClick={(event) => event.stopPropagation()}
-                        onKeyDown={(event) => event.stopPropagation()}
-                        onBlur={(event) => {
-                          const lectura = leerCantidad(event.currentTarget.value, rubro.cantidad);
-                          if (lectura.estado === "nueva") {
-                            actualizarCantidad.mutate({
-                              capituloId: chapter.id,
-                              rubroId: rubro.id,
-                              cantidad: lectura.cantidad,
-                            });
-                            return;
-                          }
-                          if (lectura.estado === "invalida") toast.error(lectura.mensaje);
-                          event.currentTarget.value = cantidadParaCampo(rubro.cantidad);
-                        }}
-                      />
-                    </td>
-                    <td className="whitespace-nowrap px-1.5 py-1 text-right">
-                      <Moneda
-                        valor={rubro.precioUnitario}
-                        dp={decimalesDe(regla, "precioUnitario")}
-                      />
-                    </td>
-                    <td className="whitespace-nowrap px-1.5 py-1 text-right">
-                      <Moneda valor={rubro.precioTotal} dp={decimalesDe(regla, "renglon")} />
-                    </td>
-                  </tr>
-                </ContextMenuTrigger>
-                <ContextMenuContent>
-                  <ContextMenuItem onSelect={() => select(rubro)}>
-                    Ver detalle del APU
-                  </ContextMenuItem>
-                  <ContextMenuSeparator />
-                  <ContextMenuItem
-                    variant="destructive"
-                    onSelect={() => setRubroEliminar({ capituloId: chapter.id, rubro })}
-                  >
-                    Eliminar APU del presupuesto
-                  </ContextMenuItem>
-                </ContextMenuContent>
-              </ContextMenu>
-            ))
-          : []),
-      ];
-    });
+                  <GripVerticalIcon aria-hidden className="size-3.5" />
+                </button>
+                <span className="min-w-0 truncate">
+                  {chapter.item} · {chapter.descripcion}
+                </span>
+                <span className="ml-auto whitespace-nowrap font-normal text-muted-foreground">
+                  <Moneda valor={chapter.total} />
+                </span>
+              </div>
+            </th>
+          </tr>
+        </ContextMenuTrigger>
+        <ContextMenuContent>
+          <ContextMenuItem onSelect={() => setDialogoCapitulo({ padreId: chapter.id })}>
+            Agregar subcapítulo
+          </ContextMenuItem>
+          <ContextMenuSub>
+            <ContextMenuSubTrigger disabled={!position || position.siblings.length <= 1}>
+              Mover
+            </ContextMenuSubTrigger>
+            <ContextMenuSubContent>
+              <ContextMenuItem
+                disabled={esPrimero}
+                onSelect={() => moverCapituloRelativo(chapter.id, -1)}
+              >
+                Mover arriba <span className="ml-auto text-xs text-muted-foreground">↑</span>
+              </ContextMenuItem>
+              <ContextMenuItem
+                disabled={esUltimo}
+                onSelect={() => moverCapituloRelativo(chapter.id, 1)}
+              >
+                Mover abajo <span className="ml-auto text-xs text-muted-foreground">↓</span>
+              </ContextMenuItem>
+            </ContextMenuSubContent>
+          </ContextMenuSub>
+          <ContextMenuSeparator />
+          <ContextMenuItem variant="destructive" onSelect={() => setCapituloEliminar(chapter)}>
+            Eliminar capítulo completo
+          </ContextMenuItem>
+        </ContextMenuContent>
+      </ContextMenu>
+    );
+  };
+
+  const pintarRubro = (rubro: RubroResponse, capituloId: string, medible: FilaMedible) => (
+    <ContextMenu>
+      <ContextMenuTrigger asChild>
+        <tr
+          {...atributosDeFila(medible)}
+          tabIndex={0}
+          aria-selected={selected?.id === rubro.id}
+          onClick={() => select(rubro)}
+          onKeyDown={(event) => activate(event, rubro)}
+          className="cursor-pointer border-t hover:bg-muted/50 aria-selected:bg-muted"
+        >
+          <td className="whitespace-nowrap px-1.5 py-1">{rubro.item}</td>
+          <td className="px-1.5 py-1">{rubro.descripcion}</td>
+          <td className="whitespace-nowrap px-1.5 py-1">{rubro.unidad}</td>
+          <td className="px-1 py-1 text-right">
+            <Input
+              key={`${rubro.id}-${rubro.cantidad}`}
+              type="text"
+              inputMode="decimal"
+              aria-label={`Cantidad de ${rubro.descripcion}`}
+              defaultValue={cantidadParaCampo(rubro.cantidad)}
+              className="h-6 min-w-0 border-transparent bg-transparent px-1 py-0.5 text-right text-sm shadow-none focus-visible:border-ring focus-visible:bg-background"
+              onClick={(event) => event.stopPropagation()}
+              onKeyDown={(event) => event.stopPropagation()}
+              onBlur={(event) => {
+                const lectura = leerCantidad(event.currentTarget.value, rubro.cantidad);
+                if (lectura.estado === "nueva") {
+                  actualizarCantidad.mutate({
+                    capituloId,
+                    rubroId: rubro.id,
+                    cantidad: lectura.cantidad,
+                  });
+                  return;
+                }
+                if (lectura.estado === "invalida") toast.error(lectura.mensaje);
+                event.currentTarget.value = cantidadParaCampo(rubro.cantidad);
+              }}
+            />
+          </td>
+          <td className="whitespace-nowrap px-1.5 py-1 text-right">
+            <Moneda valor={rubro.precioUnitario} dp={decimalesDe(regla, "precioUnitario")} />
+          </td>
+          <td className="whitespace-nowrap px-1.5 py-1 text-right">
+            <Moneda valor={rubro.precioTotal} dp={decimalesDe(regla, "renglon")} />
+          </td>
+        </tr>
+      </ContextMenuTrigger>
+      <ContextMenuContent>
+        <ContextMenuItem onSelect={() => select(rubro)}>Ver detalle del APU</ContextMenuItem>
+        <ContextMenuSeparator />
+        <ContextMenuItem
+          variant="destructive"
+          onSelect={() => setRubroEliminar({ capituloId, rubro })}
+        >
+          Eliminar APU del presupuesto
+        </ContextMenuItem>
+      </ContextMenuContent>
+    </ContextMenu>
+  );
 
   const confirmarCrearCapitulo = (descripcion: string) => {
     const padreId = dialogoCapitulo?.padreId;
@@ -440,8 +481,15 @@ export function PresupuestoCompacto({
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <div className="scrollbar-discreet min-h-0 min-w-0 flex-1 overflow-x-auto overflow-y-hidden">
         <div className="flex h-full min-w-[500px] flex-col">
-          <div className="scrollbar-discreet min-h-0 flex-1 overflow-y-auto">
-            <table className="w-full table-fixed text-sm">
+          <div
+            ref={contenedor}
+            className="scrollbar-discreet min-h-0 flex-1 overflow-y-auto"
+            {...lista.propsContenedor}
+          >
+            <table
+              aria-rowcount={lista.virtual ? filas.length + 1 : undefined}
+              className="w-full table-fixed text-sm"
+            >
               <caption className="sr-only">Árbol compacto del presupuesto</caption>
               <colgroup>
                 <col className="w-[4.5rem]" />
@@ -452,7 +500,10 @@ export function PresupuestoCompacto({
                 <col className="w-[5.5rem]" />
               </colgroup>
               <thead>
-                <tr className="border-b text-left text-xs text-muted-foreground">
+                <tr
+                  aria-rowindex={lista.virtual ? 1 : undefined}
+                  className="border-b text-left text-xs text-muted-foreground"
+                >
                   <th className="px-1.5 py-1">Ítem</th>
                   <th className="px-1.5 py-1">Descripción</th>
                   <th className="px-1.5 py-1">Und.</th>
@@ -461,7 +512,18 @@ export function PresupuestoCompacto({
                   <th className="px-1.5 py-1 text-right">Parcial</th>
                 </tr>
               </thead>
-              <tbody>{renderChapters(capitulosVisibles)}</tbody>
+              <tbody>
+                <FilasVirtuales filas={lista.filas} final={lista.final} columnas={6}>
+                  {(indice) => {
+                    const fila = filas[indice];
+                    if (!fila) return null;
+                    const medible = lista.medibleDe(indice);
+                    return fila.tipo === "capitulo"
+                      ? pintarCapitulo(fila.chapter, fila.nivel, medible)
+                      : pintarRubro(fila.rubro, fila.capituloId, medible);
+                  }}
+                </FilasVirtuales>
+              </tbody>
             </table>
           </div>
           <div className="flex shrink-0 items-center justify-end gap-2 border-t bg-card px-1.5 py-1.5 text-sm shadow-[0_-4px_10px_-8px_var(--foreground)]">
