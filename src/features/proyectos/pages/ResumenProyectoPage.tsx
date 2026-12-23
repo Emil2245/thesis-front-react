@@ -28,6 +28,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { TriangleAlertIcon, PencilIcon, Trash2Icon, BookmarkIcon } from "lucide-react";
 import { MoreHorizontalIcon } from "lucide-react";
+import {
+  AccionDisponibleParaCopiar,
+  DialogoDisponibleParaCopiar,
+  InsigniaDisponibleParaCopiar,
+} from "../components/DisponibleParaCopiar";
 import { DialogoEditarProyecto } from "../components/DialogoEditarProyecto";
 import { DialogoGuardarComoPlantilla } from "../components/DialogoGuardarComoPlantilla";
 import { useVersionActiva } from "@/shell/contexto";
@@ -43,6 +48,7 @@ export function ResumenProyectoPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { data: proyecto, isPending } = useProyecto(proyectoId);
   const [guardarPlantillaAbierto, setGuardarPlantillaAbierto] = useState(false);
+  const [marcando, setMarcando] = useState(false);
   const eliminar = useEliminarProyecto();
   const { presupuestoId, activa } = useVersionActiva();
   const { data: presupuesto } = usePresupuesto(presupuestoId ?? "");
@@ -62,7 +68,12 @@ export function ResumenProyectoPage() {
     <>
       <EncabezadoPagina
         titulo={proyecto.nombreProyecto}
-        insignia={<ChipEstado estado={proyecto.estado} />}
+        insignia={
+          <>
+            <ChipEstado estado={proyecto.estado} />
+            <InsigniaDisponibleParaCopiar proyecto={proyecto} />
+          </>
+        }
         meta={
           <>
             <span className="font-mono text-xs">{proyecto.codigo}</span>
@@ -97,10 +108,14 @@ export function ResumenProyectoPage() {
                   <MoreHorizontalIcon />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-52">
+              <DropdownMenuContent align="end" className="w-auto min-w-52">
                 <DropdownMenuItem onClick={() => setGuardarPlantillaAbierto(true)}>
                   <BookmarkIcon /> Guardar como plantilla
                 </DropdownMenuItem>
+                <AccionDisponibleParaCopiar
+                  proyecto={proyecto}
+                  onElegir={() => setMarcando(true)}
+                />
                 <ConfirmarDestructivo
                   titulo="Eliminar proyecto"
                   descripcion={`¿Eliminar "${proyecto.nombreProyecto}"? Esta acción no se puede deshacer.`}
@@ -219,6 +234,10 @@ export function ResumenProyectoPage() {
         onClose={() => setGuardarPlantillaAbierto(false)}
         proyectoId={proyectoId}
       />
+
+      {marcando && (
+        <DialogoDisponibleParaCopiar proyecto={proyecto} onClose={() => setMarcando(false)} />
+      )}
 
       {/* Plan 067: el botón Editar ya navegaba a `?editar=true` y nadie leía el
           parámetro. `replace: true` al cerrar, o el botón "atrás" lo reabre. */}

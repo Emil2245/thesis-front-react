@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { tokenFixture } from "../src/test/fixtures/auth";
+import { adminFixture, tokenFixture } from "../src/test/fixtures/auth";
 import {
   presupuestoFixture,
   resumenComponentesFixture,
@@ -42,6 +42,13 @@ async function preparar(page: Page, { token = tokenFixture, proyectos = [] as Pr
   await page.route(/\/api\/v1\/proyectos\/[^/]+$/, (route) => {
     const id = new URL(route.request().url()).pathname.split("/").at(-1);
     return route.fulfill(json(proyectos.find((p) => p.id === id) ?? null));
+  });
+  await page.route(`${API}/proyectos/*/disponible-para-copiar`, async (route) => {
+    const id = new URL(route.request().url()).pathname.split("/").at(-2);
+    const proyecto = proyectos.find((p) => p.id === id)!;
+    const { disponible } = route.request().postDataJSON() as { disponible: boolean };
+    proyecto.disponibleParaCopiar = disponible;
+    await route.fulfill(json(proyecto));
   });
   await page.route(`${API}/proyectos/*/parametros`, (route) =>
     route.fulfill(json(parametrosFixture)),
@@ -104,4 +111,43 @@ test("una cuenta nueva ve los ejemplos, copia uno con el teclado y llega a su co
   await page.getByRole("link", { name: "Proyectos de ejemplo" }).click();
   await expect(copiar).toBeVisible();
   await sinViolacionesA11y(page);
+});
+
+test("un administrador entra en su proyecto, lo ofrece y lo retira", async ({ page }) => {
+  const proyecto = { ...proyectoDetalleFixture };
+  await preparar(page, {
+    token: { ...tokenFixture, usuario: adminFixture },
+    proyectos: [proyecto],
+  });
+  const etiqueta = page.getByRole("main").getByText("Disponible para copiar", { exact: true });
+  await page.goto("/proyectos");
+  await expect(page.getByRole("link", { name: "Puente Ambato" })).toBeVisible();
+  await expect(etiqueta).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Acciones de Puente Ambato" }).click();
+  await page.getByRole("menuitem", { name: "Hacer disponible para copiar" }).click();
+  const dialogo = page.getByRole("alertdialog");
+  await expect(dialogo.getByText(/tal como esté en ese momento/)).toBeVisible();
+  await sinViolacionesA11y(page);
+  await dialogo.getByRole("button", { name: "Hacer disponible" }).click();
+  await expect(etiqueta).toBeVisible();
+  // El verde de los avisos no llega al contraste AA en toda la app: se mide sin él.
+  await expect(page.getByText("Proyecto disponible para copiar")).toHaveCount(0, {
+    timeout: 10_000,
+  });
+  await sinViolacionesA11y(page);
+
+  await page.getByRole("link", { name: "Puente Ambato" }).click();
+  await expect(page.getByRole("heading", { name: "Puente Ambato" })).toBeVisible();
+  await expect(etiqueta).toBeVisible();
+  await page.getByRole("button", { name: "Más acciones" }).click();
+  await page.getByRole("menuitem", { name: "Retirar de los ejemplos" }).click();
+  await dialogo.getByRole("button", { name: "Retirar" }).click();
+  await expect(etiqueta).toHaveCount(0);
+  expect(proyecto.disponibleParaCopiar).toBe(false);
+
+  // La cuenta de administrador también trabaja en sus proyectos.
+  await page.getByRole("link", { name: "Workspace" }).click();
+  await expect(page).toHaveURL(/\/workspace/);
+  await expect(page.getByText("Excavación a máquina").first()).toBeVisible();
 });

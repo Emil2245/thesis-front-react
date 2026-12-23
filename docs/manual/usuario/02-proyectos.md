@@ -303,6 +303,39 @@ firmantes; agrégalos tú (§2.3).
 
 ---
 
+## 2.7 Ofrecer un proyecto como ejemplo
+
+**Quién puede hacerlo:** solo un administrador, con sus propios proyectos. Los demás usuarios no ven
+esta acción.
+
+**Antes de empezar**
+
+- Terminar el proyecto y revisarlo: quien lo copie se lleva lo que haya en ese momento, aunque esté
+  a medio editar.
+
+**Pasos**
+
+1. Abre el menú **⋯** del proyecto: en su fila de la pantalla **Proyectos**, o con **Más acciones**
+   dentro del propio proyecto.
+
+2. Pulsa **Hacer disponible para copiar**, lee lo que implica y confirma con **Hacer disponible**.
+
+3. Para dejar de ofrecerlo, abre el mismo menú, pulsa **Retirar de los ejemplos** y confirma con
+   **Retirar**.
+
+**Si algo sale mal**
+
+- _"No se pudo guardar el cambio"_ → inténtalo de nuevo; el proyecto sigue como estaba.
+
+**Al terminar:** el proyecto lleva la etiqueta **Disponible para copiar** en la lista y en su resumen,
+que solo ves tú, y cualquier usuario puede crear su copia (§2.6). Nadie más puede abrir ni editar tu
+original, y los firmantes no se copian. Si lo retiras o lo cambias, las copias ya hechas siguen igual.
+
+> Para cambiar un ejemplo sin que nadie se lleve una versión a medias, retíralo mientras lo editas y
+> vuelve a ofrecerlo al terminar.
+
+---
+
 ## Lo que todavía no está disponible
 
 - **Editar un proyecto** desde el botón **Editar** del resumen abre el formulario con los mismos

@@ -9,6 +9,11 @@ import { TarjetaTabla } from "@/components/comunes/TarjetaTabla";
 import { useEliminarProyecto, useProyectos } from "../hooks/useProyectos";
 import { useProyectosEjemplo } from "../hooks/useProyectosEjemplo";
 import { AsistenteCrearProyecto } from "../components/AsistenteCrearProyecto";
+import {
+  AccionDisponibleParaCopiar,
+  DialogoDisponibleParaCopiar,
+  InsigniaDisponibleParaCopiar,
+} from "../components/DisponibleParaCopiar";
 import { ProyectosEjemplo } from "../components/ProyectosEjemplo";
 import {
   Table,
@@ -78,6 +83,7 @@ export function ListaProyectosPage() {
 
   const eliminar = useEliminarProyecto();
   const [asistenteAbierto, setAsistenteAbierto] = useState(false);
+  const [marcandoId, setMarcandoId] = useState<string | null>(null);
 
   const manejarCambioBusqueda = (valor: string) => {
     setQ(valor);
@@ -135,6 +141,7 @@ export function ListaProyectosPage() {
   }
 
   const total = data.contenido.length;
+  const marcando = data.contenido.find((p) => p.id === marcandoId);
   const enProceso = data.contenido.filter((p) => p.estado === "EN_PROCESO").length;
 
   return (
@@ -239,9 +246,12 @@ export function ListaProyectosPage() {
                   {p.codigo}
                 </TableCell>
                 <TableCell>
-                  <Link to={`/proyectos/${p.id}`} className="font-medium hover:underline">
-                    {p.nombreProyecto}
-                  </Link>
+                  <span className="flex items-center gap-2">
+                    <Link to={`/proyectos/${p.id}`} className="font-medium hover:underline">
+                      {p.nombreProyecto}
+                    </Link>
+                    <InsigniaDisponibleParaCopiar proyecto={p} />
+                  </span>
                 </TableCell>
                 <TableCell>
                   <ChipEstado estado={p.estado} />
@@ -252,14 +262,22 @@ export function ListaProyectosPage() {
                 <TableCell>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon-sm">
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={`Acciones de ${p.nombreProyecto}`}
+                      >
                         <MoreHorizontalIcon />
                       </Button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
+                    <DropdownMenuContent align="end" className="w-auto">
                       <DropdownMenuItem onClick={() => navigate(`/proyectos/${p.id}`)}>
                         <ExternalLinkIcon /> Abrir
                       </DropdownMenuItem>
+                      <AccionDisponibleParaCopiar
+                        proyecto={p}
+                        onElegir={() => setMarcandoId(p.id)}
+                      />
                       <ConfirmarDestructivo
                         titulo="Eliminar proyecto"
                         descripcion={`¿Eliminar "${p.nombreProyecto}"? Esta acción no se puede deshacer.`}
@@ -281,6 +299,10 @@ export function ListaProyectosPage() {
           </TableBody>
         </Table>
       </TarjetaTabla>
+
+      {marcando && (
+        <DialogoDisponibleParaCopiar proyecto={marcando} onClose={() => setMarcandoId(null)} />
+      )}
 
       <AsistenteCrearProyecto
         abierto={asistenteAbierto}

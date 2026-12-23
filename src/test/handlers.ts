@@ -414,6 +414,18 @@ export const handlers = [
     async ({ request }) =>
       (await soloCampos(request, ...CAMPOS_PROYECTO)) ?? HttpResponse.json(proyectoDetalleFixture),
   ),
+  http.put(`${API}/proyectos/:id/disponible-para-copiar`, async ({ request, params }) => {
+    const cuerpo: unknown = await request.json().catch(() => null);
+    if (
+      !esRegistro(cuerpo) ||
+      !camposExactos(cuerpo, ["disponible"]) ||
+      typeof cuerpo.disponible !== "boolean"
+    )
+      return problema(400, "validacion", "disponible es obligatorio");
+    const proyecto = proyectosFixture.find((p) => p.id === params.id);
+    if (!proyecto) return problema(404, "no-encontrado", "Proyecto no encontrado");
+    return HttpResponse.json({ ...proyecto, disponibleParaCopiar: cuerpo.disponible });
+  }),
   http.delete(`${API}/proyectos/:id`, () => new HttpResponse(null, { status: 204 })),
 
   // ———— Proyectos de ejemplo (plan 055 del backend) ————
