@@ -19,6 +19,7 @@ import {
   type Decimal,
 } from "@/lib/decimal";
 import { decimalesDe } from "@/lib/redondeo";
+import { cn } from "@/lib/utils";
 import { textoActividadesIncompletas } from "./actividadesIncompletas";
 import { etiquetaPeriodo } from "./etiquetaPeriodo";
 
@@ -39,6 +40,29 @@ const IDENTITY_WIDTHS = {
 } as const;
 const BASE_COLUMN_COUNT = Object.keys(IDENTITY_WIDTHS).length;
 const TABLE_MIN_WIDTH = Object.values(IDENTITY_WIDTHS).reduce((total, width) => total + width, 0);
+
+/**
+ * La columna Ítem crece con los códigos largos («2.10.3.15»), así que Descripción se fija donde
+ * esa columna termina de verdad. En pantallas estrechas solo se fija Ítem: las dos no dejarían
+ * sitio para los períodos.
+ */
+const ESTILO_DESCRIPCION: CSSProperties = {
+  left: `var(--ancho-item, ${IDENTITY_WIDTHS.item}px)`,
+  width: IDENTITY_WIDTHS.descripcion,
+};
+const FONDO_CAPITULO = "bg-[color-mix(in_oklab,var(--muted)_20%,var(--background))]";
+
+/** Ref de la cabecera Ítem: anota su ancho en la tabla, sin volver a pintar las filas. */
+function medirItem(celda: HTMLTableCellElement | null) {
+  const tabla = celda?.closest("table");
+  if (!celda || !tabla) return;
+  const medir = () =>
+    tabla.style.setProperty("--ancho-item", `${Math.floor(celda.getBoundingClientRect().width)}px`);
+  medir();
+  const observador = new ResizeObserver(medir);
+  observador.observe(celda);
+  return () => observador.disconnect();
+}
 
 type CronogramaValorizadoProps = {
   regla?: ReglaRedondeo;
@@ -232,7 +256,10 @@ const FilaCapitulo = memo(function FilaCapitulo({
     >
       <th
         scope="row"
-        className="sticky left-0 z-20 border-r bg-muted/20 px-3 py-2 text-left font-semibold"
+        className={cn(
+          "sticky left-0 z-20 border-r px-3 py-2 text-left font-semibold",
+          FONDO_CAPITULO,
+        )}
         style={{ width: IDENTITY_WIDTHS.item }}
       >
         <span
@@ -243,8 +270,8 @@ const FilaCapitulo = memo(function FilaCapitulo({
         </span>
       </th>
       <td
-        className="sticky z-20 border-r bg-muted/20 px-3 py-2 font-semibold"
-        style={{ left: IDENTITY_WIDTHS.item, width: IDENTITY_WIDTHS.descripcion }}
+        className={cn("sticky z-20 border-r px-3 py-2 font-semibold max-lg:static", FONDO_CAPITULO)}
+        style={ESTILO_DESCRIPCION}
       >
         <span style={indentacion(nivel)} className="inline-block">
           {capitulo.descripcion}
@@ -285,8 +312,8 @@ const FilaRubro = memo(function FilaRubro({
         </span>
       </th>
       <td
-        className="sticky z-20 border-r bg-background px-3 py-2"
-        style={{ left: IDENTITY_WIDTHS.item, width: IDENTITY_WIDTHS.descripcion }}
+        className="sticky z-20 border-r bg-background px-3 py-2 max-lg:static"
+        style={ESTILO_DESCRIPCION}
       >
         <span style={indentacion(nivel)} className="inline-block">
           {rubro.descripcion}
@@ -334,10 +361,11 @@ function filasDeResumen(periodos: PeriodoValorizadoResponse[], primera?: number)
       <th
         scope="row"
         colSpan={BASE_COLUMN_COUNT}
-        className="sticky left-0 z-20 border-r bg-muted/30 px-3 py-2 text-left text-xs font-medium"
+        className="border-r px-3 py-2 text-left text-xs font-medium"
         style={{ width: TABLE_MIN_WIDTH }}
       >
-        {resumen.etiqueta}
+        {/* Se fija el texto y no la celda, que abarca siete columnas y taparía los montos. */}
+        <span className="sticky left-3">{resumen.etiqueta}</span>
       </th>
       {periodos.map((periodo) => (
         <td
@@ -405,19 +433,20 @@ export function CronogramaValorizado({
               <col style={{ width: IDENTITY_WIDTHS.montoValorizado }} />
               <col span={periodos.length} style={{ width: PERIOD_WIDTH }} />
             </colgroup>
-            <thead className="sticky top-0 z-30 bg-muted/95">
+            <thead className="sticky top-0 z-30 bg-muted">
               <tr className="border-b" aria-rowindex={lista.virtual ? 1 : undefined}>
                 <th
                   scope="col"
-                  className="sticky left-0 z-40 border-r bg-muted/95 px-3 py-2 text-left font-medium"
+                  ref={medirItem}
+                  className="sticky left-0 z-40 border-r bg-muted px-3 py-2 text-left font-medium"
                   style={{ width: IDENTITY_WIDTHS.item }}
                 >
                   Ítem
                 </th>
                 <th
                   scope="col"
-                  className="sticky z-40 border-r bg-muted/95 px-3 py-2 text-left font-medium"
-                  style={{ left: IDENTITY_WIDTHS.item, width: IDENTITY_WIDTHS.descripcion }}
+                  className="sticky z-40 border-r bg-muted px-3 py-2 text-left font-medium max-lg:static"
+                  style={ESTILO_DESCRIPCION}
                 >
                   Descripción
                 </th>

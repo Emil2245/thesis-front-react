@@ -24,7 +24,7 @@ export function Topbar() {
   const proyectoId = pathname.match(/\/proyectos\/([0-9a-fA-F-]{36})/)?.[1] ?? null;
 
   return (
-    <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b bg-background px-4">
+    <header className="sticky top-0 z-10 flex min-h-14 shrink-0 items-center gap-2 border-b bg-background px-4 max-sm:flex-wrap max-sm:py-2">
       <SidebarTrigger className="-ml-1" />
       <Separator
         orientation="vertical"
@@ -33,7 +33,7 @@ export function Topbar() {
       <Breadcrumbs />
 
       {necesitaSelectorVersion(pathname, proyectoId) && (
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-2 max-sm:w-full">
           <SelectorVersion />
         </div>
       )}

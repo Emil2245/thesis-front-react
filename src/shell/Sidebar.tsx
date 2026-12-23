@@ -199,7 +199,7 @@ export function AppSidebar() {
             <SidebarSeparator />
             <SidebarGroup>
               <SidebarGroupLabel title={proyecto?.nombreProyecto}>
-                {proyecto?.nombreProyecto ?? "Proyecto"}
+                <span className="truncate">{proyecto?.nombreProyecto ?? "Proyecto"}</span>
               </SidebarGroupLabel>
               <SidebarGroupContent>
                 <SidebarMenu>

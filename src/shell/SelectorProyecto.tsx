@@ -23,7 +23,8 @@ export function SelectorProyecto({ nombre }: { nombre: string }) {
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label="Seleccionar proyecto"
-        className="flex max-w-64 items-center gap-1 rounded-md px-1.5 py-0.5 text-sm font-medium text-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 aria-expanded:bg-muted"
+        title={nombre}
+        className="flex min-w-0 max-w-64 items-center gap-1 rounded-md px-1.5 py-0.5 text-sm font-medium text-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 aria-expanded:bg-muted"
       >
         <span className="truncate">{nombre}</span>
         <ChevronsUpDownIcon className="size-3.5 shrink-0 text-muted-foreground" />
@@ -35,7 +36,7 @@ export function SelectorProyecto({ nombre }: { nombre: string }) {
           {data?.contenido.map((p) => (
             <DropdownMenuItem key={p.id} onClick={() => navigate(`/proyectos/${p.id}`)}>
               <span className="font-mono text-xs text-muted-foreground">{p.codigo}</span>
-              <span className="truncate">{p.nombreProyecto}</span>
+              <span className="min-w-0">{p.nombreProyecto}</span>
             </DropdownMenuItem>
           ))}
         </DropdownMenuGroup>

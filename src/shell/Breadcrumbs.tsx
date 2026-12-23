@@ -61,7 +61,7 @@ export function Breadcrumbs() {
   });
 
   return (
-    <Breadcrumb className="min-w-0">
+    <Breadcrumb className="min-w-0 flex-1">
       <BreadcrumbList className="flex-nowrap">
         {dentroDeProyecto && (
           <>

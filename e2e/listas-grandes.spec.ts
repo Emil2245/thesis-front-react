@@ -242,3 +242,50 @@ test("el espacio de trabajo pinta pocos elementos y no pierde lo que se está es
     .poll(() => guardados)
     .toEqual([{ id: idRubroGrande(3), cuerpo: { cantidad: "12.5" } }]);
 });
+
+for (const [pantalla, viewport] of [
+  ["escritorio", { width: 1280, height: 720 }],
+  ["móvil", { width: 390, height: 800 }],
+] as const) {
+  test(`con un nombre largo y códigos hondos nada se monta encima (${pantalla})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await preparar(page);
+    const nombreProyecto =
+      "CONSTRUCCIÓN DEL CENTRO DE SALUD TIPO B CON OBRAS EXTERIORES Y CERRAMIENTO PERIMETRAL";
+    await page.route(`${API}/proyectos/${PROYECTO_1}`, (route) =>
+      route.fulfill(json({ ...proyectoDetalleFixture, nombreProyecto })),
+    );
+    await abrirCronograma(page);
+    const cajaDe = async (elemento: Locator) => (await elemento.boundingBox())!;
+
+    const proyecto = await cajaDe(page.getByRole("button", { name: "Seleccionar proyecto" }));
+    const pagina = await cajaDe(
+      page.getByRole("navigation", { name: "breadcrumb" }).getByText("Cronograma"),
+    );
+    const version = await cajaDe(page.getByRole("combobox", { name: "Seleccionar versión" }));
+    expect(proyecto.x + proyecto.width).toBeLessThanOrEqual(pagina.x);
+    if (version.y < pagina.y + pagina.height) {
+      expect(pagina.x + pagina.width).toBeLessThanOrEqual(version.x);
+    }
+
+    await page.getByRole("tab", { name: "Cronograma valorizado" }).click();
+    const matriz = page.getByRole("table", { name: /Matriz del cronograma/ });
+    await contenedorDe(matriz).evaluate((caja) => {
+      caja.scrollLeft = 160;
+    });
+    const item = await cajaDe(matriz.getByRole("columnheader", { name: "Ítem" }));
+    const siguiente = matriz.getByRole("columnheader", {
+      name: pantalla === "móvil" ? "Unidad" : "Descripción",
+    });
+    expect((await cajaDe(siguiente)).x).toBeGreaterThanOrEqual(item.x + item.width - 1);
+
+    if (pantalla === "móvil")
+      await page.getByRole("button", { name: "Toggle Sidebar" }).first().click();
+    const menu = page.getByTitle(nombreProyecto).and(page.locator("[data-sidebar=group-label]"));
+    const nombre = await cajaDe(menu.locator("span"));
+    const resumen = await cajaDe(page.getByRole("link", { name: "Resumen", exact: true }));
+    expect(nombre.y + nombre.height).toBeLessThanOrEqual(resumen.y);
+  });
+}
