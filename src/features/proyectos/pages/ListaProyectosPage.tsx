@@ -253,7 +253,7 @@ export function ListaProyectosPage() {
                 <TableCell className="font-mono text-xs text-muted-foreground">
                   {p.codigo}
                 </TableCell>
-                <TableCell>
+                <TableCell className="whitespace-normal">
                   <span className="flex items-center gap-2">
                     <Link to={`/proyectos/${p.id}`} className="font-medium hover:underline">
                       {p.nombreProyecto}

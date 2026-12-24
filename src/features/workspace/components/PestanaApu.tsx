@@ -4,8 +4,8 @@ import { DialogoEditarApu } from "@/features/apu-editor/components/DialogoEditar
 import { getApu } from "@/api/apus";
 import { qk } from "@/api/queryKeys";
 import { useReglaRedondeo } from "@/features/proyectos/hooks/useParametros";
-import { formatearNumero } from "@/lib/decimal";
-import { decimalesDe } from "@/lib/redondeo";
+import { formatearMoneda, formatearPorcentajeCalculo } from "@/lib/decimal";
+import { COSTO_TOTAL, decimalesDe } from "@/lib/redondeo";
 import { mensajeCarga } from "../error";
 import { EstadoVacio } from "@/components/comunes/EstadoVacio";
 import { Button } from "@/components/ui/button";
@@ -103,7 +103,9 @@ export function PestanaApu({
             >
               <div className="flex flex-wrap justify-between gap-x-2 border-b pb-1 text-xs font-medium">
                 <h3 id={`seccion-${seccion.tipo}`}>{etiquetas[seccion.tipo]}</h3>
-                <span>Subtotal: {seccion.subtotal}</span>
+                <span>
+                  Subtotal: {formatearMoneda(seccion.subtotal, decimalesDe(regla, "subtotales"))}
+                </span>
               </div>
               <div className="scrollbar-discreet max-h-80 overflow-auto border border-border">
                 <table className="w-full table-auto border-collapse text-left text-xs [&_th]:border [&_th]:border-border [&_td]:border [&_td]:border-border [&_td]:px-1 [&_td]:py-1 [&_td]:align-top">
@@ -146,9 +148,11 @@ export function PestanaApu({
                           {detalle.rendimiento ?? "—"}
                         </td>
                         <td className="num w-px text-right whitespace-nowrap">
-                          {detalle.precioEfectivo}
+                          {formatearMoneda(detalle.precioEfectivo, COSTO_TOTAL)}
                         </td>
-                        <td className="num w-px text-right whitespace-nowrap">{detalle.costo}</td>
+                        <td className="num w-px text-right whitespace-nowrap">
+                          {formatearMoneda(detalle.costo, decimalesDe(regla, "costoFila"))}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -170,7 +174,9 @@ export function PestanaApu({
               <TooltipContent>Costo directo</TooltipContent>
             </Tooltip>
           </dt>
-          <dd className="num font-medium">{apu.costoDirecto}</dd>
+          <dd className="num font-medium">
+            {formatearMoneda(apu.costoDirecto, decimalesDe(regla, "costoDirecto"))}
+          </dd>
         </div>
         <div className="flex items-baseline gap-1">
           <dt>
@@ -183,7 +189,9 @@ export function PestanaApu({
               <TooltipContent>Costo indirecto</TooltipContent>
             </Tooltip>
           </dt>
-          <dd className="num font-medium">{apu.costoIndirecto ?? "—"}</dd>
+          <dd className="num font-medium">
+            {formatearMoneda(apu.costoIndirecto, decimalesDe(regla, "costoIndirecto"))}
+          </dd>
         </div>
         <div className="flex items-baseline gap-1">
           <dt>
@@ -196,7 +204,7 @@ export function PestanaApu({
               <TooltipContent>Costo total</TooltipContent>
             </Tooltip>
           </dt>
-          <dd className="num font-semibold">{apu.costoTotal}</dd>
+          <dd className="num font-semibold">{formatearMoneda(apu.costoTotal, COSTO_TOTAL)}</dd>
         </div>
         {apu.precioUnitario !== apu.costoTotal && (
           <div className="flex items-baseline gap-1">
@@ -211,7 +219,7 @@ export function PestanaApu({
               </Tooltip>
             </dt>
             <dd className="num font-semibold">
-              {formatearNumero(apu.precioUnitario, decimalesDe(regla, "precioUnitario"))}
+              {formatearMoneda(apu.precioUnitario, decimalesDe(regla, "precioUnitario"))}
             </dd>
           </div>
         )}
@@ -226,7 +234,9 @@ export function PestanaApu({
               <TooltipContent>Porcentaje de costo indirecto efectivo</TooltipContent>
             </Tooltip>
           </dt>
-          <dd className="num font-medium">{apu.porcentajeIndirectoEfectivo}</dd>
+          <dd className="num font-medium">
+            {formatearPorcentajeCalculo(apu.porcentajeIndirectoEfectivo)}
+          </dd>
         </div>
       </dl>
       {editorIdentidad === identidad && apuId && (

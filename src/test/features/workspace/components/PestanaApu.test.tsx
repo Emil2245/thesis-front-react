@@ -70,13 +70,13 @@ describe("PestanaApu", () => {
     expect(screen.getAllByText("h")).not.toHaveLength(0);
     expect(screen.getAllByText("1")).not.toHaveLength(0);
     expect(screen.getByText("0.05")).toBeInTheDocument();
-    expect(screen.getByText("45")).toBeInTheDocument();
-    expect(screen.getByText("400")).toBeInTheDocument();
-    expect(screen.getByText("Subtotal: 400")).toBeInTheDocument();
-    expect(screen.getByText("CD").closest("div")).toHaveTextContent("800");
-    expect(screen.getByText("CI").closest("div")).toHaveTextContent("120");
-    expect(screen.getByText("CT").closest("div")).toHaveTextContent("920");
-    expect(screen.getByText("CI ef.").closest("div")).toHaveTextContent("0.15");
+    expect(screen.getByText("$45.00")).toBeInTheDocument();
+    expect(screen.getByText("$400.00")).toBeInTheDocument();
+    expect(screen.getByText("Subtotal: $400.00")).toBeInTheDocument();
+    expect(screen.getByText("CD").closest("div")).toHaveTextContent("$800.00");
+    expect(screen.getByText("CI").closest("div")).toHaveTextContent("$120.00");
+    expect(screen.getByText("CT").closest("div")).toHaveTextContent("$920.00");
+    expect(screen.getByText("CI ef.").closest("div")).toHaveTextContent("15.00%");
     expect(screen.getByText("CD").closest("dl")).toHaveClass("shrink-0", "flex-wrap");
     await user.hover(screen.getByText("CD"));
     expect(await screen.findByRole("tooltip")).toHaveTextContent("Costo directo");
@@ -150,7 +150,7 @@ describe("PestanaApu", () => {
     );
     await user.click(within(dialog).getByRole("button", { name: "Cerrar" }));
     expect(await screen.findByText("Updated APU")).toBeInTheDocument();
-    expect(await screen.findByText("987.654321")).toBeInTheDocument();
+    expect(await screen.findByText("$987.65")).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
