@@ -226,7 +226,8 @@ test("el espacio de trabajo pinta pocos elementos y no pierde lo que se está es
   await page.goto(`/proyectos/${PROYECTO_1}/workspace?v=${PRESUPUESTO_V2}`);
   const tabla = page.getByRole("table", { name: "Árbol compacto del presupuesto" });
   const cantidad = tabla.getByRole("textbox", { name: "Cantidad de Rubro número 3", exact: true });
-  await expect(cantidad).toBeVisible();
+  // La primera visita compila la página: con la máquina cargada pasa de 5 s.
+  await expect(cantidad).toBeVisible({ timeout: 20_000 });
   expect(await elementos(page)).toBeLessThan(MAXIMO_ELEMENTOS);
 
   await cantidad.fill("12.5");
