@@ -61,7 +61,7 @@ superior.
 
 **Antes de empezar**
 
-- Tener a mano el plazo de ejecución de la obra y la dirección institucional que la contrata.
+- Tener a mano el plazo de ejecución de la obra y la entidad que la contrata.
 
 **Pasos**
 
@@ -69,37 +69,28 @@ superior.
 
    ![Botón Nuevo proyecto](../img/02-proyectos/02-boton-nuevo.png)
 
-2. **Paso 1 de 2 — Datos generales.** Completa el formulario.
+2. Completa el formulario. Los campos con **\*** son obligatorios.
 
-   ![Asistente, paso 1](../img/02-proyectos/03-asistente-datos.png)
+   ![Diálogo Crear proyecto](../img/02-proyectos/03-crear-proyecto.png)
 
-   | Campo                      | ¿Obligatorio? | Formato o valores               | Si lo dejas vacío                           |
-   | -------------------------- | ------------- | ------------------------------- | ------------------------------------------- |
-   | Nombre                     | Sí            | Texto, hasta 200 caracteres     | _"El nombre es obligatorio"_ y no avanza    |
-   | Código                     | No            | Texto, hasta 50 caracteres      | El sistema genera uno                       |
-   | Descripción                | No            | Texto, hasta 2000 caracteres    | Se queda vacía                              |
-   | Fecha de inicio            | No            | Fecha                           | Se queda vacía; la fijas después            |
-   | Año                        | Sí            | Número entero entre 2000 y 2100 | _"El año es obligatorio"_ y no avanza       |
-   | Plazo de ejecución         | Sí            | Número entero entre 1 y 600     | _"El plazo es obligatorio"_ y no avanza     |
-   | Unidad de plazo            | Sí            | **Meses** · **Semanas**         | Viene con **Meses** puesto                  |
-   | Dirección institucional    | Sí            | Texto, hasta 200 caracteres     | _"La dirección es obligatoria"_ y no avanza |
-   | Subdirección institucional | No            | Texto, hasta 200 caracteres     | Se queda vacía                              |
+   | Campo               | ¿Obligatorio? | Formato o valores                                    | Si lo dejas vacío                         |
+   | ------------------- | ------------- | ---------------------------------------------------- | ----------------------------------------- |
+   | Nombre del proyecto | Sí            | Texto, hasta 200 caracteres                          | _"El nombre es obligatorio"_              |
+   | Código del proceso  | No            | Texto, hasta 50 caracteres                           | Se queda vacío                            |
+   | Año                 | Sí            | Número entero entre 2000 y 2100; viene con el actual | _"El año es obligatorio"_                 |
+   | Entidad contratante | Sí            | Texto, hasta 200 caracteres                          | _"La entidad contratante es obligatoria"_ |
+   | Dependencia         | No            | Texto, hasta 200 caracteres                          | Se queda vacía                            |
+   | Plazo en            | Sí            | **Meses** · **Semanas**                              | Viene con **Meses** puesto                |
+   | Duración            | Sí            | Número entero entre 1 y 600                          | _"La duración es obligatoria"_            |
+   | Fecha de inicio     | No            | Fecha                                                | Se queda vacía; la fijas después          |
+   | Descripción         | No            | Texto, hasta 2000 caracteres                         | Se queda vacía                            |
 
-3. Pulsa **Siguiente**. Si falta algún campo obligatorio, el asistente **no avanza** y marca en
-   rojo lo que falta: los obligatorios se comprueban aquí, no al final.
+   Con la fecha de inicio y la duración, el formulario dice en qué fecha terminaría la obra.
 
-4. **Paso 2 de 2 — Confirmar.** Repasa el nombre, el código y el año con el plazo.
+3. Pulsa **Crear proyecto**. Si falta algún campo obligatorio, no se crea y lo que falta se marca en
+   rojo.
 
-   ![Asistente, paso 2](../img/02-proyectos/04-asistente-confirmar.png)
-
-   Si algo no está bien, pulsa **Atrás** y corrígelo.
-
-5. Pulsa **Crear proyecto**.
-
-**Si algo sale mal**
-
-- El botón **Siguiente** no hace nada → hay un campo obligatorio sin llenar más arriba en el
-  formulario; desplázate y busca el mensaje en rojo.
+Para cambiar estos datos después, abre el proyecto y pulsa **Editar**: es el mismo formulario.
 
 **Al terminar:** el proyecto queda creado con la **versión 1** del presupuesto marcada como
 vigente y los parámetros de cálculo copiados de los valores por defecto del sistema. Se abre su

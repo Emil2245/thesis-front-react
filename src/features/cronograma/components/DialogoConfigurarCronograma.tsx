@@ -39,7 +39,10 @@ export function DialogoConfigurarCronograma({
   modo,
 }: DialogoConfigurarCronogramaProps) {
   const [unidad, setUnidad] = useState<UnidadTiempo>(unidadActual);
-  const [periodos, setPeriodos] = useState(String(periodosActual));
+  const [periodos, setPeriodos] = useState(
+    // El plazo de un proyecto admite más períodos que un cronograma.
+    String(Math.min(periodosActual, MAX_PERIODOS[unidadActual])),
+  );
 
   const max = MAX_PERIODOS[unidad];
   const n = Number(periodos);
@@ -85,6 +88,11 @@ export function DialogoConfigurarCronograma({
               </p>
             )}
           </div>
+          {modo === "crear" && (
+            <p className="text-xs text-muted-foreground">
+              Se propone el plazo del proyecto. Puedes cambiarlo ahora o después.
+            </p>
+          )}
           {modo === "reconfigurar" && (
             <p className="text-xs text-muted-foreground">
               Reducir los períodos o cambiar la unidad borra los avances que queden fuera; el

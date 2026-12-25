@@ -15,17 +15,17 @@ export const proyectoSchema = z.object({
   // un cuerpo que el backend rechaza con 400.
   anio: z
     .number({ message: "El año es obligatorio" })
-    .int()
+    .int("Año inválido")
     .min(2000, "Año inválido")
     .max(2100, "Año inválido"),
   fechaInicio: z.string().optional(),
   plazoEjecucion: z
-    .number({ message: "El plazo es obligatorio" })
-    .int()
-    .min(1, "Plazo inválido")
-    .max(600, "Plazo inválido"),
-  plazoUnidad: z.enum(["SEMANA", "MES"], { message: "La unidad de plazo es obligatoria" }),
-  direccionInstitucional: z.string().min(1, "La dirección es obligatoria").max(200),
+    .number({ message: "La duración es obligatoria" })
+    .int("Escribe un número entero")
+    .min(1, "Debe ser al menos 1")
+    .max(600, "No puede pasar de 600"),
+  plazoUnidad: z.enum(["SEMANA", "MES"]),
+  direccionInstitucional: z.string().min(1, "La entidad contratante es obligatoria").max(200),
   subdireccionInstitucional: z.string().max(200).optional(),
 });
 

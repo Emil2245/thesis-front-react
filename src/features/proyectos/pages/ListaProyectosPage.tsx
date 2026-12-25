@@ -9,7 +9,7 @@ import { EncabezadoPagina } from "@/components/comunes/EncabezadoPagina";
 import { TarjetaTabla } from "@/components/comunes/TarjetaTabla";
 import { useEliminarProyecto, useProyectos } from "../hooks/useProyectos";
 import { useProyectosEjemplo } from "../hooks/useProyectosEjemplo";
-import { AsistenteCrearProyecto } from "../components/AsistenteCrearProyecto";
+import { DialogoCrearProyecto } from "../components/DialogoCrearProyecto";
 import {
   AccionDisponibleParaCopiar,
   DialogoDisponibleParaCopiar,
@@ -83,7 +83,7 @@ export function ListaProyectosPage() {
   const { data: ejemplos } = useProyectosEjemplo();
 
   const eliminar = useEliminarProyecto();
-  const [asistenteAbierto, setAsistenteAbierto] = useState(false);
+  const [crearAbierto, setCrearAbierto] = useState(false);
   const [marcandoId, setMarcandoId] = useState<string | null>(null);
 
   const manejarCambioBusqueda = (valor: string) => {
@@ -132,7 +132,7 @@ export function ListaProyectosPage() {
               titulo="No hay proyectos"
               descripcion="Crea tu primer proyecto para empezar."
               accion={
-                <Button onClick={() => setAsistenteAbierto(true)}>
+                <Button onClick={() => setCrearAbierto(true)}>
                   <PlusIcon /> Crear proyecto
                 </Button>
               }
@@ -140,10 +140,7 @@ export function ListaProyectosPage() {
             <ProyectosEjemplo titulo="O empieza con un proyecto de ejemplo" />
           </>
         )}
-        <AsistenteCrearProyecto
-          abierto={asistenteAbierto}
-          onClose={() => setAsistenteAbierto(false)}
-        />
+        <DialogoCrearProyecto abierto={crearAbierto} onClose={() => setCrearAbierto(false)} />
       </>
     );
   }
@@ -192,7 +189,7 @@ export function ListaProyectosPage() {
                 </SelectGroup>
               </SelectContent>
             </Select>
-            <Button onClick={() => setAsistenteAbierto(true)}>
+            <Button onClick={() => setCrearAbierto(true)}>
               <PlusIcon data-icon="inline-start" /> Nuevo proyecto
             </Button>
           </>
@@ -312,10 +309,7 @@ export function ListaProyectosPage() {
         <DialogoDisponibleParaCopiar proyecto={marcando} onClose={() => setMarcandoId(null)} />
       )}
 
-      <AsistenteCrearProyecto
-        abierto={asistenteAbierto}
-        onClose={() => setAsistenteAbierto(false)}
-      />
+      <DialogoCrearProyecto abierto={crearAbierto} onClose={() => setCrearAbierto(false)} />
     </>
   );
 }

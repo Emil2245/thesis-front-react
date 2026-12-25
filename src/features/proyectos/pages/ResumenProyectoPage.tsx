@@ -207,8 +207,8 @@ export function ResumenProyectoPage() {
         <div className="flex w-full shrink-0 flex-col gap-5 xl:w-80">
           <TarjetaTabla titulo="Datos del proyecto">
             <dl className="flex flex-col gap-3 p-4">
-              <Dato etiqueta="Dirección institucional" valor={proyecto.direccionInstitucional} />
-              <Dato etiqueta="Subdirección" valor={proyecto.subdireccionInstitucional} />
+              <Dato etiqueta="Entidad contratante" valor={proyecto.direccionInstitucional} />
+              <Dato etiqueta="Dependencia" valor={proyecto.subdireccionInstitucional} />
               <Dato
                 etiqueta="Fecha de inicio"
                 valor={proyecto.fechaInicio ? formatearFechaLarga(proyecto.fechaInicio) : undefined}

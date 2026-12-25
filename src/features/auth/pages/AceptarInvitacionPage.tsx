@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Link, useSearchParams } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { CampoContrasena } from "@/components/comunes/CampoContrasena";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field } from "@/components/ui/field";
@@ -69,7 +69,7 @@ export function AceptarInvitacionPage() {
               )}
               <Field>
                 <Label htmlFor="password">Contraseña</Label>
-                <Input id="password" type="password" {...form.register("password")} />
+                <CampoContrasena id="password" {...form.register("password")} />
                 {errors.password && (
                   <p className="text-sm text-peligro">{errors.password.message}</p>
                 )}
@@ -77,9 +77,8 @@ export function AceptarInvitacionPage() {
 
               <Field>
                 <Label htmlFor="passwordConfirmacion">Confirmar contraseña</Label>
-                <Input
+                <CampoContrasena
                   id="passwordConfirmacion"
-                  type="password"
                   {...form.register("passwordConfirmacion")}
                 />
                 {errors.passwordConfirmacion && (

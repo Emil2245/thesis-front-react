@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Link } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { CampoContrasena } from "@/components/comunes/CampoContrasena";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -78,7 +79,7 @@ export function LoginPage() {
 
             <Field>
               <Label htmlFor="password">Contraseña</Label>
-              <Input id="password" type="password" {...form.register("password")} />
+              <CampoContrasena id="password" {...form.register("password")} />
               {form.formState.errors.password && (
                 <p className="text-sm text-peligro">{form.formState.errors.password.message}</p>
               )}

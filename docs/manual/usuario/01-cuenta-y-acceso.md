@@ -101,6 +101,9 @@ correo** (§1.2).
    | Contraseña         | Sí            | Texto             | _"La contraseña es obligatoria"_ |
    | Recordar sesión    | No            | Casilla           | Sin marcar                       |
 
+   El botón del ojo, a la derecha de la contraseña, muestra lo que escribiste; púlsalo otra vez para
+   ocultarlo. Está en todas las pantallas que piden una contraseña.
+
 2. Pulsa **Ingresar**.
 
 **Si algo sale mal**

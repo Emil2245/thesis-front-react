@@ -11,6 +11,8 @@ import {
   cronogramaDesactualizadoFixture,
   cronogramaVistasFixture,
 } from "@/test/fixtures/cronograma";
+import { proyectoDetalleFixture } from "@/test/fixtures/proyectos";
+import { problema } from "@/test/handlers";
 import { server } from "@/test/server";
 import { CronogramaPage } from "@/features/cronograma/pages/CronogramaPage";
 
@@ -67,6 +69,31 @@ describe("CronogramaPage", () => {
     await waitFor(() => {
       expect(screen.getByText(/no hay cronograma/i)).toBeInTheDocument();
     });
+  });
+
+  it("al crear el cronograma propone el plazo y la unidad del proyecto", async () => {
+    server.use(
+      http.get(`${API}/proyectos/:id`, () =>
+        HttpResponse.json({ ...proyectoDetalleFixture, plazoEjecucion: 26, plazoUnidad: "SEMANA" }),
+      ),
+      http.get(`${API}/presupuestos/:id/cronograma`, () =>
+        problema(404, "no-encontrado", "Sin cronograma"),
+      ),
+    );
+    const { user } = renderConProviders(
+      <Routes>
+        <Route path="/proyectos/:id/cronograma" element={<CronogramaPage />} />
+      </Routes>,
+      {
+        ruta: "/proyectos/01927f4e-1a2b-7c3d-8e4f-000000000001/cronograma?v=0198c1a0-0000-7000-8000-0000000009f9",
+      },
+    );
+    const boton = () => screen.getByRole("button", { name: "Crear cronograma" });
+    await waitFor(() => expect(boton()).toBeEnabled());
+    await user.click(boton());
+
+    await waitFor(() => expect(screen.getByLabelText("Número de períodos")).toHaveValue(26));
+    expect(screen.getByRole("combobox", { name: "Unidad de tiempo" })).toHaveTextContent("Semana");
   });
 
   it("muestra la tabla de actividades con datos del fixture", async () => {

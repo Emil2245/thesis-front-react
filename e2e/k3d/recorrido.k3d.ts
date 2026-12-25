@@ -67,7 +67,7 @@ test("recorrido completo contra k3d", async ({ page }) => {
 
   await test.step("iniciar sesión", async () => {
     await page.getByLabel("Correo electrónico").fill(email);
-    await page.getByLabel("Contraseña").fill(clave);
+    await page.getByLabel("Contraseña", { exact: true }).fill(clave);
     await page.getByRole("button", { name: /ingresar/i }).click();
     // Cuenta nueva: la lista sale vacía y ofrece «Crear proyecto».
     await expect(page.getByRole("heading", { name: "No hay proyectos" })).toBeVisible();
@@ -76,12 +76,11 @@ test("recorrido completo contra k3d", async ({ page }) => {
   await test.step("crear proyecto", async () => {
     await page.getByRole("button", { name: "Crear proyecto" }).click();
     const dialogo = page.getByRole("dialog");
-    await dialogo.getByLabel("Nombre", { exact: true }).fill(`Proyecto E2E ${marca}`);
-    await dialogo.getByLabel("Código").fill(`E2E-${marca}`);
+    await dialogo.getByLabel("Nombre del proyecto").fill(`Proyecto E2E ${marca}`);
+    await dialogo.getByLabel("Código del proceso").fill(`E2E-${marca}`);
     await dialogo.getByLabel("Año").fill("2026");
-    await dialogo.getByLabel("Plazo de ejecución").fill("3");
-    await dialogo.getByLabel("Dirección institucional", { exact: true }).fill("Dirección E2E");
-    await dialogo.getByRole("button", { name: "Siguiente" }).click();
+    await dialogo.getByLabel("Duración").fill("3");
+    await dialogo.getByLabel("Entidad contratante").fill("Dirección E2E");
     await dialogo.getByRole("button", { name: "Crear proyecto" }).click();
     await expect(page.getByRole("heading", { name: `Proyecto E2E ${marca}` })).toBeVisible();
   });

@@ -74,6 +74,13 @@ describe("DialogoConfigurarCronograma", () => {
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
+  it("recorta el plazo propuesto al máximo del cronograma", () => {
+    configurar({ modo: "crear", periodosActual: 200 });
+
+    expect(screen.getByLabelText(/número de períodos/i)).toHaveValue(120);
+    expect(screen.getByRole("button", { name: "Crear" })).toBeEnabled();
+  });
+
   it("acepta 200 semanas, que están dentro del límite de SEMANA", async () => {
     const { user } = configurar({ unidadActual: "SEMANA" });
 

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useProyectoActivoId, useVersionActiva } from "@/shell/contexto";
 import { useReglaRedondeo } from "@/features/proyectos/hooks/useParametros";
+import { useProyecto } from "@/features/proyectos/hooks/useProyectos";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -37,7 +38,9 @@ export function CronogramaPage() {
   // vigente cuando la URL no trae `?v=`.
   const { presupuestoId } = useVersionActiva();
   const versionId = presupuestoId ?? "";
-  const regla = useReglaRedondeo(useProyectoActivoId());
+  const proyectoId = useProyectoActivoId();
+  const regla = useReglaRedondeo(proyectoId);
+  const { data: proyecto } = useProyecto(proyectoId);
 
   // Esta primera lectura conserva el contrato existente y obtiene el id que
   // necesita la proyección única de vistas.
@@ -111,6 +114,11 @@ export function CronogramaPage() {
   if (cronogramaError) {
     return <p role="alert">No se pudo cargar el cronograma.</p>;
   }
+
+  // Al crear se propone el plazo del proyecto; al reconfigurar, lo que ya tiene.
+  const unidadInicial =
+    cronograma?.unidadTiempo ?? (proyecto?.plazoUnidad === "SEMANA" ? "SEMANA" : "MES");
+  const periodosInicial = cronograma?.numeroPeriodos ?? proyecto?.plazoEjecucion;
 
   const desactualizado =
     cronograma?.desactualizado === true || vistas.data?.gantt.cronograma.desactualizado === true;
@@ -227,11 +235,13 @@ export function CronogramaPage() {
       )}
 
       <DialogoConfigurarCronograma
+        // El proyecto puede llegar después de montar: con otra propuesta se empieza de nuevo.
+        key={`${unidadInicial}-${periodosInicial}`}
         open={configDialog}
         onOpenChange={setConfigDialog}
         onConfirm={handleConfigurar}
-        unidadActual={cronograma?.unidadTiempo}
-        periodosActual={cronograma?.numeroPeriodos}
+        unidadActual={unidadInicial}
+        periodosActual={periodosInicial}
         modo={cronograma ? "reconfigurar" : "crear"}
       />
     </>
