@@ -4,6 +4,10 @@ import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { AlertCircleIcon } from "lucide-react";
 
+/** Aspecto común de lo que se puede editar: un campo con borde. Lo calculado va sin él. */
+export const CAMPO_EDITABLE =
+  "h-7 w-full min-w-20 rounded-md border border-input bg-background px-2 text-right text-xs tabular-nums text-foreground";
+
 interface CeldaEditableProps {
   value: string | null;
   /** Versión corta de `value` para mostrar y editar. Si el usuario no escribe,
@@ -13,6 +17,8 @@ interface CeldaEditableProps {
   ayuda?: string;
   onCommit: (v: string) => Promise<void>;
   editable: boolean;
+  /** El precio es propio de la fila, no el del insumo: el borde lo distingue. */
+  propio?: boolean;
   className?: string;
   /** Plan 074 §2 (corregido en verificación independiente §1): mensaje de
    *  validación del esquema o del servidor para ESTA celda. No se comparte con
@@ -29,6 +35,7 @@ export function CeldaEditable({
   ayuda,
   onCommit,
   editable,
+  propio = false,
   className,
   mensajeError,
 }: CeldaEditableProps) {
@@ -94,7 +101,11 @@ export function CeldaEditable({
   if (pendiente) {
     return (
       <span
-        className={cn("inline-flex items-center gap-1 italic text-muted-foreground", className)}
+        className={cn(
+          CAMPO_EDITABLE,
+          "flex items-center justify-end gap-1 text-muted-foreground italic",
+          className,
+        )}
       >
         {displayValue}
         <Spinner className="size-3" />
@@ -123,7 +134,7 @@ export function CeldaEditable({
           aria-invalid={tieneErrorExterno || undefined}
           aria-describedby={tieneErrorExterno ? descripcionId : undefined}
           aria-errormessage={tieneErrorExterno ? descripcionId : undefined}
-          className="h-7 text-xs"
+          className={cn(CAMPO_EDITABLE, "md:text-xs")}
         />
         {ayuda && <span className="block text-xs text-muted-foreground">{ayuda}</span>}
         {nodoMensaje}
@@ -142,8 +153,10 @@ export function CeldaEditable({
         title={ayuda}
         onClick={iniciarEdicion}
         className={cn(
-          "block w-full cursor-pointer rounded px-1 text-left hover:bg-muted",
-          (error || tieneErrorExterno) && "text-destructive",
+          CAMPO_EDITABLE,
+          "block cursor-text transition-colors outline-none hover:border-ring focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
+          propio && "border-advertencia",
+          (error || tieneErrorExterno) && "border-destructive text-destructive",
         )}
         aria-label={`Editar valor ${displayValue}`}
         aria-describedby={tieneErrorExterno ? descripcionId : undefined}

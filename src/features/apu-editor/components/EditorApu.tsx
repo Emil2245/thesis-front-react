@@ -124,11 +124,14 @@ export function EditorApu({
             />
           ))}
 
-          <PanelEspecificacionTecnica
-            texto={especificacionTecnica}
-            onBorradorChange={setEtBorrador}
-            onGuardar={guardarEspecificacionTecnica}
-          />
+          {/* En el workspace la especificación técnica tiene su propia pestaña. */}
+          {!compact && (
+            <PanelEspecificacionTecnica
+              texto={especificacionTecnica}
+              onBorradorChange={setEtBorrador}
+              onGuardar={guardarEspecificacionTecnica}
+            />
+          )}
 
           <div className="flex justify-end">
             <Button

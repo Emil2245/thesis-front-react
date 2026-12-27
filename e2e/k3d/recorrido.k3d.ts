@@ -147,7 +147,7 @@ test("recorrido completo contra k3d", async ({ page }) => {
         .getByRole("table", { name: `Detalle de ${ins.seccion}` })
         .getByRole("row", { name: new RegExp(ins.descripcion) });
       await editarCelda(fila, 0, ins.cantidad);
-      if (ins.rendimiento) await editarCelda(fila, 1, ins.rendimiento);
+      if (ins.rendimiento) await editarCelda(fila, 2, ins.rendimiento);
     }
     // Totales que calcula Core: equipo 1 × 6.00 × 0.5 = 3.00; mano de obra
     // 2 × 4.20 × 0.5 = 4.20 más herramienta menor 5 % = 0.21; material
@@ -223,17 +223,17 @@ test("recorrido completo contra k3d", async ({ page }) => {
   });
 });
 
-/** Edita la celda `n` (0 = cantidad, 1 = rendimiento) de una fila del APU. */
+/** Edita la celda `n` de una fila del APU: 0 = cantidad, 1 = precio, 2 = rendimiento (solo M y N). */
 async function editarCelda(fila: Locator, n: number, valor: string) {
   const celdas = fila.getByRole("button", { name: /^Editar valor/ });
-  // Cada fila tiene dos celdas editables: cantidad y rendimiento (o precio).
-  await expect(celdas).toHaveCount(2);
+  await expect(celdas.first()).toBeVisible();
+  const total = await celdas.count();
   await celdas.nth(n).click();
   const campo = fila.getByRole("textbox");
   await campo.fill(valor);
   await campo.press("Enter");
   // Mientras se guarda, la celda deja de ser botón: se espera a que vuelvan todas.
   await expect(campo).toBeHidden();
-  await expect(celdas).toHaveCount(2);
+  await expect(celdas).toHaveCount(total);
   await expect(celdas.nth(n)).toHaveAccessibleName(`Editar valor ${valor}`);
 }

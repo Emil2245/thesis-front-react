@@ -2,17 +2,16 @@ import type { DragEvent, ReactElement } from "react";
 import type { ReglaRedondeo, SeccionTipo } from "@/api/contract";
 import type { FilaEditor } from "../hooks/useApuEditor";
 import { CeldaEditable } from "./CeldaEditable";
-import { BadgeHerencia } from "./BadgeHerencia";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { GripVerticalIcon, InfoIcon, MoreHorizontalIcon, RotateCcwIcon } from "lucide-react";
 import {
-  ArrowDownIcon,
-  ArrowUpIcon,
-  GripVerticalIcon,
-  Trash2Icon,
-  TriangleAlertIcon,
-} from "lucide-react";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   ContextMenu,
   ContextMenuContent,
@@ -22,6 +21,9 @@ import {
 import { ayudaPrecioExacto, formatearMoneda, precioParaCampo } from "@/lib/decimal";
 import { decimalesDe } from "@/lib/redondeo";
 import { cn } from "@/lib/utils";
+
+const ASA =
+  "inline-flex size-5 shrink-0 cursor-grab items-center justify-center rounded text-muted-foreground/60 hover:bg-muted hover:text-foreground active:cursor-grabbing";
 
 interface FilaDetalleProps {
   fila: FilaEditor;
@@ -105,47 +107,74 @@ export function FilaDetalle({
     }
   };
 
+  // Las mismas acciones con clic derecho y en el botón de la fila, que es la vía
+  // para el teclado y las pantallas táctiles.
+  const acciones = [
+    {
+      texto: "Subir fila",
+      inactiva: esPrimera,
+      hacer: () => void onReordenarFila(detalle.id, detalle.orden - 1),
+    },
+    {
+      texto: "Bajar fila",
+      inactiva: esUltima,
+      hacer: () => void onReordenarFila(detalle.id, detalle.orden + 1),
+    },
+    ...(protegida
+      ? []
+      : [
+          {
+            texto: "Eliminar fila",
+            inactiva: false,
+            destructiva: true,
+            hacer: () => void onEliminarFila(detalle.id),
+          },
+        ]),
+  ] satisfies { texto: string; inactiva: boolean; destructiva?: boolean; hacer: () => void }[];
+
   const envolverFila = (row: ReactElement) => (
     <ContextMenu key={detalle.id}>
       <ContextMenuTrigger asChild>{row}</ContextMenuTrigger>
       <ContextMenuContent>
-        <ContextMenuItem
-          disabled={esPrimera}
-          onSelect={() => onReordenarFila(detalle.id, detalle.orden - 1)}
-        >
-          Subir fila <span className="ml-auto text-xs text-muted-foreground">↑</span>
-        </ContextMenuItem>
-        <ContextMenuItem
-          disabled={esUltima}
-          onSelect={() => onReordenarFila(detalle.id, detalle.orden + 1)}
-        >
-          Bajar fila <span className="ml-auto text-xs text-muted-foreground">↓</span>
-        </ContextMenuItem>
+        {acciones.map((a) => (
+          <ContextMenuItem
+            key={a.texto}
+            disabled={a.inactiva}
+            variant={a.destructiva ? "destructive" : "default"}
+            onSelect={a.hacer}
+          >
+            {a.texto}
+          </ContextMenuItem>
+        ))}
       </ContextMenuContent>
     </ContextMenu>
   );
 
-  const botonesOrden = (
-    <>
-      <Button
-        variant="ghost"
-        size="icon-xs"
-        disabled={esPrimera}
-        onClick={() => onReordenarFila(detalle.id, detalle.orden - 1)}
-        aria-label="Subir fila"
-      >
-        <ArrowUpIcon className="size-3" />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon-xs"
-        disabled={esUltima}
-        onClick={() => onReordenarFila(detalle.id, detalle.orden + 1)}
-        aria-label="Bajar fila"
-      >
-        <ArrowDownIcon className="size-3" />
-      </Button>
-    </>
+  const botonAcciones = (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          aria-label={`Acciones de ${detalle.descripcion}`}
+          className="text-muted-foreground"
+        >
+          <MoreHorizontalIcon className="size-3.5" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {acciones.map((a) => (
+          <DropdownMenuItem
+            key={a.texto}
+            disabled={a.inactiva}
+            variant={a.destructiva ? "destructive" : "default"}
+            onSelect={a.hacer}
+          >
+            {a.texto}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 
   if (protegida) {
@@ -153,7 +182,7 @@ export function FilaDetalle({
       <TooltipProvider>
         {envolverFila(
           <tr
-            className="h-8 border-b bg-muted/30 text-muted-foreground italic last:border-0"
+            className="h-9 border-b text-muted-foreground last:border-0"
             onDragOver={arrastrarSobre}
             onDrop={soltar}
           >
@@ -165,44 +194,72 @@ export function FilaDetalle({
                   aria-label={`Arrastrar ${detalle.descripcion}`}
                   title="Arrastrar para mover"
                   onDragStart={iniciarArrastre}
-                  className="inline-flex size-5 shrink-0 cursor-grab items-center justify-center rounded text-muted-foreground hover:bg-muted active:cursor-grabbing"
+                  className={ASA}
                 >
                   <GripVerticalIcon aria-hidden className="size-3.5" />
                 </button>
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <span className="inline-flex items-center gap-1">
-                      <TriangleAlertIcon className="size-3" />
                       {detalle.descripcion}
+                      <InfoIcon aria-hidden className="size-3 shrink-0" />
                     </span>
                   </TooltipTrigger>
                   <TooltipContent>
-                    Se calcula automáticamente como %HM × Subtotal Mano de obra
+                    Se calcula sola: % de herramienta menor × subtotal de mano de obra. El % se
+                    cambia junto a los totales.
                   </TooltipContent>
                 </Tooltip>
               </div>
             </td>
-            <td className="px-2.5">{detalle.unidad ?? "—"}</td>
-            <td className="px-2.5 num">—</td>
-            {muestraRendimiento && <td className="px-2.5 num">—</td>}
-            {muestraRendimiento && <td className="px-2.5 num">—</td>}
-            {!muestraRendimiento && <td className="px-2.5 num">—</td>}
+            {/* Cantidad, precio y rendimiento no existen en esta fila. */}
+            <td colSpan={muestraRendimiento ? 5 : 3} />
             <td className="px-2.5 num">
               {formatearMoneda(detalle.costo, decimalesDe(regla, "costoFila"))}
             </td>
-            <td className="px-2.5">
-              <div className="flex items-center">{botonesOrden}</div>
-            </td>
+            <td className="px-1">{botonAcciones}</td>
           </tr>,
         )}
       </TooltipProvider>
     );
   }
 
+  const celdaPrecio = (
+    <td className="px-1.5">
+      <div className="flex items-center gap-0.5">
+        <CeldaEditable
+          value={detalle.precioEfectivo != null ? String(detalle.precioEfectivo) : null}
+          texto={
+            detalle.precioEfectivo != null ? precioParaCampo(detalle.precioEfectivo) : undefined
+          }
+          ayuda={ayudaPrecioExacto(detalle.precioEfectivo)}
+          onCommit={(v) => onEditarCelda(detalle.id, "precioOverride", v)}
+          editable
+          propio={!heredado}
+          mensajeError={fila.mensajesValidacion.precioOverride}
+        />
+        {/* El hueco se reserva siempre para que los campos queden alineados. */}
+        <span className="w-6 shrink-0">
+          {!heredado && (
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              aria-label={`Usar el precio del insumo en ${detalle.descripcion}`}
+              title="Precio manual, solo de este APU. Clic para volver al precio del insumo."
+              onClick={() => void onRestaurarHerencia(detalle.id)}
+            >
+              <RotateCcwIcon className="size-3 text-advertencia-texto" />
+            </Button>
+          )}
+        </span>
+      </div>
+    </td>
+  );
+
   return envolverFila(
     <tr
       className={cn(
-        "h-8 border-b last:border-0",
+        "h-9 border-b last:border-0",
         estado === "error" && "bg-destructive/10",
         estado === "pendiente" && "opacity-70",
       )}
@@ -217,7 +274,7 @@ export function FilaDetalle({
             aria-label={`Arrastrar ${detalle.descripcion}`}
             title="Arrastrar para mover"
             onDragStart={iniciarArrastre}
-            className="inline-flex size-5 shrink-0 cursor-grab items-center justify-center rounded text-muted-foreground hover:bg-muted active:cursor-grabbing"
+            className={ASA}
           >
             <GripVerticalIcon aria-hidden className="size-3.5" />
           </button>
@@ -229,68 +286,38 @@ export function FilaDetalle({
           )}
         </div>
       </td>
-      <td className="px-2.5">{detalle.unidad ?? "—"}</td>
-      <td className="px-2.5 num">
+      <td className="px-2.5 text-muted-foreground">{detalle.unidad ?? "—"}</td>
+      <td className="px-1.5">
         <CeldaEditable
           value={detalle.cantidad != null ? String(detalle.cantidad) : null}
           onCommit={(v) => onEditarCelda(detalle.id, "cantidad", v)}
-          editable={!protegida}
+          editable
           mensajeError={fila.mensajesValidacion.cantidad}
         />
       </td>
+      {celdaPrecio}
+      {/* Mismo orden que el formulario oficial: cantidad × tarifa = costo hora × rendimiento. */}
       {muestraRendimiento && (
-        <td className="px-2.5 num">
-          <CeldaEditable
-            value={detalle.rendimiento != null ? String(detalle.rendimiento) : null}
-            onCommit={(v) => onEditarCelda(detalle.id, "rendimiento", v)}
-            editable={!protegida}
-            mensajeError={fila.mensajesValidacion.rendimiento}
-          />
-        </td>
-      )}
-      {muestraRendimiento && (
-        <td className="px-2.5 num">
-          {detalle.costoHora != null
-            ? formatearMoneda(detalle.costoHora, decimalesDe(regla, "costoHora"))
-            : "—"}
-        </td>
-      )}
-      {!muestraRendimiento && (
-        <td className="px-2.5 num">
-          <div className="flex items-center gap-1">
+        <>
+          <td className="px-2.5 num text-muted-foreground">
+            {detalle.costoHora != null
+              ? formatearMoneda(detalle.costoHora, decimalesDe(regla, "costoHora"))
+              : "—"}
+          </td>
+          <td className="px-1.5">
             <CeldaEditable
-              value={detalle.precioEfectivo != null ? String(detalle.precioEfectivo) : null}
-              texto={
-                detalle.precioEfectivo != null ? precioParaCampo(detalle.precioEfectivo) : undefined
-              }
-              ayuda={ayudaPrecioExacto(detalle.precioEfectivo)}
-              onCommit={(v) => onEditarCelda(detalle.id, "precioOverride", v)}
-              editable={!protegida}
-              mensajeError={fila.mensajesValidacion.precioOverride}
+              value={detalle.rendimiento != null ? String(detalle.rendimiento) : null}
+              onCommit={(v) => onEditarCelda(detalle.id, "rendimiento", v)}
+              editable
+              mensajeError={fila.mensajesValidacion.rendimiento}
             />
-            <BadgeHerencia
-              heredero={heredado}
-              onRestaurar={heredado ? undefined : () => onRestaurarHerencia(detalle.id)}
-            />
-          </div>
-        </td>
+          </td>
+        </>
       )}
-      <td className="px-2.5 num">
+      <td className="px-2.5 num font-medium">
         {formatearMoneda(detalle.costo, decimalesDe(regla, "costoFila"))}
       </td>
-      <td className="px-2.5">
-        <div className="flex items-center">
-          {botonesOrden}
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            aria-label="Eliminar fila"
-            onClick={() => onEliminarFila(detalle.id)}
-          >
-            <Trash2Icon className="size-3" />
-          </Button>
-        </div>
-      </td>
+      <td className="px-1">{botonAcciones}</td>
     </tr>,
   );
 }

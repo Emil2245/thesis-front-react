@@ -145,7 +145,11 @@ export function WorkspacePage() {
                 value="insumos"
                 className="scrollbar-discreet min-h-0 flex-1 overflow-auto"
               >
-                <PestanaInsumos apuId={selectedApuId} presupuestoId={activa?.presupuestoId ?? ""} />
+                <PestanaInsumos
+                  apuId={selectedApuId}
+                  proyectoId={proyecto.id}
+                  presupuestoId={activa?.presupuestoId ?? ""}
+                />
               </TabsContent>
               <TabsContent
                 value="especificacion"

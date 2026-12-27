@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { insumoSchema, type InsumoFormData } from "../schemas";
 import { useCrearInsumo, useEditarInsumo } from "../hooks/useInsumoMutaciones";
+import { AvisoUsoInsumo } from "./AvisoUsoInsumo";
 import { ComboboxUnidad } from "./ComboboxUnidad";
 import { Button } from "@/components/ui/button";
 import {
@@ -47,12 +48,15 @@ export function DialogoInsumo({
   onClose,
   destino,
   insumo,
+  apuId,
 }: {
   abierto: boolean;
   onClose: () => void;
   /** Catálogo del proyecto o base central: el formulario es el mismo. */
   destino: DestinoInsumos;
   insumo?: InsumoResponse;
+  /** APU desde el que se edita, si se abrió desde uno. */
+  apuId?: string;
 }) {
   const esEditar = !!insumo;
   const crear = useCrearInsumo(destino);
@@ -138,7 +142,15 @@ export function DialogoInsumo({
 
   return (
     <Dialog open={abierto} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent
+        className="sm:max-w-md"
+        onOpenAutoFocus={(e) => {
+          // Al editar casi siempre se viene a cambiar el precio.
+          if (!insumo) return;
+          e.preventDefault();
+          document.getElementById("di-precio")?.focus();
+        }}
+      >
         <DialogHeader>
           <DialogTitle>{esEditar ? "Editar insumo" : "Nuevo insumo"}</DialogTitle>
         </DialogHeader>
@@ -216,6 +228,10 @@ export function DialogoInsumo({
             {ayudaPrecio && <FieldDescription id="di-precio-ayuda">{ayudaPrecio}</FieldDescription>}
             <FieldError>{form.formState.errors.precioUnitario?.message}</FieldError>
           </Field>
+
+          {insumo && destino.proyectoId && (
+            <AvisoUsoInsumo proyectoId={destino.proyectoId} insumoId={insumo.id} apuId={apuId} />
+          )}
 
           <DialogFooter>
             <Button type="submit" disabled={crear.isPending || editar.isPending}>

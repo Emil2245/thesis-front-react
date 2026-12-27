@@ -5,7 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { TarjetaTabla } from "@/components/comunes/TarjetaTabla";
-import { Edit2Icon, CalculatorIcon } from "lucide-react";
+import { CalculatorIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { CAMPO_EDITABLE } from "./CeldaEditable";
 import { mensajeDeError } from "@/lib/manejoErrores";
 import {
   MENSAJE_DECIMALES_PORCENTAJE_CALCULO,
@@ -102,19 +104,7 @@ function PorcentajeEditable({
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center justify-between gap-3">
-        <span className="flex items-center gap-1 text-muted-foreground">
-          {etiqueta}
-          {editable && (
-            <button
-              type="button"
-              aria-label={etiquetaEditar}
-              onClick={iniciar}
-              className="text-primary hover:underline"
-            >
-              <Edit2Icon className="size-3" />
-            </button>
-          )}
-        </span>
+        <span className="text-muted-foreground">{etiqueta}</span>
         {editando ? (
           <div className="flex items-center gap-1">
             {/* Texto, no `type="number"`: ese input pinta el decimal con el
@@ -144,8 +134,22 @@ function PorcentajeEditable({
           </div>
         ) : (
           <span className="flex items-center gap-2">
-            <span className="num font-medium">{formatearPorcentajeCalculo(efectivo)}</span>
             {propio != null && <Badge variant="secondary">Valor propio</Badge>}
+            {editable ? (
+              <button
+                type="button"
+                aria-label={etiquetaEditar}
+                onClick={iniciar}
+                className={cn(
+                  CAMPO_EDITABLE,
+                  "w-20 cursor-text font-medium transition-colors outline-none hover:border-ring focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
+                )}
+              >
+                {formatearPorcentajeCalculo(efectivo)}
+              </button>
+            ) : (
+              <span className="num font-medium">{formatearPorcentajeCalculo(efectivo)}</span>
+            )}
           </span>
         )}
       </div>

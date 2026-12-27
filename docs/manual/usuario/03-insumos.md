@@ -92,7 +92,9 @@ crear, editar o importar más.
    de crear el insumo.
 
    > Cambiar el precio de un insumo se propaga de inmediato a todos los APUs que lo heredan —los
-   > que no tienen su propio precio manual. Es el mecanismo con el que se ajustan costos.
+   > que no tienen su propio precio manual. Es el mecanismo con el que se ajustan costos. Antes de
+   > guardar, el diálogo dice en cuántos APU se usa y en cuántos se aplicará, contando todas las
+   > versiones del proyecto.
 
 5. Para eliminar uno, pulsa **Eliminar** en el menú **⋯** y confirma en el diálogo **Eliminar
    insumo**.

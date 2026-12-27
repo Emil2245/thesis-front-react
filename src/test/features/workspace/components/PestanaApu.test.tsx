@@ -166,26 +166,14 @@ describe("PestanaApu", () => {
     expect(within(dialog).getByLabelText("Descripción")).toHaveValue("Excavación a máquina draft");
   });
 
-  it("loads the server specification and protects its draft", async () => {
-    server.use(
-      http.get("*/api/v1/apus/:id/especificacion-tecnica", () =>
-        HttpResponse.json({ apuId: apuDetalleFixture.id, contenido: "Existing specification" }),
-      ),
-    );
+  it("leaves the specification to its own tab and keeps the unit price in view", async () => {
     const { user } = renderApu();
     await user.click(await screen.findByRole("button", { name: "Editar APU completo" }));
     const dialog = await screen.findByRole("dialog", { name: "Editar APU" });
-    const toggle = await within(dialog).findByRole("button", { name: "Especificación técnica" });
-    if (!within(dialog).queryByRole("textbox", { name: "Especificación técnica" })) {
-      await user.click(toggle);
-    }
-    const specification = within(dialog).getByRole("textbox", { name: "Especificación técnica" });
-    await waitFor(() => expect(specification).toHaveValue("Existing specification"));
-    await user.type(specification, " draft");
-    await user.click(within(dialog).getByRole("button", { name: "Cerrar" }));
-    expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Seguir editando" }));
-    expect(specification).toHaveValue("Existing specification draft");
+    await within(dialog).findByRole("button", { name: "Editar encabezado" });
+    expect(within(dialog).queryByText("Especificación técnica")).not.toBeInTheDocument();
+    const pie = within(dialog).getByRole("button", { name: "Cerrar" }).closest("footer")!;
+    expect(await within(pie).findByText("Precio unitario")).toBeInTheDocument();
   });
 
   it.each([

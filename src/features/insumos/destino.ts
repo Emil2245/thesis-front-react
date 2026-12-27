@@ -17,6 +17,8 @@ import { qk } from "@/api/queryKeys";
  * usuario) y la escritura `/admin/bases-centrales/{id}/insumos` (SUPER_ADMIN).
  */
 export type DestinoInsumos = {
+  /** Solo en el catálogo de un proyecto: permite avisar en cuántos APU se usa un insumo. */
+  proyectoId?: string;
   /** Colección de insumos: alta en POST, `{ruta}/{id}` en PUT y DELETE. */
   ruta: string;
   /** Endpoint de importación CSV multipart. */
@@ -30,6 +32,7 @@ export type DestinoInsumos = {
 };
 
 export const destinoProyecto = (proyectoId: string): DestinoInsumos => ({
+  proyectoId,
   ruta: `/proyectos/${proyectoId}/insumos`,
   rutaImport: `/proyectos/${proyectoId}/insumos/importar`,
   rutaLista: `/proyectos/${proyectoId}/insumos`,
