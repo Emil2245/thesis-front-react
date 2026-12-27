@@ -175,14 +175,14 @@ Menor, y entras directamente a editarlo.
    confirma con **Enter** o saliendo del campo. **Esc** cancela. El sistema recalcula el APU en
    cuanto guardas.
 
-   | Columna     | Bloques                | Qué se escribe                                               | Si es inválido           |
-   | ----------- | ---------------------- | ------------------------------------------------------------ | ------------------------ |
-   | Cantidad    | los cuatro             | Número mayor que 0; admite fracciones (por ejemplo 0.10)     | _"Debe ser mayor que 0"_ |
-   | Rendimiento | Equipo, Mano de obra   | Número mayor que 0. Lo escribes tú; el sistema no lo calcula | _"Debe ser mayor que 0"_ |
-   | Tarifa/hr   | Equipo                 | Ver §4.4                                                     | Ver §4.4                 |
-   | Jornal/hr   | Mano de obra           | Ver §4.4                                                     | Ver §4.4                 |
-   | Precio      | Materiales             | Ver §4.4                                                     | Ver §4.4                 |
-   | Tarifa      | Transporte             | Ver §4.4                                                     | Ver §4.4                 |
+   | Columna     | Bloques              | Qué se escribe                                               | Si es inválido           |
+   | ----------- | -------------------- | ------------------------------------------------------------ | ------------------------ |
+   | Cantidad    | los cuatro           | Número mayor que 0; admite fracciones (por ejemplo 0.10)     | _"Debe ser mayor que 0"_ |
+   | Rendimiento | Equipo, Mano de obra | Número mayor que 0. Lo escribes tú; el sistema no lo calcula | _"Debe ser mayor que 0"_ |
+   | Tarifa/hr   | Equipo               | Ver §4.4                                                     | Ver §4.4                 |
+   | Jornal/hr   | Mano de obra         | Ver §4.4                                                     | Ver §4.4                 |
+   | Precio      | Materiales           | Ver §4.4                                                     | Ver §4.4                 |
+   | Tarifa      | Transporte           | Ver §4.4                                                     | Ver §4.4                 |
 
    Los valores calculados (**Costo hora**, **Costo**) no se escriben: salen de los anteriores.
 
