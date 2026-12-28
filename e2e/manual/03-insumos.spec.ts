@@ -52,7 +52,7 @@ const token = { accessToken: "tok", expiraEnSegundos: 3600, refreshToken: "rt-te
 // normaliza a `{contenido,totalElementos}` antes de que la UI lo lea, así que
 // el mock manda la forma cruda, igual que hace `02-proyectos.spec.ts`.
 const listadoInsumos = {
-  items: insumosFixture.map((i) => ({ ...i, desactualizado: false })),
+  items: insumosFixture,
   page: 0,
   size: 25,
   total: insumosFixture.length,
