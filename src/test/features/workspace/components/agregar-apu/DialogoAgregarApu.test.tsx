@@ -5,6 +5,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DialogoAgregarApu } from "@/features/workspace/components/DialogoAgregarApu";
 import { espiar, ultima } from "@/test/espia";
+import {
+  avisoMartillo,
+  bibliotecaFixture,
+  picadoCubiertas,
+  picadoCubiertasDetalle,
+} from "@/test/fixtures/biblioteca";
 import { PLANTILLA_APU_1, PLANTILLA_APU_2, PLANTILLA_LOTE_ERROR } from "@/test/fixtures/apu";
 import { CAPITULO_1_1, PRESUPUESTO_V2, presupuestoFixture } from "@/test/fixtures/presupuesto";
 import { renderConProviders } from "@/test/render";
@@ -420,5 +426,78 @@ describe("DialogoAgregarApu", () => {
       expect(screen.queryByRole("dialog", { name: "Crear capítulo" })).not.toBeInTheDocument();
     });
     expect(screen.getByRole("dialog", { name: "Agregar APU" })).toBeInTheDocument();
+  });
+
+  it("dice de qué obra sale cada plantilla, en la lista y en el detalle", async () => {
+    server.use(
+      http.get(`${API}/plantillas-apu/busqueda`, () =>
+        HttpResponse.json({
+          items: bibliotecaFixture,
+          total: 694,
+          page: 0,
+          size: 20,
+          totalPaginas: 35,
+        }),
+      ),
+      http.get(`${API}/plantillas-apu/:id`, () => HttpResponse.json(picadoCubiertasDetalle)),
+    );
+    const { user } = renderDialogo();
+
+    expect(
+      await screen.findByRole("checkbox", {
+        name: "Seleccionar Desalojo de escombros (Centro Médico Tulcán)",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("checkbox", {
+        name: "Seleccionar Desalojo de escombros (Estancia académica UPEC)",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Página 1 de 35")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Ver detalles de Picado y retiro/ }));
+    expect(
+      await within(screen.getByRole("region", { name: "Detalle de plantilla" })).findByText(
+        "De Cubiertas UPEC (LICO-UPEC-2026-004), APU 2",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("avisa de los insumos que conservan el precio del proyecto", async () => {
+    server.use(
+      http.post(`${API}/presupuestos/:id/rubros/desde-plantillas`, () =>
+        HttpResponse.json(
+          {
+            presupuesto: presupuestoFixture,
+            resultados: [
+              {
+                plantillaId: picadoCubiertas.id,
+                plantillaNombre: picadoCubiertas.nombre,
+                apuId: "018f8a40-0000-7000-8000-000000000099",
+                codigo: "APU-099",
+                advertencias: [avisoMartillo],
+              },
+            ],
+          },
+          { status: 201 },
+        ),
+      ),
+    );
+    const { user, onOpenChange } = renderDialogo();
+
+    await user.click(
+      await screen.findByRole("button", { name: /Ver detalles de Hormigón estructural/ }),
+    );
+    await user.click(screen.getByRole("button", { name: "Agregar plantillas" }));
+
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(toast.warning).toHaveBeenCalledWith(
+      "1 insumo ya estaba en tu proyecto a otro precio",
+      expect.objectContaining({
+        description:
+          "Martillo neumático (h): $6.125 en tu proyecto, $4.85 en la base\n" +
+          "Se usó el de tu proyecto, no el de la base de insumos. Si quieres cambiarlo, edita el insumo en el proyecto.",
+      }),
+    );
   });
 });

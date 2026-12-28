@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { renderConProviders } from "@/test/render";
 import { screen, waitFor } from "@testing-library/react";
 import { espiar, ultima } from "@/test/espia";
+import { bibliotecaFixture } from "@/test/fixtures/biblioteca";
+import { server } from "@/test/server";
+import { http, HttpResponse } from "msw";
 import { MisPlantillasPage } from "@/features/plantillas/pages/MisPlantillasPage";
 
 // El backend sirve /plantillas-apu (PlantillaApuResource en origin/main), así
@@ -86,5 +89,40 @@ describe("MisPlantillasPage", () => {
     await user.click(await screen.findByRole("button", { name: "Ver plantilla" }));
     expect(await screen.findByText("Materiales (O)")).toBeInTheDocument();
     expect(screen.getByText("MAT-001")).toBeInTheDocument();
+  });
+
+  it("la pestaña Sistema busca y pagina en el servidor, y dice de qué obra sale cada una", async () => {
+    server.use(
+      http.get("*/api/v1/plantillas-apu/busqueda", ({ request }) => {
+        const params = new URL(request.url).searchParams;
+        const items = params.get("q") ? [] : bibliotecaFixture;
+        return HttpResponse.json({
+          items,
+          total: items.length ? 694 : 0,
+          page: Number(params.get("page")),
+          size: 20,
+          totalPaginas: items.length ? 35 : 0,
+        });
+      }),
+    );
+    const peticiones = espiar();
+    const { user } = renderConProviders(<MisPlantillasPage />);
+
+    await user.click(await screen.findByRole("tab", { name: "Sistema" }));
+    expect(await screen.findByText("Cubiertas UPEC")).toBeInTheDocument();
+    expect(screen.getByText("Página 1 de 35")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Página siguiente" }));
+    expect(await screen.findByText("Página 2 de 35")).toBeInTheDocument();
+
+    await user.type(
+      screen.getByRole("searchbox", { name: "Buscar plantillas del sistema" }),
+      "excav",
+    );
+    expect(await screen.findByText(/No hay plantillas con «excav»/)).toBeInTheDocument();
+
+    const deSistema = peticiones.filter((p) => p.url.searchParams.get("tipo") === "SISTEMA");
+    expect(deSistema.every((p) => p.ruta.endsWith("/plantillas-apu/busqueda"))).toBe(true);
+    expect(deSistema.at(-1)?.url.searchParams.get("page")).toBe("0");
   });
 });

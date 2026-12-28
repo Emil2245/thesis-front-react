@@ -47,6 +47,11 @@ export function DetallePlantilla({ detalle, cargando, error, hayActiva }: Detall
               {detalle.tipo === "SISTEMA" ? "Sistema" : "Personal"}
               {detalle.unidad ? ` · ${detalle.unidad}` : ""}
             </p>
+            {detalle.origen ? (
+              <p className="text-xs text-muted-foreground">
+                De {detalle.origen.proyecto} ({detalle.origen.proceso}), APU {detalle.origen.apu}
+              </p>
+            ) : null}
             {detalle.descripcionRubro ? <p>{detalle.descripcionRubro}</p> : null}
           </header>
 

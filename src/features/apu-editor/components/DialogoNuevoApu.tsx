@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useCrearApu } from "../hooks/useApus";
-import { usePlantillaDetalle, usePlantillas } from "../hooks/usePlantillas";
+import { useBuscadorPlantillas } from "../hooks/useBuscadorPlantillas";
 import { useParametros } from "@/features/proyectos/hooks/useParametros";
 import {
   Dialog,
@@ -14,8 +14,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Spinner } from "@/components/ui/spinner";
+import type { PlantillaApuResumenResponse } from "@/api/contract";
+import { BuscadorFiltrosPlantillas } from "@/features/workspace/components/agregar-apu/BuscadorFiltrosPlantillas";
+import { ListaPlantillas } from "@/features/workspace/components/agregar-apu/ListaPlantillas";
 import { ApiError } from "@/api/problem";
-import { CLASES_AVISO, lineasDeAvisos } from "@/lib/avisosPlantilla";
+import { avisoDePlantillas, CLASES_AVISO } from "@/lib/avisosPlantilla";
 import { toast } from "sonner";
 
 interface DialogoNuevoApuProps {
@@ -42,19 +45,6 @@ export function DialogoNuevoApu({
 
   const { data: parametros } = useParametros(proyectoId);
 
-  const { data: plantillas } = usePlantillas();
-  const { data: detalle } = usePlantillaDetalle(plantillaId);
-
-  // Al cargar el detalle de una plantilla, sus valores sustituyen a los del
-  // formulario. Se ajusta en render (patrón oficial de React para "estado que
-  // depende de props") y no en un efecto, que provocaba un render en cascada.
-  const [detallePrevio, setDetallePrevio] = useState(detalle);
-  if (detalle && detalle !== detallePrevio) {
-    setDetallePrevio(detalle);
-    setDescripcion(detalle.descripcionRubro ?? "");
-    setUnidad(detalle.unidad ?? "");
-  }
-
   const modoAuto = parametros?.modoCodigoRubro === "AUTOGENERADO";
 
   const handleCrear = async () => {
@@ -66,9 +56,16 @@ export function DialogoNuevoApu({
         unidad,
         plantillaId: plantillaId ?? undefined,
       });
-      if (result.advertencias?.length) {
-        toast.warning(`Plantilla aplicada con ${result.advertencias.length} advertencia(s)`, {
-          description: lineasDeAvisos(result.advertencias),
+      const advertencias = result.advertencias ?? [];
+      const aviso = avisoDePlantillas([
+        {
+          plantillaNombre: `Plantilla aplicada con ${advertencias.length} advertencia(s)`,
+          advertencias,
+        },
+      ]);
+      if (aviso) {
+        toast.warning(aviso.titulo, {
+          description: aviso.descripcion,
           classNames: CLASES_AVISO,
           duration: Infinity,
           closeButton: true,
@@ -130,38 +127,30 @@ export function DialogoNuevoApu({
           </TabsContent>
 
           <TabsContent value="plantilla" className="space-y-3 pt-3">
+            <SelectorPlantilla
+              activaId={plantillaId}
+              onElegir={(plantilla) => {
+                setPlantillaId(plantilla.id);
+                // Las del sistema no traen descripción aparte: su nombre es el del APU.
+                setDescripcion(plantilla.descripcionRubro || plantilla.nombre);
+                setUnidad(plantilla.unidad ?? "");
+              }}
+            />
             <div className="space-y-1">
-              <Label>Descripción</Label>
+              <Label htmlFor="plantilla-descripcion">Descripción</Label>
               <Input
+                id="plantilla-descripcion"
                 value={descripcion}
                 onChange={(e) => setDescripcion(e.target.value)}
-                placeholder="Descripción"
               />
             </div>
             <div className="space-y-1">
-              <Label>Unidad</Label>
+              <Label htmlFor="plantilla-unidad">Unidad</Label>
               <Input
+                id="plantilla-unidad"
                 value={unidad}
                 onChange={(e) => setUnidad(e.target.value)}
-                placeholder="Unidad"
               />
-            </div>
-            <div className="max-h-40 space-y-1 overflow-y-auto">
-              {plantillas?.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  className={`flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted ${
-                    plantillaId === p.id ? "bg-muted font-medium" : ""
-                  }`}
-                  onClick={() => setPlantillaId(p.id)}
-                >
-                  <span>{p.nombre}</span>
-                  <span className="text-xs text-muted-foreground">
-                    {p.tipo === "SISTEMA" ? "Sistema" : "Personal"}
-                  </span>
-                </button>
-              ))}
             </div>
             {plantillaId && (
               <p className="text-xs text-advertencia-texto">
@@ -182,5 +171,24 @@ export function DialogoNuevoApu({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Aparte del diálogo para que la búsqueda empiece al abrir la pestaña, no al entrar en la lista de APUs. */
+function SelectorPlantilla({
+  activaId,
+  onElegir,
+}: {
+  activaId: string | null;
+  onElegir: (plantilla: PlantillaApuResumenResponse) => void;
+}) {
+  const buscador = useBuscadorPlantillas();
+  return (
+    <>
+      <BuscadorFiltrosPlantillas buscador={buscador} />
+      <div className="grid h-[min(16rem,35vh)]">
+        <ListaPlantillas buscador={buscador} activaId={activaId} onActivar={onElegir} />
+      </div>
+    </>
   );
 }

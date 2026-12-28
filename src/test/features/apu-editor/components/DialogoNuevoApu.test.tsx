@@ -6,9 +6,16 @@ import { server } from "@/test/server";
 import { http, HttpResponse } from "msw";
 import { parametrosFixture } from "@/test/fixtures/proyectos";
 import { apuDetalleFixture } from "@/test/fixtures/apu";
+import { avisoMartillo, bibliotecaFixture, muebleTulcan } from "@/test/fixtures/biblioteca";
+import { espiar, ultima } from "@/test/espia";
 import { toast } from "sonner";
 
 const API = "*/api/v1";
+
+const servirBusqueda = (items: typeof bibliotecaFixture) =>
+  http.get(`${API}/plantillas-apu/busqueda`, () =>
+    HttpResponse.json({ items, total: items.length, page: 0, size: 20, totalPaginas: 1 }),
+  );
 
 describe("DialogoNuevoApu", () => {
   const onClose = vi.fn();
@@ -107,7 +114,7 @@ describe("DialogoNuevoApu", () => {
     );
 
     await user.click(screen.getByText(/Desde plantilla/));
-    await user.click(screen.getByText(/Excavación típica/));
+    await user.click(await screen.findByText(/Excavación típica/));
 
     await waitFor(() => {
       expect(screen.getByText((c) => c.includes("referenciales"))).toBeInTheDocument();
@@ -159,7 +166,10 @@ describe("DialogoNuevoApu", () => {
     );
 
     await user.click(screen.getByText(/Desde plantilla/));
-    expect(await screen.findByText("Sistema")).toBeInTheDocument();
+    // En la fila, no en el filtro «Sistema» de al lado.
+    expect(await screen.findByRole("button", { name: "Usar Excavación típica" })).toHaveTextContent(
+      "Sistema",
+    );
     expect(screen.queryByText(/\$/)).not.toBeInTheDocument();
   });
 
@@ -263,5 +273,92 @@ describe("DialogoNuevoApu", () => {
         }),
       ),
     );
+  });
+
+  const renderDialogo = () =>
+    renderConProviders(
+      <DialogoNuevoApu
+        abierto
+        onClose={onClose}
+        presupuestoId="0198c1a0-0000-7000-8000-000000000011"
+        proyectoId={"01927f4e-1a2b-7c3d-8e4f-000000000001"}
+        onCreate={onCreate}
+      />,
+    );
+
+  it("busca las plantillas por páginas, y solo al abrir su pestaña", async () => {
+    server.use(servirBusqueda(bibliotecaFixture));
+    const peticiones = espiar();
+    const { user } = renderDialogo();
+
+    await screen.findByLabelText("Código");
+    expect(peticiones.filter((p) => p.ruta.includes("/plantillas-apu"))).toEqual([]);
+
+    await user.click(screen.getByRole("tab", { name: "Desde plantilla" }));
+    // Las dos se llaman igual: solo la obra las distingue.
+    expect(
+      await screen.findByRole("button", {
+        name: "Usar Desalojo de escombros (Centro Médico Tulcán)",
+      }),
+    ).toHaveTextContent("Centro Médico Tulcán");
+    expect(
+      screen.getByRole("button", {
+        name: "Usar Desalojo de escombros (Estancia académica UPEC)",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: /Seleccionar/ })).not.toBeInTheDocument();
+
+    const pedidas = peticiones.filter((p) => p.ruta.includes("/plantillas-apu"));
+    expect(pedidas.map((p) => p.ruta)).toEqual(["/api/v1/plantillas-apu/busqueda"]);
+    expect(pedidas[0]?.url.searchParams.get("size")).toBe("20");
+  });
+
+  it("sin descripción usa el nombre, también si pasa de 200 caracteres, y un 200 con avisos crea el APU", async () => {
+    const aviso = vi.spyOn(toast, "warning").mockClear();
+    const error = vi.spyOn(toast, "error").mockClear();
+    onCreate.mockClear();
+    server.use(
+      servirBusqueda(bibliotecaFixture),
+      http.post(`${API}/presupuestos/:id/apus`, () =>
+        HttpResponse.json({ ...apuDetalleFixture, advertencias: [avisoMartillo] }, { status: 200 }),
+      ),
+    );
+    const peticiones = espiar();
+    const { user } = renderDialogo();
+
+    await user.click(screen.getByRole("tab", { name: "Desde plantilla" }));
+    await user.click(await screen.findByRole("button", { name: /^Usar Mueble en tablero/ }));
+    expect(screen.getByLabelText("Descripción")).toHaveValue(muebleTulcan.nombre);
+    expect(screen.getByLabelText("Unidad")).toHaveValue("m");
+    await user.click(screen.getByRole("button", { name: "Crear APU" }));
+
+    await waitFor(() => expect(onCreate).toHaveBeenCalledWith(apuDetalleFixture.id));
+    expect(ultima(peticiones, "POST", /\/apus$/)?.cuerpo).toEqual({
+      codigo: "",
+      descripcion: muebleTulcan.nombre,
+      unidad: "m",
+      plantillaId: muebleTulcan.id,
+    });
+    expect(error).not.toHaveBeenCalled();
+    expect(aviso).toHaveBeenCalledWith(
+      "1 insumo ya estaba en tu proyecto a otro precio",
+      expect.objectContaining({ description: expect.stringContaining("$6.125 en tu proyecto") }),
+    );
+  });
+
+  it("si no encuentra nada, dice cómo buscar mejor", async () => {
+    server.use(servirBusqueda([]));
+    const { user } = renderDialogo();
+
+    await user.click(screen.getByRole("tab", { name: "Desde plantilla" }));
+    // El espacio del final no cuenta: antes dejaba la lista en «Actualizando resultados…».
+    await user.type(screen.getByRole("searchbox", { name: "Buscar plantillas" }), "excav ");
+
+    expect(
+      await screen.findByText(
+        "No hay plantillas con «excav». Escribe palabras completas o prueba con menos.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Actualizando resultados…")).not.toBeInTheDocument();
   });
 });

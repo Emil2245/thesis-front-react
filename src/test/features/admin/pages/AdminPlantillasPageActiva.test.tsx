@@ -26,6 +26,16 @@ describe("AdminPlantillasPageActiva", () => {
     expect(screen.getByText(sinDescripcion.nombre)).toBeInTheDocument();
   });
 
+  it("dice de qué obra sale cada plantilla de la biblioteca", async () => {
+    renderConProviders(<AdminPlantillasPageActiva />);
+
+    const fila = (await screen.findByText("Picado y retiro de gres")).closest("tr")!;
+    expect(within(fila).getByText("Cubiertas UPEC")).toHaveAttribute(
+      "title",
+      "Proceso LICO-UPEC-2026-004, APU 2",
+    );
+  });
+
   it("pide la lista a GET /admin/plantillas-apu con tipo=SISTEMA siempre", async () => {
     const peticiones = espiar();
     renderConProviders(<AdminPlantillasPageActiva />);

@@ -116,6 +116,16 @@ export const plantillasAdminFixture: PlantillaApuAdminResponse[] = [
     descripcionRubro: null,
     fechaCreacion: "2026-09-08T10:00:00.000000Z",
   },
+  // De la biblioteca (plan 062 del backend): con `origen`, que en las demás no viene.
+  {
+    id: "0192f6c4-7c8a-7abc-8202-d4735e3a265e",
+    nombre: "Picado y retiro de gres",
+    tipo: "SISTEMA",
+    usuarioId: null,
+    descripcionRubro: null,
+    origen: { proyecto: "Cubiertas UPEC", proceso: "LICO-UPEC-2026-004", apu: "2" },
+    fechaCreacion: "2026-12-28T15:15:00.000000Z",
+  },
 ];
 
 // `GET /admin/valores-referencia` — `Page<ValorReferenciaResponse>`. Las
