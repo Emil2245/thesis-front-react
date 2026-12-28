@@ -27,6 +27,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ConfirmarDestructivo } from "@/components/comunes/ConfirmarDestructivo";
 import { EncabezadoPagina } from "@/components/comunes/EncabezadoPagina";
 import { EstadoVacio } from "@/components/comunes/EstadoVacio";
 import { ObraDeOrigen } from "@/components/comunes/InsigniaOrigen";
@@ -392,15 +393,21 @@ export function AdminPlantillasPageActiva() {
                     >
                       <PencilIcon />
                     </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      title="Eliminar"
-                      className="text-destructive"
-                      onClick={() => manejarEliminar(p.id)}
+                    <ConfirmarDestructivo
+                      titulo="Eliminar plantilla"
+                      descripcion={`¿Eliminar "${p.nombre}"? Nadie podrá volver a usarla, y cargar de nuevo la biblioteca no la repone. Los APU ya creados no cambian.`}
+                      textoConfirmar="Eliminar"
+                      onConfirmar={() => manejarEliminar(p.id)}
                     >
-                      <Trash2Icon />
-                    </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        title="Eliminar"
+                        className="text-destructive"
+                      >
+                        <Trash2Icon />
+                      </Button>
+                    </ConfirmarDestructivo>
                   </TableCell>
                 </TableRow>
               ))}

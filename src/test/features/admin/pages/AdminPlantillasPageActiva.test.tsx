@@ -162,13 +162,21 @@ describe("AdminPlantillasPageActiva", () => {
     });
   });
 
-  it("elimina con DELETE /admin/plantillas-apu/{id}", async () => {
+  it("pide confirmación y elimina con DELETE /admin/plantillas-apu/{id}", async () => {
     const peticiones = espiar();
     const user = userEvent.setup();
     renderConProviders(<AdminPlantillasPageActiva />);
 
     const fila = (await screen.findByText(sinDescripcion.nombre)).closest("tr")!;
     await user.click(within(fila).getByTitle("Eliminar"));
+    const aviso = await screen.findByRole("alertdialog", { name: "Eliminar plantilla" });
+    expect(aviso).toHaveTextContent(sinDescripcion.nombre);
+    expect(aviso).toHaveTextContent("cargar de nuevo la biblioteca no la repone");
+    await user.click(within(aviso).getByRole("button", { name: "Cancelar" }));
+    expect(peticiones.filter((p) => p.metodo === "DELETE")).toEqual([]);
+
+    await user.click(within(fila).getByTitle("Eliminar"));
+    await user.click(await screen.findByRole("button", { name: "Eliminar" }));
 
     await waitFor(() =>
       expect(ultima(peticiones, "DELETE", `/admin/plantillas-apu/${sinDescripcion.id}`)?.ruta).toBe(
