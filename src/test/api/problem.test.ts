@@ -115,6 +115,7 @@ describe("ApiError contra el cuerpo real del backend", () => {
         "insumo-en-uso",
         "insumo-precio-distinto",
         "ci-individual-deshabilitado",
+        "clave-publica",
         "presupuesto-sin-capitulos",
         "plantilla-lote-fallida",
         "email-ya-registrado",

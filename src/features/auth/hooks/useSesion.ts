@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { toast } from "sonner";
 import type { TokenResponse } from "@/api/contract";
 import { ApiError } from "@/api/problem";
 import { queryClient } from "@/api/queryClient";
@@ -51,6 +52,10 @@ async function refrescar(): Promise<TokenResponse | null> {
       const guardado = leerRefreshGuardado();
       if (guardado === usado) {
         terminar(usado);
+        // Sin decirlo, el administrador vería la entrada sin saber por qué lo sacaron.
+        if (e instanceof ApiError && e.is("clave-publica")) {
+          toast.error(e.problem.mensaje, { id: "clave-publica", duration: 15_000 });
+        }
         return null;
       }
       usado = guardado;

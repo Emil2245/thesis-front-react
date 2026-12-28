@@ -50,6 +50,7 @@ export const PROBLEM_TYPES = [
   // AuthService.error(...)
   "email-no-verificado",
   "cuenta-desactivada",
+  "clave-publica",
   // LimiteIntentosService (plan 045 del backend) — 429 con Retry-After
   "demasiados-intentos",
   // Factorías de ProblemaException

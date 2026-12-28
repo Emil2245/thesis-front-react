@@ -51,7 +51,11 @@ export function LoginPage() {
         </CardHeader>
         <CardContent>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            {errorGeneral ? <p className="text-sm text-peligro">{errorGeneral}</p> : null}
+            {errorGeneral ? (
+              <p role="alert" className="text-sm text-peligro">
+                {errorGeneral}
+              </p>
+            ) : null}
             {emailNoVerificado ? (
               <p className="text-sm text-advertencia">
                 Tu correo no ha sido verificado.{" "}

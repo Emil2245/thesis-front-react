@@ -1,7 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StrictMode } from "react";
 import { render, waitFor } from "@testing-library/react";
 import { delay, http, HttpResponse } from "msw";
+import { toast } from "sonner";
 
 import { getAccessToken, http as cliente, setAccessToken } from "@/api/client";
 import { useBootstrapSesion } from "@/features/auth/hooks/useSesion";
@@ -9,6 +10,8 @@ import { useSesionStore } from "@/features/auth/sesion";
 import { tokenFixture } from "@/test/fixtures/auth";
 import { problema } from "@/test/handlers";
 import { server } from "@/test/server";
+
+vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 
 const API = "*/api/v1";
 
@@ -163,6 +166,25 @@ describe("sesión recordada en varias pestañas", () => {
     await expect(cliente.get("/protegido")).rejects.toMatchObject({ status: 401 });
     expect(localStorage.getItem("apu.refresh")).toBeNull();
     expect(useSesionStore.getState().usuario).toBeNull();
+  });
+
+  it("si el servidor rechaza la contraseña de prueba, cierra la sesión, dice por qué y no insiste", async () => {
+    const mensaje = "Esta cuenta de administrador tiene una contraseña de prueba, que es pública.";
+    abrir("de-prueba");
+    let renovaciones = 0;
+    server.use(
+      protegido("acceso-1"),
+      http.post(`${API}/auth/refresh`, () => {
+        renovaciones += 1;
+        return problema(403, "clave-publica", mensaje);
+      }),
+    );
+
+    await expect(cliente.get("/protegido")).rejects.toMatchObject({ status: 401 });
+    expect(renovaciones).toBe(1);
+    expect(localStorage.getItem("apu.refresh")).toBeNull();
+    expect(useSesionStore.getState().usuario).toBeNull();
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith(mensaje, expect.anything());
   });
 
   it("un 500 al refrescar no borra el token que comparten las demás", async () => {
