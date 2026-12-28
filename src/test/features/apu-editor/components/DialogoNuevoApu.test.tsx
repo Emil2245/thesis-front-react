@@ -346,6 +346,34 @@ describe("DialogoNuevoApu", () => {
     );
   });
 
+  it("al volver a «Desde cero» no usa la plantilla elegida ni sus datos", async () => {
+    onCreate.mockClear();
+    server.use(servirBusqueda(bibliotecaFixture));
+    const peticiones = espiar();
+    const { user } = renderDialogo();
+
+    await user.type(await screen.findByLabelText("Descripción"), "Muro de piedra");
+    await user.click(screen.getByRole("tab", { name: "Desde plantilla" }));
+    await user.click(await screen.findByRole("button", { name: /^Usar Mueble en tablero/ }));
+    await user.click(screen.getByRole("tab", { name: "Desde cero" }));
+
+    expect(screen.getByLabelText("Descripción")).toHaveValue("Muro de piedra");
+    expect(screen.getByLabelText("Unidad")).toHaveValue("");
+    // Si cambia de idea, la plantilla sigue elegida.
+    await user.click(screen.getByRole("tab", { name: "Desde plantilla" }));
+    expect(screen.getByLabelText("Descripción")).toHaveValue(muebleTulcan.nombre);
+    await user.click(screen.getByRole("tab", { name: "Desde cero" }));
+    await user.type(screen.getByLabelText("Unidad"), "m3");
+    await user.click(screen.getByRole("button", { name: "Crear APU" }));
+
+    await waitFor(() => expect(onCreate).toHaveBeenCalled());
+    expect(ultima(peticiones, "POST", /\/apus$/)?.cuerpo).toEqual({
+      codigo: "",
+      descripcion: "Muro de piedra",
+      unidad: "m3",
+    });
+  });
+
   it("si no encuentra nada, dice cómo buscar mejor", async () => {
     server.use(servirBusqueda([]));
     const { user } = renderDialogo();

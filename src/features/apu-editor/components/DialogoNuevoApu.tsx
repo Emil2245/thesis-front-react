@@ -21,6 +21,10 @@ import { ApiError } from "@/api/problem";
 import { avisoDePlantillas, CLASES_AVISO } from "@/lib/avisosPlantilla";
 import { toast } from "sonner";
 
+type Modo = "cero" | "plantilla";
+type Datos = { descripcion: string; unidad: string };
+const VACIO: Datos = { descripcion: "", unidad: "" };
+
 interface DialogoNuevoApuProps {
   abierto: boolean;
   onClose: () => void;
@@ -38,10 +42,15 @@ export function DialogoNuevoApu({
 }: DialogoNuevoApuProps) {
   const crear = useCrearApu(presupuestoId);
   const [codigo, setCodigo] = useState("");
-  const [descripcion, setDescripcion] = useState("");
-  const [unidad, setUnidad] = useState("");
+  // Cada pestaña guarda lo suyo: lo que rellena una plantilla no aparece en «Desde cero».
+  const [modo, setModo] = useState<Modo>("cero");
+  const [datos, setDatos] = useState<Record<Modo, Datos>>({ cero: VACIO, plantilla: VACIO });
   const [plantillaId, setPlantillaId] = useState<string | null>(null);
   const [codigoError, setCodigoError] = useState<string | null>(null);
+
+  const { descripcion, unidad } = datos[modo];
+  const cambiar = (cambios: Partial<Datos>) =>
+    setDatos((antes) => ({ ...antes, [modo]: { ...antes[modo], ...cambios } }));
 
   const { data: parametros } = useParametros(proyectoId);
 
@@ -54,7 +63,7 @@ export function DialogoNuevoApu({
         codigo,
         descripcion,
         unidad,
-        plantillaId: plantillaId ?? undefined,
+        plantillaId: (modo === "plantilla" && plantillaId) || undefined,
       });
       const advertencias = result.advertencias ?? [];
       const aviso = avisoDePlantillas([
@@ -91,7 +100,7 @@ export function DialogoNuevoApu({
           <DialogTitle>Nuevo APU</DialogTitle>
         </DialogHeader>
 
-        <Tabs defaultValue="cero">
+        <Tabs value={modo} onValueChange={(valor) => setModo(valor as Modo)}>
           <TabsList>
             <TabsTrigger value="cero">Desde cero</TabsTrigger>
             <TabsTrigger value="plantilla">Desde plantilla</TabsTrigger>
@@ -117,12 +126,16 @@ export function DialogoNuevoApu({
               <Input
                 id="descripcion"
                 value={descripcion}
-                onChange={(e) => setDescripcion(e.target.value)}
+                onChange={(e) => cambiar({ descripcion: e.target.value })}
               />
             </div>
             <div className="space-y-1">
               <Label htmlFor="unidad">Unidad</Label>
-              <Input id="unidad" value={unidad} onChange={(e) => setUnidad(e.target.value)} />
+              <Input
+                id="unidad"
+                value={unidad}
+                onChange={(e) => cambiar({ unidad: e.target.value })}
+              />
             </div>
           </TabsContent>
 
@@ -132,8 +145,10 @@ export function DialogoNuevoApu({
               onElegir={(plantilla) => {
                 setPlantillaId(plantilla.id);
                 // Las del sistema no traen descripción aparte: su nombre es el del APU.
-                setDescripcion(plantilla.descripcionRubro || plantilla.nombre);
-                setUnidad(plantilla.unidad ?? "");
+                cambiar({
+                  descripcion: plantilla.descripcionRubro || plantilla.nombre,
+                  unidad: plantilla.unidad ?? "",
+                });
               }}
             />
             <div className="space-y-1">
@@ -141,7 +156,7 @@ export function DialogoNuevoApu({
               <Input
                 id="plantilla-descripcion"
                 value={descripcion}
-                onChange={(e) => setDescripcion(e.target.value)}
+                onChange={(e) => cambiar({ descripcion: e.target.value })}
               />
             </div>
             <div className="space-y-1">
@@ -149,7 +164,7 @@ export function DialogoNuevoApu({
               <Input
                 id="plantilla-unidad"
                 value={unidad}
-                onChange={(e) => setUnidad(e.target.value)}
+                onChange={(e) => cambiar({ unidad: e.target.value })}
               />
             </div>
             {plantillaId && (

@@ -103,7 +103,8 @@ eliminar cualquiera.
 
 3. **Desde plantilla.** Cambia a la pestaña **Desde plantilla**, busca la que necesitas y púlsala.
    La **Descripción** y la **Unidad** se rellenan con las de la plantilla y puedes cambiarlas.
-   Aparece el aviso _"Los valores son referenciales y deben revisarse"_.
+   Aparece el aviso _"Los valores son referenciales y deben revisarse"_. Si vuelves a **Desde cero**,
+   el APU se crea vacío, sin la plantilla.
 
    ![Diálogo Nuevo APU, desde plantilla](../img/04-apu/04-nuevo-apu-plantilla.png)
 
