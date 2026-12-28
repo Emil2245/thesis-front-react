@@ -24,8 +24,9 @@ Procesos cubiertos: **P-13**, **P-14**, **P-15**, **P-16**, **P-17**, **P-18**.
    ![Pantalla Insumos](../img/03-insumos/01-lista.png)
 
    La pestaña **Insumos del proyecto** muestra la tabla con **Código**, **Descripción**, **Tipo**,
-   **Unidad** y **Precio**. Los insumos con precio de hace más de tres meses llevan la
-   etiqueta **Desactualizado** junto al precio: es solo un recordatorio para revisarlo.
+   **Unidad** y **Precio**. Los insumos con precio de hace más de tres meses llevan al lado su fecha,
+   por ejemplo **Precio de mayo de 2025**: es solo un recordatorio para revisarlo. La fecha es la de
+   publicación del precio y cambia cuando cambias el precio; guardarlo igual no la quita.
 
 2. Usa las pestañas **Todos**, **Materiales**, **Mano de obra**, **Equipo** y **Transporte** para
    filtrar por tipo. Escribe en **Buscar insumos…** para buscar por código o descripción, o marca
@@ -61,13 +62,13 @@ crear, editar o importar más.
 
    El diálogo abre con el tipo **Material** seleccionado por defecto.
 
-   | Campo                                            | ¿Obligatorio?                   | Formato o valores                                                                                                                                                                 | Si lo dejas vacío o está mal                                      |
-   | ------------------------------------------------ | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-   | Código                                           | Sí                              | Texto                                                                                                                                                                             | _"El código es obligatorio"_ y no guarda                          |
-   | Descripción                                      | Sí                              | Texto                                                                                                                                                                             | _"La descripción es obligatoria"_ y no guarda                     |
-   | Tipo                                             | Sí                              | **Material** · **Mano de obra** · **Equipo** · **Transporte**                                                                                                                     | Viene con **Material** puesto                                     |
-   | Unidad                                           | Sí, salvo mano de obra y equipo | **Mano de obra y Equipo:** fija en **h**, no se puede cambiar. **Material y Transporte:** elige entre las unidades rápidas (h, kg, m3, m2, m, l, un, viaje…) o escribe una propia | Para material o transporte, _"La unidad es obligatoria"_          |
-   | Precio unitario / Jornal/hr / Tarifa/hr / Tarifa | Sí                              | Número mayor que 0                                                                                                                                                                | _"Ingresa un número válido"_ o _"El precio debe ser mayor que 0"_ |
+   | Campo                                            | ¿Obligatorio?                   | Formato o valores                                                                                                                                                               | Si lo dejas vacío o está mal                                      |
+   | ------------------------------------------------ | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+   | Código                                           | Sí                              | Texto                                                                                                                                                                           | _"El código es obligatorio"_ y no guarda                          |
+   | Descripción                                      | Sí                              | Texto                                                                                                                                                                           | _"La descripción es obligatoria"_ y no guarda                     |
+   | Tipo                                             | Sí                              | **Material** · **Mano de obra** · **Equipo** · **Transporte**                                                                                                                   | Viene con **Material** puesto                                     |
+   | Unidad                                           | Sí, salvo mano de obra y equipo | **Mano de obra y Equipo:** fija en **h**, no se puede cambiar. **Material y Transporte:** elige entre las unidades rápidas (h, kg, m3, m2, m, l, u, viaje) o escribe una propia | Para material o transporte, _"La unidad es obligatoria"_          |
+   | Precio unitario / Jornal/hr / Tarifa/hr / Tarifa | Sí                              | Número mayor que 0                                                                                                                                                              | _"Ingresa un número válido"_ o _"El precio debe ser mayor que 0"_ |
 
    > **El precio admite como máximo 2 decimales** (_"Máximo 2 decimales"_). Un insumo importado
    > con más decimales se muestra recortado a 2 en este campo y debajo aparece _"Valor exacto
@@ -77,7 +78,7 @@ crear, editar o importar más.
    > La etiqueta de este último campo cambia con el tipo: **Jornal/hr** en mano de obra,
    > **Tarifa/hr** en equipo, **Tarifa** en transporte y **Precio unitario** en material.
 
-   > Si escribes en **Unidad** algo que no está en la lista rápida, el sistema avisa _"Unidad no
+   > Si escribes en **Unidad** algo que el sistema no conoce, avisa _"Unidad no
    > común. Verifica que sea correcta."_, pero te deja continuar.
 
 2. Elige el **Tipo**. Si eliges **Mano de obra** o **Equipo**, el campo **Unidad** se fija en

@@ -229,10 +229,3 @@ plantilla"_. Tiene la misma estructura de capítulos, rubros y APUs que la plant
   que su código es de otro insumo, y te toca fijarle un precio (ver §3, Insumos).
 - **Algunos insumos pueden tener otro código**, por ejemplo _REV-C (2)_, si el original ya era de otro
   insumo. Estos sí tienen precio; el aviso los muestra aparte.
-
----
-
-## Lo que todavía no está disponible
-
-- **Duplicar un proyecto** no aparece en el menú porque el backend no expone esa operación; para
-  reutilizar la estructura usa las plantillas de este capítulo.

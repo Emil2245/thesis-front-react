@@ -130,8 +130,8 @@ de romperse. El inventario vive en `src/lib/disponibilidad.ts` y **el gate es po
 por módulo**: `MODULOS_SIN_BACKEND` queda **vacío desde el plan 081**, así que las cuatro
 páginas `/admin/*` (`/admin/usuarios`, `/admin/plantillas`, `/admin/valores`, `/admin/logs`)
 están **activas** y consumen el backend real. La búsqueda de plantillas y el alta manual
-completa de APU están integradas en el workspace. Las operaciones sin contrato consolidado —duplicar proyecto, subir
-logo y descuento global— **siguen retiradas del frontend por decisión de producto**; el uso
+completa de APU están integradas en el workspace. Las operaciones sin contrato consolidado —subir logo y
+descuento global— **siguen retiradas del frontend por decisión de producto**; el uso
 de insumo (`GET /proyectos/{id}/insumos/{id}/usos`) devuelve los APU reales y alimenta
 `DialogoUsoInsumo`. Las pendientes de producto
 conocidas están en [`plans/pendientes2/bugs-pendientes.md`](plans/pendientes2/bugs-pendientes.md).

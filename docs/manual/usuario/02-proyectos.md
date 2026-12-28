@@ -2,10 +2,10 @@
 
 Un **proyecto** es el contenedor de todo tu trabajo: los insumos, los análisis de precios
 unitarios (APU), el presupuesto y el cronograma viven dentro de él. Este capítulo cubre cómo
-crear un proyecto, partir de uno de ejemplo, registrar quién lo firma, ajustar los parámetros con los que el sistema
-calcula, y cómo eliminarlo.
+crear un proyecto, partir de uno de ejemplo, duplicar uno tuyo, registrar quién lo
+firma, ajustar los parámetros con los que el sistema calcula, y cómo eliminarlo.
 
-Procesos cubiertos: **P-05**, **P-06**, **P-08**, **P-10**, **P-11**.
+Procesos cubiertos: **P-05**, **P-06**, **P-08**, **P-09**, **P-10**, **P-11**.
 
 ---
 
@@ -275,7 +275,14 @@ el sistema con datos reales o para partir de una obra parecida a la tuya.
 3. Escribe el nombre en **Nombre de la copia**. Viene puesto el del original; admite hasta 200
    caracteres y no puede quedar vacío.
 
-4. Pulsa **Crear mi copia**. El botón dice **Copiando…** hasta que termina.
+4. Elige **Qué se copia**:
+
+   | Opción                    | Qué trae                                                                                                |
+   | ------------------------- | ------------------------------------------------------------------------------------------------------- |
+   | Todo                      | El proyecto completo: cantidades, cronograma y todas las versiones                                      |
+   | Solo estructura y precios | Capítulos, rubros, APU e insumos de la versión vigente, con las cantidades en cero y **sin** cronograma |
+
+5. Pulsa **Crear mi copia**. El botón dice **Copiando…** hasta que termina.
 
 **Si algo sale mal**
 
@@ -287,11 +294,13 @@ el sistema con datos reales o para partir de una obra parecida a la tuya.
 lo exportas y lo eliminas como cualquier otro, y nada de lo que hagas cambia el original. No trae
 firmantes; agrégalos tú (§2.3).
 
-> **Revisa cantidades, precios y cronograma antes de usarla en una oferta.** Son los de la obra
-> original, no los de la tuya.
+Los precios de la copia son los **vigentes en la base del sistema** al copiar. Si alguno es distinto
+del que tenía el ejemplo, un aviso dice cuántos precios cambiaron y cuántos insumos conservan el del
+ejemplo porque no están en esa base. En ese caso el total no será igual al de la ficha. Después de
+copiar, los precios ya no se actualizan solos.
 
-> Un ejemplo no es una plantilla. La **plantilla de proyecto** (§8.5) trae solo la estructura, con los
-> precios vigentes de la base de insumos y las cantidades en cero.
+> **Revisa cantidades y precios antes de usarla en una oferta.** Las cantidades son las de la obra
+> original, no las de la tuya.
 
 ---
 
@@ -320,7 +329,8 @@ esta acción.
 - _"No se pudo guardar el cambio"_ → inténtalo de nuevo; el proyecto sigue como estaba.
 
 **Al terminar:** el proyecto lleva la etiqueta **Disponible para copiar** en la lista y en su resumen,
-que solo ves tú, y cualquier usuario puede crear su copia (§2.6). Nadie más puede abrir ni editar tu
+que solo ves tú, y cualquier usuario puede crear su copia, con los precios vigentes de la
+base del sistema (§2.6). Nadie más puede abrir ni editar tu
 original, y los firmantes no se copian. Si lo retiras o lo cambias, las copias ya hechas siguen igual.
 
 > Para cambiar un ejemplo sin que nadie se lleve una versión a medias, retíralo mientras lo editas y
@@ -328,13 +338,39 @@ original, y los firmantes no se copian. Si lo retiras o lo cambias, las copias y
 
 ---
 
+## 2.8 Duplicar un proyecto tuyo <!-- P-09 -->
+
+Sirve para preparar una oferta parecida a otra que ya hiciste, o para probar cambios sin tocar el
+original.
+
+**Quién puede hacerlo:** el dueño del proyecto.
+
+**Pasos**
+
+1. Abre el menú **⋯** del proyecto: en su fila de la pantalla **Proyectos**, o con **Más acciones**
+   dentro del propio proyecto.
+
+2. Pulsa **Duplicar**. El nombre propuesto es **Copia de…** y el del original; cámbialo si quieres.
+
+3. Elige **Qué se copia**: **Todo** o **Solo estructura y precios**, igual que en §2.6. Con **Todo**
+   pasan también los firmantes.
+
+4. Pulsa **Duplicar**. El botón dice **Copiando…** hasta que termina.
+
+**Si algo sale mal**
+
+- _"Este proyecto ya no existe"_ → lo eliminaste, quizá en otra pestaña. La lista se actualiza sola.
+
+**Al terminar:** se abre la copia, en estado **Borrador**. Conserva **los precios de tu proyecto**, aunque
+en la base del sistema hayan cambiado, y nada de lo que hagas en ella cambia el original.
+
+---
+
 ## Lo que todavía no está disponible
 
 - **Editar un proyecto** desde el botón **Editar** del resumen abre el formulario con los mismos
   campos del paso 1, más el **Estado** (Borrador · En proceso · Finalizado).
-- **Duplicar un proyecto**, **Descuento global** y **subir un logo** no aparecen en la interfaz:
-  el backend consolidado no expone esos contratos. Para reutilizar la estructura de un proyecto,
-  usa **Guardar como plantilla** en el menú **⋯** y luego crea el nuevo proyecto desde esa
-  plantilla (§8.5). Solo se copian enteros los proyectos de ejemplo (§2.6). Para ajustar costos, edita los precios de los insumos (§3.2).
+- **Descuento global** y **subir un logo** no aparecen en la interfaz: el backend consolidado no expone
+  esos contratos. Para ajustar costos, edita los precios de los insumos (§3.2).
 - Los seis interruptores del grupo **Presentación**, en los parámetros del proyecto (§2.4), cambian
   los documentos exportados, pero **no la pantalla del APU**.

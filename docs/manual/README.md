@@ -38,28 +38,27 @@ La especificación (`thesis-docs`, `plan/design/03-procesos-detalle.md`) describ
 Algunos no se documentan porque no existen en la interfaz — ver _Lo que no se documenta_, abajo —
 y varios capítulos están pendientes de redactar.
 
-| Capítulo                                              | Procesos                               | Estado       |
-| ----------------------------------------------------- | -------------------------------------- | ------------ |
-| 00 · Introducción                                     | —                                      | ⏳ pendiente |
-| [01 · Cuenta y acceso](usuario/01-cuenta-y-acceso.md) | P-01…P-04                              | ✅ escrito   |
-| [02 · Proyectos](usuario/02-proyectos.md)             | P-05, P-06, P-08, P-10, P-11, ejemplos | ✅ escrito   |
-| [03 · Insumos](usuario/03-insumos.md)                 | P-13…P-18                              | ✅ escrito   |
-| [04 · APU](usuario/04-apu.md)                         | P-19…P-23, P-26, P-27, P-45            | ✅ escrito   |
-| [05 · Presupuesto](usuario/05-presupuesto.md)         | P-28…P-32                              | ✅ escrito   |
-| [06 · Cronograma](usuario/06-cronograma.md)           | P-33…P-36                              | ✅ escrito   |
-| [07 · Documentos](usuario/07-documentos.md)           | P-37                                   | ✅ escrito   |
-| [08 · Navegación](usuario/08-navegacion.md)           | P-43, P-44, P-46                       | ✅ escrito   |
-| admin · Bases centrales                               | P-39                                   | ⏳ pendiente |
-| admin · Parámetros del sistema                        | P-41                                   | ⏳ pendiente |
+| Capítulo                                              | Procesos                        | Estado       |
+| ----------------------------------------------------- | ------------------------------- | ------------ |
+| 00 · Introducción                                     | —                               | ⏳ pendiente |
+| [01 · Cuenta y acceso](usuario/01-cuenta-y-acceso.md) | P-01…P-04                       | ✅ escrito   |
+| [02 · Proyectos](usuario/02-proyectos.md)             | P-05, P-06, P-08…P-11, ejemplos | ✅ escrito   |
+| [03 · Insumos](usuario/03-insumos.md)                 | P-13…P-18                       | ✅ escrito   |
+| [04 · APU](usuario/04-apu.md)                         | P-19…P-23, P-26, P-27, P-45     | ✅ escrito   |
+| [05 · Presupuesto](usuario/05-presupuesto.md)         | P-28…P-32                       | ✅ escrito   |
+| [06 · Cronograma](usuario/06-cronograma.md)           | P-33…P-36                       | ✅ escrito   |
+| [07 · Documentos](usuario/07-documentos.md)           | P-37                            | ✅ escrito   |
+| [08 · Navegación](usuario/08-navegacion.md)           | P-43, P-44, P-46                | ✅ escrito   |
+| admin · Bases centrales                               | P-39                            | ⏳ pendiente |
+| admin · Parámetros del sistema                        | P-41                            | ⏳ pendiente |
 
 ## Lo que no se documenta, y por qué
 
-Cinco procesos de la especificación quedan fuera, todos por decisión:
+Cuatro procesos de la especificación quedan fuera, todos por decisión:
 
 | Proceso                            | Motivo                                                                                  |
 | ---------------------------------- | --------------------------------------------------------------------------------------- |
 | **P-07** Editar proyecto           | Documentado como no disponible en §2                                                    |
-| **P-09** Duplicar proyecto         | Sin backend. La acción fue retirada de la interfaz                                      |
 | **P-12** Descuento global al CD    | Sin backend. Su UI, hooks, DTOs y mocks fueron retirados; no es un pendiente de entrega |
 | **P-24** Descuento al CD por rubro | Retirado de la especificación (`WITHDRAWN / SUPERSEDED`)                                |
 | **P-25** Rubro auxiliar            | Retirado. La regla vigente es que no hay enlaces entre APUs                             |
