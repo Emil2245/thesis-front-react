@@ -211,6 +211,10 @@ export const apuResumenSchema = z
   })
   .strict();
 
+const origenPlantillaSchema = z
+  .object({ proyecto: z.string(), proceso: z.string(), apu: z.string() })
+  .strict();
+
 // El DTO del bug del plan 020: el LISTADO no trae el snapshot; el detalle sí.
 export const plantillaApuResumenSchema = z
   .object({
@@ -219,6 +223,7 @@ export const plantillaApuResumenSchema = z
     tipo: z.enum(["SISTEMA", "PERSONAL"]),
     descripcionRubro: z.string().optional(),
     unidad: z.string().optional(),
+    origen: origenPlantillaSchema.optional(),
     createdAt: z.string(),
     updatedAt: z.string(),
   })
@@ -255,6 +260,7 @@ export const plantillaApuAdminSchema = z
     tipo: z.literal("SISTEMA"),
     usuarioId: z.number().nullable(),
     descripcionRubro: z.string().nullable(),
+    origen: origenPlantillaSchema.optional(),
     fechaCreacion: z.string(),
   })
   .strict();
@@ -446,7 +452,16 @@ export const cronogramaExportPreflightSchema = z.object({
  */
 const seccionTipoSchema = z.enum(["EQUIPO", "MANO_OBRA", "MATERIAL", "TRANSPORTE"]);
 const advertenciaPlantillaSchema = z
-  .object({ insumoCodigo: z.string(), motivo: z.string(), mensaje: z.string() })
+  .object({
+    insumoCodigo: z.string(),
+    motivo: z.string(),
+    mensaje: z.string(),
+    insumoDescripcion: z.string().optional(),
+    insumoUnidad: z.string().optional(),
+    codigoProyecto: z.string().optional(),
+    precioProyecto: z.number().optional(),
+    precioReferencia: z.number().optional(),
+  })
   .strict();
 export const apuDetalleSchema = z
   .object({
@@ -539,6 +554,7 @@ export const plantillaApuDetalleSchema = z
     tipo: z.enum(["SISTEMA", "PERSONAL"]),
     descripcionRubro: z.string().optional(),
     unidad: z.string().optional(),
+    origen: origenPlantillaSchema.optional(),
     createdAt: z.string(),
     updatedAt: z.string(),
     snapshotSecciones: snapshotPlantillaApuSchema,

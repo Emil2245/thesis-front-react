@@ -573,21 +573,38 @@ export interface ApuCalculoResponse {
   resumen: { cd: number; ci: number; ct: number; pu: number };
 }
 
+/** De qué documento publicado sale una plantilla del sistema (plan 062 del backend). Las demás no lo traen. */
+export interface OrigenPlantilla {
+  proyecto: string;
+  proceso: string;
+  apu: string;
+}
+
 export interface PlantillaApuResumenResponse {
   id: string;
   nombre: string;
   tipo: "SISTEMA" | "PERSONAL";
   descripcionRubro?: string;
   unidad?: string;
+  origen?: OrigenPlantilla;
   createdAt: string;
   updatedAt: string;
 }
 
 export interface AdvertenciaPlantillaResponse {
   insumoCodigo: string;
-  /** `no-existe-en-base-proyecto`, `codigo-de-otro-insumo` o `insumo-con-codigo-derivado` (este, con precio). */
+  /**
+   * Sin precio: `no-existe-en-base-proyecto` y `codigo-de-otro-insumo`. Con precio:
+   * `insumo-con-codigo-derivado` e `insumo-con-otro-precio`.
+   */
   motivo: string;
   mensaje: string;
+  // Solo con `insumo-con-otro-precio`: el proyecto ya tenía el insumo y conserva su precio.
+  insumoDescripcion?: string;
+  insumoUnidad?: string;
+  codigoProyecto?: string;
+  precioProyecto?: number;
+  precioReferencia?: number;
 }
 
 export interface PlantillaApuCrearRequest {
@@ -686,6 +703,7 @@ export interface PlantillaApuAdminResponse {
   tipo: "SISTEMA";
   usuarioId: number | null;
   descripcionRubro: string | null;
+  origen?: OrigenPlantilla;
   fechaCreacion: string;
 }
 
