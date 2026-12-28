@@ -11,22 +11,17 @@ import { notificarError } from "@/lib/manejoErrores";
 export const esCopiaSinOriginal = (error: unknown) =>
   error instanceof ApiError && error.status === 404;
 
-/** Lo que cambió de precio al copiar un ejemplo; sin cambios no hay nada que contar. */
+/** Qué precios cambiaron al copiar un ejemplo y cuáles no se pudieron actualizar. */
 export function resumenDePrecios({
   preciosActualizados: cambiados,
   insumosSinBaseCentral: iguales,
 }: CopiaProyectoResponse): string | undefined {
-  if (cambiados === 0) return undefined;
-  const cambio =
-    cambiados === 1
-      ? "1 precio cambió respecto al original."
-      : `${cambiados} precios cambiaron respecto al original.`;
-  if (iguales === 0) return cambio;
-  return `${cambio} ${
-    iguales === 1
-      ? "1 insumo conserva el precio del ejemplo."
-      : `${iguales} insumos conservan el precio del ejemplo.`
-  }`;
+  const frases: string[] = [];
+  if (cambiados === 1) frases.push("1 precio cambió respecto al original.");
+  if (cambiados > 1) frases.push(`${cambiados} precios cambiaron respecto al original.`);
+  if (iguales === 1) frases.push("1 insumo conserva el precio del ejemplo.");
+  if (iguales > 1) frases.push(`${iguales} insumos conservan el precio del ejemplo.`);
+  return frases.join(" ") || undefined;
 }
 
 /** Copia un ejemplo, con los precios vigentes de su base central, o uno propio, con los suyos. */

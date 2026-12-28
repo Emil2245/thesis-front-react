@@ -201,7 +201,8 @@ describe("proyectos de ejemplo", () => {
       ],
       [1, 1, "1 precio cambió respecto al original. 1 insumo conserva el precio del ejemplo."],
       [3, 0, "3 precios cambiaron respecto al original."],
-      [0, 4, undefined],
+      [0, 4, "4 insumos conservan el precio del ejemplo."],
+      [0, 0, undefined],
     ])(
       "con %i precios cambiados y %i sin base, avisa lo justo",
       async (cambiados, sinBase, aviso) => {

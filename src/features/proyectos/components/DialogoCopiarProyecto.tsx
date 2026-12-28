@@ -91,7 +91,7 @@ export function DialogoCopiarProyecto({
           <DialogTitle>{esEjemplo ? "Crear mi copia" : "Duplicar proyecto"}</DialogTitle>
           <DialogDescription>
             {esEjemplo
-              ? "Los precios serán los vigentes de la base del sistema. El original no cambia."
+              ? "Los precios serán los vigentes de la base del sistema; un insumo que no esté en ella conserva el del ejemplo. El original no cambia."
               : "La copia conserva los precios de este proyecto. El original no cambia."}
           </DialogDescription>
         </DialogHeader>

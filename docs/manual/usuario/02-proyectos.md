@@ -294,10 +294,10 @@ el sistema con datos reales o para partir de una obra parecida a la tuya.
 lo exportas y lo eliminas como cualquier otro, y nada de lo que hagas cambia el original. No trae
 firmantes; agrégalos tú (§2.3).
 
-Los precios de la copia son los **vigentes en la base del sistema** al copiar. Si alguno es distinto
-del que tenía el ejemplo, un aviso dice cuántos precios cambiaron y cuántos insumos conservan el del
-ejemplo porque no están en esa base. En ese caso el total no será igual al de la ficha. Después de
-copiar, los precios ya no se actualizan solos.
+Los precios de la copia son los **vigentes en la base del sistema** al copiar. Un aviso dice cuántos
+cambiaron respecto al ejemplo y cuántos insumos conservan el del ejemplo porque no están en esa base.
+Si cambió alguno, el total no será igual al de la ficha. Después de copiar, los precios ya no se
+actualizan solos.
 
 > **Revisa cantidades y precios antes de usarla en una oferta.** Las cantidades son las de la obra
 > original, no las de la tuya.
