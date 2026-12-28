@@ -63,17 +63,27 @@ async function preparar(page: Page, { token = tokenFixture, proyectos = [] as Pr
   await page.route(`${API}/proyectos-ejemplo`, (route) =>
     route.fulfill(json(proyectosEjemploFixture)),
   );
-  await page.route(`${API}/proyectos-ejemplo/*/copias`, async (route) => {
-    const cuerpo = route.request().postDataJSON() as { nombre?: string };
+  await page.route(/\/api\/v1\/proyectos(-ejemplo)?\/[^/]+\/copias$/, async (route) => {
+    const cuerpo = route.request().postDataJSON() as { nombre?: string; contenido?: string };
     copias.push(cuerpo);
-    const copia: Proyecto = {
+    const proyecto: Proyecto = {
       ...proyectoDetalleFixture,
       id: COPIA,
       nombreProyecto: cuerpo.nombre ?? "Mercado municipal",
       estado: "BORRADOR",
     };
-    proyectos.push(copia);
-    await route.fulfill(json(copia, 201));
+    proyectos.push(proyecto);
+    const esEjemplo = route.request().url().includes("/proyectos-ejemplo/");
+    await route.fulfill(
+      json(
+        {
+          proyecto,
+          preciosActualizados: esEjemplo ? 12 : 0,
+          insumosSinBaseCentral: esEjemplo ? 4 : 0,
+        },
+        201,
+      ),
+    );
   });
   await page.addInitScript(() => localStorage.setItem("apu.refresh", "rt-test"));
   return { copias };
@@ -93,7 +103,7 @@ test("una cuenta nueva ve los ejemplos, copia uno con el teclado y llega a su co
   await copiar.press("Enter");
   const dialogo = page.getByRole("dialog", { name: "Crear mi copia" });
   await expect(
-    dialogo.getByText("Revisa cantidades, precios y cronograma antes de usarla en una oferta."),
+    dialogo.getByText("Revisa cantidades y precios antes de usarla en una oferta."),
   ).toBeVisible();
   await sinViolacionesA11y(page);
   const nombre = dialogo.getByLabel("Nombre de la copia");
@@ -104,13 +114,44 @@ test("una cuenta nueva ve los ejemplos, copia uno con el teclado y llega a su co
   await expect(page).toHaveURL(new RegExp(`/proyectos/${COPIA}$`));
   await expect(page.getByRole("heading", { name: "Mercado de Ibarra" })).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  expect(copias).toEqual([{ nombre: "Mercado de Ibarra" }]);
+  await expect(page.getByText("12 precios cambiaron respecto al original.")).toBeVisible();
+  expect(copias).toEqual([{ nombre: "Mercado de Ibarra", contenido: "TODO" }]);
 
   await page.goto("/proyectos");
   await expect(page.getByRole("link", { name: "Mercado de Ibarra" })).toBeVisible();
   await page.getByRole("link", { name: "Proyectos de ejemplo" }).click();
   await expect(copiar).toBeVisible();
   await sinViolacionesA11y(page);
+});
+
+test("duplica un proyecto propio con el teclado, también en un móvil", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { copias } = await preparar(page, { proyectos: [{ ...proyectoDetalleFixture }] });
+  await page.goto(`/proyectos/${proyectoDetalleFixture.id}`);
+
+  await page.getByRole("button", { name: "Más acciones" }).press("Enter");
+  await page.getByRole("menuitem", { name: "Duplicar" }).press("Enter");
+  const dialogo = page.getByRole("dialog", { name: "Duplicar proyecto" });
+  const nombre = dialogo.getByLabel("Nombre de la copia");
+  await expect(nombre).toBeFocused();
+  await expect(nombre).toHaveValue("Copia de Puente Ambato");
+  await sinViolacionesA11y(page);
+  const caja = (await dialogo.boundingBox())!;
+  expect(caja.x).toBeGreaterThanOrEqual(0);
+  expect(caja.x + caja.width).toBeLessThanOrEqual(390);
+  expect(caja.y + caja.height).toBeLessThanOrEqual(844);
+
+  await page.keyboard.press("Tab");
+  await expect(dialogo.getByRole("radio", { name: "Todo" })).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(dialogo.getByRole("radio", { name: "Solo estructura y precios" })).toBeChecked();
+  await page.keyboard.press("Enter");
+
+  await expect(page).toHaveURL(new RegExp(`/proyectos/${COPIA}$`));
+  await expect(page.getByRole("heading", { name: "Copia de Puente Ambato" })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByText("Copia creada", { exact: true })).toBeVisible();
+  expect(copias).toEqual([{ nombre: "Copia de Puente Ambato", contenido: "ESTRUCTURA" }]);
 });
 
 test("un administrador entra en su proyecto, lo ofrece y lo retira", async ({ page }) => {

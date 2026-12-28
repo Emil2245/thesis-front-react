@@ -1,7 +1,6 @@
 import { useId, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { TriangleAlertIcon } from "lucide-react";
-import { RadioGroup } from "radix-ui";
 import type { ContenidoCopia, ProyectoResponse } from "@/api/contract";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -30,7 +29,7 @@ const CONTENIDOS: { valor: ContenidoCopia; etiqueta: string; ayuda: string }[] =
   {
     valor: "ESTRUCTURA",
     etiqueta: "Solo estructura y precios",
-    ayuda: "Capítulos, rubros, APU e insumos. Las cantidades quedan en cero y sin cronograma.",
+    ayuda: "Capítulos, rubros, APU e insumos, con las cantidades en cero y sin cronograma.",
   },
 ];
 
@@ -109,38 +108,35 @@ export function DialogoCopiarProyecto({
               autoFocus
             />
           </Field>
-          <Field>
-            <Label id={`${id}-contenido`}>Qué se copia</Label>
-            <RadioGroup.Root
-              aria-labelledby={`${id}-contenido`}
-              value={contenido}
-              onValueChange={(v) => setContenido(v as ContenidoCopia)}
-              disabled={copiar.isPending}
-              className="flex flex-col gap-2"
-            >
-              {CONTENIDOS.map(({ valor, etiqueta, ayuda }) => (
-                <RadioGroup.Item
-                  key={valor}
+          {/* Radios nativos: Intro envía el formulario y las flechas eligen, como en cualquier otro. */}
+          <fieldset disabled={copiar.isPending} className="flex flex-col gap-2">
+            <legend className="mb-2 font-medium">Qué se copia</legend>
+            {CONTENIDOS.map(({ valor, etiqueta, ayuda }) => (
+              <label
+                key={valor}
+                className="flex items-start gap-3 rounded-lg border border-input p-3 transition-colors hover:bg-muted/50 has-checked:border-primary has-checked:bg-muted/50 has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
+              >
+                <input
+                  type="radio"
+                  name={`${id}-contenido`}
                   value={valor}
+                  checked={contenido === valor}
+                  onChange={() => setContenido(valor)}
                   aria-labelledby={`${id}-${valor}`}
                   aria-describedby={`${id}-${valor}-ayuda`}
-                  className="flex items-start gap-3 rounded-lg border border-input p-3 text-left transition-colors outline-none hover:bg-muted/50 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 data-[state=checked]:border-primary data-[state=checked]:bg-muted/50"
-                >
-                  <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border border-muted-foreground">
-                    <RadioGroup.Indicator className="size-2 rounded-full bg-primary" />
+                  className="mt-0.5 size-4 shrink-0 accent-primary outline-none"
+                />
+                <span className="flex flex-col gap-0.5">
+                  <span id={`${id}-${valor}`} className="font-medium">
+                    {etiqueta}
                   </span>
-                  <span className="flex flex-col gap-0.5">
-                    <span id={`${id}-${valor}`} className="font-medium">
-                      {etiqueta}
-                    </span>
-                    <span id={`${id}-${valor}-ayuda`} className="text-muted-foreground">
-                      {ayuda}
-                    </span>
+                  <span id={`${id}-${valor}-ayuda`} className="text-muted-foreground">
+                    {ayuda}
                   </span>
-                </RadioGroup.Item>
-              ))}
-            </RadioGroup.Root>
-          </Field>
+                </span>
+              </label>
+            ))}
+          </fieldset>
           {esEjemplo && (
             <Alert role="note">
               <TriangleAlertIcon />
