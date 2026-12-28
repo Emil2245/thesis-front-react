@@ -197,14 +197,15 @@ proyecto, cópialos desde los insumos del proyecto con **Copiar base** (§3.5).
 
 **Antes de empezar**
 
-- Saber que copiar una base **no sobrescribe** lo que ya tienes: si un código coincide, se
-  conserva el insumo que ya está en tu proyecto y el de la base se omite.
+- Saber que copiar una base **no sobrescribe** lo que ya tienes. Un insumo es el mismo si coinciden
+  su tipo, su descripción y su unidad, aunque tenga otro código: se conserva el de tu proyecto, con
+  su precio, y el de la base se omite.
 
 **Pasos**
 
 1. En **Insumos**, pulsa **Copiar base**.
 
-2. Elige la **Base central**.
+2. Elige la **Base de origen**: una del sistema o una personal.
 
    ![Diálogo Copiar base de insumos](../img/03-insumos/08-copiar-base.png)
 
@@ -214,9 +215,16 @@ proyecto, cópialos desde los insumos del proyecto con **Copiar base** (§3.5).
 
 - _"Error al copiar la base"_ → vuelve a intentarlo; si persiste, contacta a soporte.
 
-**Al terminar:** el diálogo muestra cuántos insumos se copiaron y, si hubo códigos en conflicto,
-la lista de los que se omitieron. La copia queda **completamente independiente** de la base
-central: si el administrador cambia después un precio allí, tu proyecto no se entera.
+**Al terminar:** el diálogo dice qué pasó con los insumos de la base:
+
+- Cuántos se **agregaron**.
+- Cuántos de ellos **entraron con otro código**, porque el suyo ya era de otro insumo de tu proyecto.
+  Llevan un número añadido: **EQ-0001** entra como **EQ-0001 (2)**.
+- Cuántos **ya estaban en el proyecto** y conservan su precio. Si alguno tiene otro código en tu
+  proyecto, dice cuál.
+
+De los que cambian de código enseña los primeros y cuántos más hay. La copia queda **completamente
+independiente** de la base: si después cambia un precio allí, tu proyecto no se entera.
 
 ---
 

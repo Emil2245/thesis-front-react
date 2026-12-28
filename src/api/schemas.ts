@@ -390,8 +390,16 @@ export const importResultadoSchema = z
 export const displayConfigSchema = z
   .object({ precisionDinero: z.number(), precisionPorcentaje: z.number() })
   .strict();
+const insumoConOtroCodigoSchema = z
+  .object({ codigoBase: z.string(), codigoProyecto: z.string(), descripcion: z.string() })
+  .strict();
 export const copiaBaseResultadoSchema: z.ZodType<CopiaBaseResultadoResponse, unknown> = z
-  .object({ copiados: z.number(), omitidos: z.array(z.string()) })
+  .object({
+    copiados: z.number(),
+    omitidos: z.array(z.string()),
+    copiadosConOtroCodigo: z.array(insumoConOtroCodigoSchema),
+    omitidosConOtroCodigo: z.array(insumoConOtroCodigoSchema),
+  })
   .strict();
 export const validacionPresupuestoSchema = z
   .object({

@@ -157,6 +157,12 @@ export const insumosBusquedaFixture: InsumoBusquedaResponse[] = [
 export const copiaBaseResultadoFixture: CopiaBaseResultadoResponse = {
   copiados: 5,
   omitidos: ["M-001", "EQ-002"],
+  copiadosConOtroCodigo: [
+    { codigoBase: "M-004", codigoProyecto: "M-004 (2)", descripcion: "Ripio triturado" },
+  ],
+  omitidosConOtroCodigo: [
+    { codigoBase: "EQ-002", codigoProyecto: "EQ-015", descripcion: "Concretera 1 saco" },
+  ],
 };
 
 export const importResultadoFixture: ImportResultadoResponse = {

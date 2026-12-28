@@ -393,7 +393,18 @@ export interface CopiarBaseRequest {
 
 export interface CopiaBaseResultadoResponse {
   copiados: number;
+  /** Códigos, en la base, de los que el proyecto ya tenía. */
   omitidos: string[];
+  /** Los que entraron con otro código, porque el suyo es de otro insumo del proyecto. */
+  copiadosConOtroCodigo: InsumoConOtroCodigo[];
+  /** Los omitidos que el proyecto tiene con otro código. */
+  omitidosConOtroCodigo: InsumoConOtroCodigo[];
+}
+
+export interface InsumoConOtroCodigo {
+  codigoBase: string;
+  codigoProyecto: string;
+  descripcion: string;
 }
 
 export interface BaseInsumosResponse {
