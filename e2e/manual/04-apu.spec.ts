@@ -20,6 +20,7 @@ import {
   apuResumenFixture,
   plantillaDetalleFixture,
 } from "../../src/test/fixtures/apu";
+import { bibliotecaFixture } from "../../src/test/fixtures/biblioteca";
 import { insumosBusquedaFixture, insumosFixture } from "../../src/test/fixtures/insumos";
 import { tokenFixture } from "../../src/test/fixtures/auth";
 import { mkdirSync, writeFileSync } from "fs";
@@ -80,6 +81,8 @@ const plantillaPersonal = {
   updatedAt: "2026-07-20T00:00:00Z",
 };
 
+const plantillasSistema = [plantillaSistema, ...bibliotecaFixture];
+
 async function base(
   page: Page,
   { apu = apuConHmFixture, ciIndividual = false, et = null as string | null } = {},
@@ -135,6 +138,16 @@ async function base(
     const tipo = new URL(route.request().url()).searchParams.get("tipo");
     const todas = [plantillaSistema, plantillaPersonal];
     return route.fulfill(json(todas.filter((p) => !tipo || p.tipo === tipo)));
+  });
+  await page.route(`${API}/plantillas-apu/busqueda*`, (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    const q = params.get("q")?.toLowerCase() ?? "";
+    const items = [...plantillasSistema, plantillaPersonal].filter(
+      (p) => params.getAll("tipo").includes(p.tipo) && p.nombre.toLowerCase().includes(q),
+    );
+    return route.fulfill(
+      json({ items, total: items.length, page: 0, size: 20, totalPaginas: items.length ? 1 : 0 }),
+    );
   });
   await page.route(`${API}/plantillas-apu/${PLANTILLA_APU_1}`, (route) =>
     route.fulfill(json(plantillaDetalleFixture)),
@@ -202,7 +215,12 @@ test("04-nuevo-apu-plantilla", async ({ page }, testInfo) => {
   await page.getByRole("button", { name: "Nuevo APU" }).click();
   const dialogo = page.getByRole("dialog");
   await dialogo.getByRole("tab", { name: "Desde plantilla" }).click();
-  await dialogo.getByRole("button", { name: /Excavación típica/ }).click();
+  await dialogo.getByRole("searchbox", { name: "Buscar plantillas" }).fill("desalojo");
+  await expect(dialogo.getByRole("button", { name: /^Usar/ })).toHaveCount(2);
+  await dialogo
+    .getByRole("button", { name: "Usar Desalojo de escombros (Centro Médico Tulcán)" })
+    .click();
+  await expect(dialogo.getByLabel("Descripción")).toHaveValue("Desalojo de escombros");
   await expect(dialogo.getByText("Los valores son referenciales y deben revisarse")).toBeVisible();
   await capturar(dialogo, "04-nuevo-apu-plantilla", testInfo);
 });
@@ -305,4 +323,15 @@ test("13-plantillas-apu", async ({ page }, testInfo) => {
   await expect(page.getByRole("heading", { name: "Plantillas APU" })).toBeVisible();
   await expect(page.getByText("Replanteo personal")).toBeVisible();
   await capturar(page, "13-plantillas-apu", testInfo, true);
+});
+
+test("14-plantillas-sistema", async ({ page }, testInfo) => {
+  await base(page);
+  await page.goto("/plantillas", { waitUntil: "networkidle", timeout: 30000 });
+  await page.getByRole("tab", { name: "Sistema" }).click();
+  await expect(page.getByText("Cubiertas UPEC")).toBeVisible();
+  // Un nombre de más de 200 caracteres ocupa varias líneas, pero no ensancha la tabla.
+  const tabla = page.locator("[data-slot='table-container']");
+  expect(await tabla.evaluate((t) => t.scrollWidth <= t.clientWidth)).toBe(true);
+  await capturar(page, "14-plantillas-sistema", testInfo, true);
 });

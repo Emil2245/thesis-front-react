@@ -101,15 +101,22 @@ eliminar cualquiera.
    | Descripción | Sí                | Texto                                                                                                                                                  |
    | Unidad      | Sí                | Texto, por ejemplo **m3**, **m2**, **u**                                                                                                               |
 
-3. **Desde plantilla.** Cambia a la pestaña **Desde plantilla** y elige una de la lista (cada una
-   dice si es del **Sistema** o **Personal**). La **Descripción** y la **Unidad** se rellenan con
-   las de la plantilla y puedes cambiarlas. Aparece el aviso _"Los valores son referenciales y
-   deben revisarse"_.
+3. **Desde plantilla.** Cambia a la pestaña **Desde plantilla**, busca la que necesitas y púlsala.
+   La **Descripción** y la **Unidad** se rellenan con las de la plantilla y puedes cambiarlas.
+   Aparece el aviso _"Los valores son referenciales y deben revisarse"_.
 
    ![Diálogo Nuevo APU, desde plantilla](../img/04-apu/04-nuevo-apu-plantilla.png)
 
-   La plantilla trae los insumos, las cantidades y los rendimientos, **no los precios**: estos se
-   toman de la base de insumos de tu proyecto (§3).
+   - El sistema trae cientos de plantillas, sacadas de los APUs de obras publicadas. Cada una dice
+     de qué obra sale, por ejemplo **Cubiertas UPEC**. Fíjate en ese dato si dos se llaman igual:
+     no llevan los mismos insumos.
+   - Busca con palabras completas: _"excavación"_ encuentra resultados y _"excav"_, no. Si el nombre
+     lleva una medida pegada a su unidad, escríbela igual: _"110mm"_.
+   - Para ver solo las tuyas, desmarca **Sistema**.
+
+   La plantilla trae los insumos, las cantidades y los rendimientos, **no los precios**. Si tu
+   proyecto ya tiene un insumo, se usa con el precio que le pusiste; si no lo tiene, se copia de la
+   base de insumos (§3).
 
 4. Pulsa **Crear APU**. Se abre el editor del APU nuevo (§4.3).
 
@@ -126,6 +133,10 @@ eliminar cualquiera.
   revisar en el editor. El aviso dice, por cada código, si la fila quedó sin precio o si se usó el
   insumo de la plantilla con otro código, por ejemplo _REV-C (2)_, porque en tu proyecto ese código
   ya era de otro insumo.
+- _"1 insumo ya estaba en tu proyecto a otro precio"_ → no es un error: la plantilla usó el precio de
+  tu proyecto y el aviso te enseña también el de la base de insumos. Si prefieres otro, edita el
+  insumo en tu proyecto (§3.2); cambia en todos los APUs que lo usan.
+- _"No hay plantillas con «…»"_ → escribe palabras completas o busca con menos palabras.
 - _"Error al crear APU"_, con el motivo que da el servidor → corrige lo que indica y repite.
 
 **Al terminar:** el APU existe en la versión, con sus cuatro bloques y la fila de Herramienta
@@ -318,8 +329,15 @@ proyecto no cambia.
 
    ![Pantalla Plantillas APU](../img/04-apu/13-plantillas-apu.png)
 
-   **Personales** lista las tuyas; **Sistema**, las que publica el administrador, solo de
-   consulta. Por cada una:
+   **Personales** lista las tuyas.
+
+   ![Pestaña Sistema de Plantillas APU](../img/04-apu/14-plantillas-sistema.png)
+
+   **Sistema** lista las que trae la plataforma y las que publica el administrador, solo de
+   consulta. Tiene buscador, va por páginas y en **Origen** dice de qué obra sale cada una; deja el
+   ratón encima para ver el proceso y el número del APU.
+
+   Por cada plantilla:
 
    - **Ver plantilla** (ojo) muestra su contenido.
    - **Renombrar plantilla** (lápiz), solo en las personales: escribe el nombre nuevo y confirma con
