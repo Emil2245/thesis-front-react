@@ -5,6 +5,7 @@ import type {
   ApuManualCompletoResponse,
   CapituloResponse,
   CopiaBaseResultadoResponse,
+  CopiaProyectoResponse,
   ComparacionVersionesResponse,
   CronogramaResponse,
   DocumentoPreflightResponse,
@@ -598,6 +599,13 @@ export const proyectoEjemploSchema: z.ZodType<ProyectoEjemploResponse, unknown> 
     numeroVersiones: z.number(),
     duracion: z.number().nullable(),
     duracionUnidad: z.enum(["SEMANA", "MES"]).nullable(),
+  })
+  .strict();
+export const copiaProyectoSchema: z.ZodType<CopiaProyectoResponse, unknown> = z
+  .object({
+    proyecto: proyectoSchema,
+    preciosActualizados: z.number(),
+    insumosSinBaseCentral: z.number(),
   })
   .strict();
 export const proyectoDesdePlantillaSchema = z

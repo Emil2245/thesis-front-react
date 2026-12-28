@@ -121,9 +121,24 @@ export interface ProyectoEjemploResponse {
   duracionUnidad: "SEMANA" | "MES" | null;
 }
 
-/** Cuerpo de `POST /proyectos-ejemplo/{id}/copias`: va siempre; sin nombre, la copia lleva el del original. */
-export interface CopiarEjemploRequest {
+/** `ESTRUCTURA`: la versión vigente, con las cantidades de obra en cero y sin cronograma. */
+export type ContenidoCopia = "TODO" | "ESTRUCTURA";
+
+/**
+ * Cuerpo de `POST /proyectos-ejemplo/{id}/copias` y `POST /proyectos/{id}/copias`: va siempre. Sin
+ * `nombre`, la copia lleva el del original; sin `contenido`, es `TODO`.
+ */
+export interface CopiarProyectoRequest {
   nombre?: string;
+  contenido?: ContenidoCopia;
+}
+
+/** Los dos números hablan de la base central: al duplicar un proyecto propio son 0. */
+export interface CopiaProyectoResponse {
+  proyecto: ProyectoResponse;
+  preciosActualizados: number;
+  /** Insumos que conservan el precio del ejemplo porque no están en la base central. */
+  insumosSinBaseCentral: number;
 }
 
 // Asimetría real del backend, no error del frontend: `plazoUnidad` es `String`
@@ -313,8 +328,9 @@ export interface InsumoResponse {
   descripcion: string;
   unidad: string;
   precioUnitario: number;
+  /** Desde cuándo rige el precio: solo cambia si cambia el precio. */
   fechaActualizacion: string;
-  /** «> 3 meses sin actualizar» (RNF-08): lo calcula el backend, no se deriva aquí. */
+  /** Precio de hace más de 90 días (RNF-08): lo calcula el backend, no se deriva aquí. */
   desactualizado: boolean;
 }
 

@@ -26,13 +26,20 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { TriangleAlertIcon, PencilIcon, Trash2Icon, BookmarkIcon } from "lucide-react";
+import {
+  TriangleAlertIcon,
+  PencilIcon,
+  Trash2Icon,
+  BookmarkIcon,
+  CopyPlusIcon,
+} from "lucide-react";
 import { MoreHorizontalIcon } from "lucide-react";
 import {
   AccionDisponibleParaCopiar,
   DialogoDisponibleParaCopiar,
   InsigniaDisponibleParaCopiar,
 } from "../components/DisponibleParaCopiar";
+import { DialogoCopiarProyecto } from "../components/DialogoCopiarProyecto";
 import { DialogoEditarProyecto } from "../components/DialogoEditarProyecto";
 import { DialogoGuardarComoPlantilla } from "../components/DialogoGuardarComoPlantilla";
 import { useVersionActiva } from "@/shell/contexto";
@@ -48,6 +55,7 @@ export function ResumenProyectoPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { data: proyecto, isPending } = useProyecto(proyectoId);
   const [guardarPlantillaAbierto, setGuardarPlantillaAbierto] = useState(false);
+  const [duplicando, setDuplicando] = useState(false);
   const [marcando, setMarcando] = useState(false);
   const eliminar = useEliminarProyecto();
   const { presupuestoId, activa } = useVersionActiva();
@@ -109,6 +117,9 @@ export function ResumenProyectoPage() {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-auto min-w-52">
+                <DropdownMenuItem onClick={() => setDuplicando(true)}>
+                  <CopyPlusIcon /> Duplicar
+                </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setGuardarPlantillaAbierto(true)}>
                   <BookmarkIcon /> Guardar como plantilla
                 </DropdownMenuItem>
@@ -234,6 +245,10 @@ export function ResumenProyectoPage() {
         onClose={() => setGuardarPlantillaAbierto(false)}
         proyectoId={proyectoId}
       />
+
+      {duplicando && (
+        <DialogoCopiarProyecto proyecto={proyecto} onClose={() => setDuplicando(false)} />
+      )}
 
       {marcando && (
         <DialogoDisponibleParaCopiar proyecto={proyecto} onClose={() => setMarcando(false)} />

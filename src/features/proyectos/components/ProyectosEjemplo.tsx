@@ -8,7 +8,7 @@ import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatearNumero } from "@/lib/decimal";
 import { useProyectosEjemplo } from "../hooks/useProyectosEjemplo";
-import { DialogoCopiarEjemplo } from "./DialogoCopiarEjemplo";
+import { DialogoCopiarProyecto } from "./DialogoCopiarProyecto";
 
 const UNIDADES = { SEMANA: ["semana", "semanas"], MES: ["mes", "meses"] } as const;
 
@@ -57,7 +57,9 @@ export function ProyectosEjemplo({ titulo, vacio = null }: { titulo?: string; va
           onReintentar={() => void refetch()}
         />
       )}
-      {elegido && <DialogoCopiarEjemplo ejemplo={elegido} onClose={() => setElegido(null)} />}
+      {elegido && (
+        <DialogoCopiarProyecto proyecto={elegido} esEjemplo onClose={() => setElegido(null)} />
+      )}
     </section>
   );
 }

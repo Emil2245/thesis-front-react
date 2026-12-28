@@ -2,6 +2,7 @@ import { asDecimal } from "@/lib/decimal";
 import { http, HttpResponse } from "msw";
 import type {
   FormatoExportCronograma,
+  CopiaProyectoResponse,
   ProyectoResponse,
   PresupuestoVersionResponse,
   PlantillaProyectoResponse,
@@ -395,6 +396,38 @@ const reglaRedondeoIncompleta = async (request: Request) => {
     : problema(400, "validacion", "reglaRedondeo: falta un campo o no es válido");
 };
 
+/** Las dos rutas de copia aceptan el mismo cuerpo y responden igual: aquí, sin precios cambiados. */
+async function responderCopia(
+  request: Request,
+  original: { nombreProyecto: string; codigo?: string | null } | undefined,
+  noEncontrado: string,
+) {
+  const cuerpo: unknown = await request.json().catch(() => null);
+  if (!esRegistro(cuerpo) || !camposExactos(cuerpo, ["nombre", "contenido"]))
+    return problema(400, "validacion", "Cuerpo de copia inválido");
+  const { nombre, contenido } = cuerpo;
+  if (nombre !== undefined && (typeof nombre !== "string" || nombre.length > 200))
+    return problema(400, "validacion", "nombre: máximo 200 caracteres");
+  if (contenido !== undefined && contenido !== "TODO" && contenido !== "ESTRUCTURA")
+    return problema(400, "validacion", "contenido: valor no permitido");
+  if (!original) return problema(404, "no-encontrado", noEncontrado);
+  return HttpResponse.json<CopiaProyectoResponse>(
+    {
+      proyecto: {
+        ...proyectoDetalleFixture,
+        id: PROYECTO_COPIADO,
+        nombreProyecto: nombre?.trim() || original.nombreProyecto,
+        codigo: original.codigo ?? "",
+        estado: "BORRADOR",
+        disponibleParaCopiar: false,
+      },
+      preciosActualizados: 0,
+      insumosSinBaseCentral: 0,
+    },
+    { status: 201 },
+  );
+}
+
 export const handlers = [
   // El backend expone lectura y escritura en /proyectos/parametros-sistema,
   // fuera de /admin: la lectura sin rol, el PUT como SUPER_ADMIN.
@@ -467,31 +500,25 @@ export const handlers = [
   }),
   http.delete(`${API}/proyectos/:id`, () => new HttpResponse(null, { status: 204 })),
 
-  // ———— Proyectos de ejemplo (plan 055 del backend) ————
+  // ———— Copias de un ejemplo y de un proyecto propio ————
   http.get(`${API}/proyectos-ejemplo`, () => HttpResponse.json(proyectosEjemploFixture)),
-  http.post<{ id: string }, never, ProyectoResponse | Problem>(
+  http.post<{ id: string }, never, CopiaProyectoResponse | Problem>(
     `${API}/proyectos-ejemplo/:id/copias`,
-    async ({ request, params }) => {
-      const cuerpo: unknown = await request.json().catch(() => null);
-      if (!esRegistro(cuerpo) || !camposExactos(cuerpo, ["nombre"]))
-        return problema(400, "validacion", "Cuerpo de copia inválido");
-      const { nombre } = cuerpo;
-      if (nombre !== undefined && (typeof nombre !== "string" || nombre.length > 200))
-        return problema(400, "validacion", "nombre: máximo 200 caracteres");
-      const ejemplo = proyectosEjemploFixture.find((e) => e.id === params.id);
-      if (!ejemplo) return problema(404, "no-encontrado", "Proyecto de ejemplo no encontrado");
-      return HttpResponse.json<ProyectoResponse>(
-        {
-          ...proyectoDetalleFixture,
-          id: PROYECTO_COPIADO,
-          nombreProyecto: nombre?.trim() || ejemplo.nombreProyecto,
-          codigo: ejemplo.codigo ?? "",
-          estado: "BORRADOR",
-          disponibleParaCopiar: false,
-        },
-        { status: 201 },
-      );
-    },
+    ({ request, params }) =>
+      responderCopia(
+        request,
+        proyectosEjemploFixture.find((e) => e.id === params.id),
+        "Proyecto de ejemplo no encontrado",
+      ),
+  ),
+  http.post<{ id: string }, never, CopiaProyectoResponse | Problem>(
+    `${API}/proyectos/:id/copias`,
+    ({ request, params }) =>
+      responderCopia(
+        request,
+        proyectosFixture.find((p) => p.id === params.id),
+        "Proyecto no encontrado",
+      ),
   ),
 
   // ———— Plantillas de proyecto (plan 049) ————

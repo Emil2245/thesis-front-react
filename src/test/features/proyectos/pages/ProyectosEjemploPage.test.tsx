@@ -8,7 +8,12 @@ import { ListaProyectosPage } from "@/features/proyectos/pages/ListaProyectosPag
 import { ProyectosEjemploPage } from "@/features/proyectos/pages/ProyectosEjemploPage";
 import { espiar } from "@/test/espia";
 import { usuarioFixture } from "@/test/fixtures/auth";
-import { EJEMPLO_1, EJEMPLO_2, proyectosEjemploFixture } from "@/test/fixtures/proyectos";
+import {
+  EJEMPLO_1,
+  EJEMPLO_2,
+  proyectoDetalleFixture,
+  proyectosEjemploFixture,
+} from "@/test/fixtures/proyectos";
 import { problema, PROYECTO_COPIADO } from "@/test/handlers";
 import { renderConProviders } from "@/test/render";
 import { server } from "@/test/server";
@@ -16,7 +21,7 @@ import { server } from "@/test/server";
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const API = "*/api/v1";
-const AVISO = "Revisa cantidades, precios y cronograma antes de usarla en una oferta.";
+const AVISO = "Revisa cantidades y precios antes de usarla en una oferta.";
 
 const Ruta = () => <p data-testid="ruta">{useLocation().pathname}</p>;
 
@@ -157,17 +162,75 @@ describe("proyectos de ejemplo", () => {
       expect(screen.getByTestId("ruta")).toHaveTextContent(`/proyectos/${PROYECTO_COPIADO}`);
       const [copia] = copias(peticiones);
       expect(copia.ruta).toMatch(new RegExp(`/proyectos-ejemplo/${EJEMPLO_2}/copias$`));
-      expect(copia.cuerpo).toEqual({ nombre: "Mercado de Ibarra" });
+      expect(copia.cuerpo).toEqual({ nombre: "Mercado de Ibarra", contenido: "TODO" });
+      expect(toast.success).toHaveBeenCalledWith("Copia creada");
     });
 
-    it("sin cambiar el nombre manda el cuerpo vacío, no ninguno", async () => {
+    it("sin cambiar el nombre no lo manda: el del original no tiene tope", async () => {
       const peticiones = espiar();
       const { user } = abrir("/proyectos-ejemplo");
       await user.click(await botonCopiar("Mercado municipal"));
       await user.click(screen.getByRole("button", { name: "Crear mi copia" }));
       expect(await screen.findByText("Resumen")).toBeInTheDocument();
-      expect(copias(peticiones)[0].cuerpo).toEqual({});
+      expect(copias(peticiones)[0].cuerpo).toEqual({ contenido: "TODO" });
     });
+
+    it("explica que los precios son los vigentes y deja copiar solo la estructura", async () => {
+      const peticiones = espiar();
+      const { user } = abrir("/proyectos-ejemplo");
+      await user.click(await botonCopiar("Mercado municipal"));
+
+      expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
+        /precios serán los vigentes de la base del sistema/,
+      );
+      expect(screen.getByRole("radio", { name: "Todo" })).toBeChecked();
+      const estructura = screen.getByRole("radio", { name: "Solo estructura y precios" });
+      expect(estructura).toHaveAccessibleDescription(/en cero y sin cronograma/);
+      await user.click(estructura);
+      await user.click(screen.getByRole("button", { name: "Crear mi copia" }));
+
+      expect(await screen.findByText("Resumen")).toBeInTheDocument();
+      expect(copias(peticiones)[0].cuerpo).toEqual({ contenido: "ESTRUCTURA" });
+    });
+
+    it.each([
+      [
+        12,
+        5,
+        "12 precios cambiaron respecto al original. 5 insumos conservan el precio del ejemplo.",
+      ],
+      [1, 1, "1 precio cambió respecto al original. 1 insumo conserva el precio del ejemplo."],
+      [3, 0, "3 precios cambiaron respecto al original."],
+      [0, 4, undefined],
+    ])(
+      "con %i precios cambiados y %i sin base, avisa lo justo",
+      async (cambiados, sinBase, aviso) => {
+        server.use(
+          http.post(`${API}/proyectos-ejemplo/:id/copias`, () =>
+            HttpResponse.json(
+              {
+                proyecto: { ...proyectoDetalleFixture, id: PROYECTO_COPIADO },
+                preciosActualizados: cambiados,
+                insumosSinBaseCentral: sinBase,
+              },
+              { status: 201 },
+            ),
+          ),
+        );
+        const { user } = abrir("/proyectos-ejemplo");
+        await user.click(await botonCopiar("Mercado municipal"));
+        await user.click(screen.getByRole("button", { name: "Crear mi copia" }));
+
+        expect(await screen.findByText("Resumen")).toBeInTheDocument();
+        expect(toast.success).toHaveBeenCalledTimes(1);
+        if (aviso)
+          expect(toast.success).toHaveBeenCalledWith("Copia creada", {
+            description: aviso,
+            duration: 10_000,
+          });
+        else expect(toast.success).toHaveBeenCalledWith("Copia creada");
+      },
+    );
 
     it("no deja copiar sin nombre", async () => {
       const { user } = abrir("/proyectos-ejemplo");

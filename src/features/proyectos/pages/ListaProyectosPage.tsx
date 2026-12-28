@@ -7,8 +7,10 @@ import { EstadoVacio } from "@/components/comunes/EstadoVacio";
 import { CargandoTabla } from "@/components/comunes/CargandoTabla";
 import { EncabezadoPagina } from "@/components/comunes/EncabezadoPagina";
 import { TarjetaTabla } from "@/components/comunes/TarjetaTabla";
+import type { ProyectoResponse } from "@/api/contract";
 import { useEliminarProyecto, useProyectos } from "../hooks/useProyectos";
 import { useProyectosEjemplo } from "../hooks/useProyectosEjemplo";
+import { DialogoCopiarProyecto } from "../components/DialogoCopiarProyecto";
 import { DialogoCrearProyecto } from "../components/DialogoCrearProyecto";
 import {
   AccionDisponibleParaCopiar,
@@ -45,6 +47,7 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   CopyIcon,
+  CopyPlusIcon,
   MoreHorizontalIcon,
   PlusIcon,
   ExternalLinkIcon,
@@ -84,6 +87,7 @@ export function ListaProyectosPage() {
 
   const eliminar = useEliminarProyecto();
   const [crearAbierto, setCrearAbierto] = useState(false);
+  const [duplicando, setDuplicando] = useState<ProyectoResponse | null>(null);
   const [marcandoId, setMarcandoId] = useState<string | null>(null);
 
   const manejarCambioBusqueda = (valor: string) => {
@@ -279,6 +283,9 @@ export function ListaProyectosPage() {
                       <DropdownMenuItem onClick={() => navigate(`/proyectos/${p.id}`)}>
                         <ExternalLinkIcon /> Abrir
                       </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => setDuplicando(p)}>
+                        <CopyPlusIcon /> Duplicar
+                      </DropdownMenuItem>
                       <AccionDisponibleParaCopiar
                         proyecto={p}
                         onElegir={() => setMarcandoId(p.id)}
@@ -304,6 +311,10 @@ export function ListaProyectosPage() {
           </TableBody>
         </Table>
       </TarjetaTabla>
+
+      {duplicando && (
+        <DialogoCopiarProyecto proyecto={duplicando} onClose={() => setDuplicando(null)} />
+      )}
 
       {marcando && (
         <DialogoDisponibleParaCopiar proyecto={marcando} onClose={() => setMarcandoId(null)} />

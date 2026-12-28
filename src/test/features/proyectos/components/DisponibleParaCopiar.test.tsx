@@ -64,6 +64,7 @@ describe("disponible para copiar", () => {
 
     const dialogo = await screen.findByRole("alertdialog");
     expect(dialogo).toHaveTextContent(/Cualquier usuario podrá copiar «Puente Ambato» tal como/);
+    expect(dialogo).toHaveTextContent(/con los precios vigentes de la base del sistema/);
     expect(dialogo).toHaveTextContent(/las copias ya hechas no cambian/);
     expect(ultima(peticiones, "PUT", /disponible/)).toBeUndefined();
     await user.click(screen.getByRole("button", { name: "Hacer disponible" }));
@@ -148,6 +149,7 @@ describe("disponible para copiar", () => {
     await user.click(await screen.findByRole("button", { name: "Acciones de Puente Ambato" }));
     expect(screen.getAllByRole("menuitem").map((i) => i.textContent?.trim())).toEqual([
       "Abrir",
+      "Duplicar",
       "Eliminar",
     ]);
     expect(screen.queryByText(ETIQUETA)).not.toBeInTheDocument();

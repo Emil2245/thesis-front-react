@@ -58,7 +58,7 @@ export function DialogoDisponibleParaCopiar({
       descripcion={
         retirar
           ? `Nadie más podrá copiar «${proyecto.nombreProyecto}». Las copias ya hechas no cambian.`
-          : `Cualquier usuario podrá copiar «${proyecto.nombreProyecto}» tal como esté en ese momento, sin los firmantes. No podrá abrir ni editar el original. Si luego lo retiras, las copias ya hechas no cambian.`
+          : `Cualquier usuario podrá copiar «${proyecto.nombreProyecto}» tal como esté en ese momento, sin los firmantes y con los precios vigentes de la base del sistema. No podrá abrir ni editar el original. Si luego lo retiras, las copias ya hechas no cambian.`
       }
       textoConfirmar={retirar ? "Retirar" : "Hacer disponible"}
       onConfirmar={() => marcar.mutate(!retirar)}
