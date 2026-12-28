@@ -26,7 +26,7 @@ describe("TablaInsumos", () => {
     expect(screen.getByText("Retroexcavadora")).toBeInTheDocument();
   });
 
-  it("desactualizado badge appears only when true", async () => {
+  it("un precio antiguo muestra su fecha, y uno reciente, nada", async () => {
     renderConProviders(<TablaInsumos proyectoId={"01927f4e-1a2b-7c3d-8e4f-000000000001"} />);
 
     await waitFor(() => {
@@ -34,8 +34,12 @@ describe("TablaInsumos", () => {
       expect(screen.getByText("Arena fina")).toBeInTheDocument();
     });
 
-    const badges = screen.getAllByText("Desactualizado");
-    expect(badges.length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole("row", { name: /Arena fina/ })).toHaveTextContent(
+      "Precio de noviembre de 2025",
+    );
+    expect(screen.getByRole("row", { name: /Cemento Portland Tipo I/ })).not.toHaveTextContent(
+      "Precio de",
+    );
   });
 
   it("Ver uso no está deshabilitado y abre el diálogo con los APUs que lo usan (plan 071)", async () => {

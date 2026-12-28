@@ -11,6 +11,11 @@ export function formatearFechaLarga(iso: string): string {
   return format(parseISO(iso), "d 'de' MMMM 'de' yyyy", { locale: es });
 }
 
+/** Mes y año de un instante o una fecha ISO: «mayo de 2025». */
+export function formatearMes(iso: string): string {
+  return format(parseISO(iso), "MMMM 'de' yyyy", { locale: es });
+}
+
 /** Suma un plazo a una fecha `YYYY-MM-DD` y devuelve otra en el mismo formato. */
 export function sumarPlazo(iso: string, plazo: number, unidad: UnidadTiempo): string {
   const sumar = unidad === "SEMANA" ? addWeeks : addMonths;

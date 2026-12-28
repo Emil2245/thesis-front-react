@@ -151,7 +151,7 @@ export function TablaInsumos({
       }),
       columnHelper.accessor("desactualizado", {
         header: "",
-        cell: (info) => <BadgeDesactualizado desactualizado={info.getValue()} />,
+        cell: (info) => <BadgeDesactualizado insumo={info.row.original} />,
       }),
       // Sin columna "Fuente": InsumoResponse no trae `fuente`; es de
       // InsumoBusquedaResponse, el DTO del selector. Pintaba siempre "Local".
