@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { avisoMartillo } from "@/test/fixtures/biblioteca";
 import { avisoDePlantillas, avisoDeProyecto, lineasDeAvisos } from "@/lib/avisosPlantilla";
 
 const avisos = (motivo: string, prefijo: string, n: number) =>
@@ -62,6 +63,55 @@ describe("avisos de plantillas", () => {
         "Muro\nOTRO-1: mensaje OTRO\n\n" +
         "Zapata\nLos mismos avisos que las anteriores\n\n" +
         "…y 2 plantillas más",
+    });
+  });
+
+  const FINAL_PRECIOS =
+    "Se usó el de tu proyecto, no el de la base de insumos. Si quieres cambiarlo, edita el insumo en el proyecto.";
+  const MARTILLO = "Martillo neumático (h): $6.125 en tu proyecto, $4.85 en la base";
+
+  it("un insumo a otro precio no se cuenta como agregado con otro código", () => {
+    const soloPrecio = {
+      titulo: "1 insumo ya estaba en tu proyecto a otro precio",
+      descripcion: `${MARTILLO}\n${FINAL_PRECIOS}`,
+    };
+    expect(
+      avisoDePlantillas([{ plantillaNombre: "Picado", advertencias: [avisoMartillo] }]),
+    ).toEqual(soloPrecio);
+    expect(avisoDeProyecto([avisoMartillo])).toEqual(soloPrecio);
+  });
+
+  it("resume los precios de varias plantillas: cada insumo una vez y como mucho cuatro", () => {
+    const seis = Array.from({ length: 6 }, (_, i) => ({
+      ...avisoMartillo,
+      insumoDescripcion: i === 0 ? "Válvula ".repeat(30) : `Insumo ${i}`,
+      codigoProyecto: `P-${i}`,
+    }));
+    const aviso = avisoDePlantillas([
+      { plantillaNombre: "Losa", advertencias: seis },
+      { plantillaNombre: "Muro", advertencias: seis },
+    ]);
+
+    expect(aviso?.titulo).toBe("6 insumos ya estaban en tu proyecto a otro precio");
+    const lineas = aviso!.descripcion.split("\n");
+    expect(lineas).toHaveLength(6);
+    expect(lineas[0]).toMatch(/^Válvula .{60,75}… \(h\): /);
+    expect(lineas.slice(4)).toEqual(["…y 2 más", FINAL_PRECIOS]);
+  });
+
+  it("si además hay filas sin precio, van primero y los precios al final", () => {
+    expect(
+      avisoDePlantillas([
+        {
+          plantillaNombre: "Muro",
+          advertencias: [avisoMartillo, ...avisos("no-existe-en-base-proyecto", "NO", 1)],
+        },
+      ]),
+    ).toEqual({
+      titulo: "Muro",
+      descripcion:
+        "NO-1: mensaje NO\n\n" +
+        `1 insumo ya estaba en tu proyecto a otro precio:\n${MARTILLO}\n${FINAL_PRECIOS}`,
     });
   });
 });
