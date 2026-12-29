@@ -9,6 +9,7 @@ import { useSesionStore } from "@/features/auth/sesion";
 import { problema } from "@/test/handlers";
 import { server } from "@/test/server";
 import { usuarioFixture } from "@/test/fixtures/auth";
+import { presupuestoFixture } from "@/test/fixtures/presupuesto";
 import { PROYECTO_1, parametrosFixture } from "@/test/fixtures/proyectos";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -95,6 +96,44 @@ describe("ResumenProyectoPage", () => {
     await waitFor(() => {
       expect(screen.getByText("Puente Ambato")).toBeInTheDocument();
     });
+  });
+
+  it("cuenta los rubros de cada capítulo con los de sus subcapítulos", async () => {
+    renderConProviders(
+      <Routes>
+        <Route path="/proyectos/:id" element={<ResumenProyectoPage />} />
+      </Routes>,
+      { ruta: `/proyectos/${PROYECTO_1}` },
+    );
+
+    // «Preliminares» no tiene rubros propios: 2 están en un subcapítulo y 1 en el otro.
+    expect(await screen.findByRole("row", { name: /^1 Preliminares 3 / })).toBeInTheDocument();
+    expect(screen.getByRole("row", { name: /^2 Obra civil 1 / })).toBeInTheDocument();
+  });
+
+  it("mientras llega el presupuesto no dice que falten capítulos", async () => {
+    let responder!: () => void;
+    const espera = new Promise<void>((resolve) => {
+      responder = resolve;
+    });
+    server.use(
+      http.get("*/api/v1/presupuestos/:id", async () => {
+        await espera;
+        return HttpResponse.json({ ...presupuestoFixture, capitulos: [] });
+      }),
+    );
+    renderConProviders(
+      <Routes>
+        <Route path="/proyectos/:id" element={<ResumenProyectoPage />} />
+      </Routes>,
+      { ruta: `/proyectos/${PROYECTO_1}` },
+    );
+
+    expect(await screen.findByText(/Versión 2/)).toBeInTheDocument();
+    expect(screen.queryByText(/aún no tiene capítulos/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/no hay desglose/)).not.toBeInTheDocument();
+    responder();
+    expect(await screen.findByText(/aún no tiene capítulos/)).toBeInTheDocument();
   });
 
   // Plan 067: el botón Editar navegaba a `?editar=true` y nadie leía el

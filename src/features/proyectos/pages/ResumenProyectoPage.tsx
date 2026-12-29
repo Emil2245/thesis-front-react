@@ -5,12 +5,14 @@ import { useParametros } from "../hooks/useParametros";
 import { TabFirmantes } from "../components/TabFirmantes";
 import { ChipEstado } from "@/components/comunes/ChipEstado";
 import { CargandoTabla } from "@/components/comunes/CargandoTabla";
+import { ErrorDeCarga } from "@/components/comunes/ErrorDeCarga";
 import { ConfirmarDestructivo } from "@/components/comunes/ConfirmarDestructivo";
 import { EncabezadoPagina, PuntoMeta } from "@/components/comunes/EncabezadoPagina";
 import { TarjetaTabla } from "@/components/comunes/TarjetaTabla";
 import { formatearFechaLarga } from "@/lib/fecha";
 import { Moneda } from "@/components/comunes/Moneda";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   Table,
@@ -39,7 +41,11 @@ import { useVersionActiva } from "@/shell/contexto";
 import { usePresupuesto, useResumen } from "@/features/presupuesto/hooks/usePresupuesto";
 import { formatearPorcentaje } from "@/lib/decimal";
 import type { Decimal } from "@/lib/decimal";
-import type { ResumenComponentesResponse } from "@/api/contract";
+import type { CapituloResponse, ResumenComponentesResponse } from "@/api/contract";
+
+/** Con los de sus subcapítulos, a cualquier profundidad. */
+const contarRubros = (capitulo: CapituloResponse): number =>
+  capitulo.subcapitulos.reduce((n, sub) => n + contarRubros(sub), capitulo.rubros.length);
 
 export function ResumenProyectoPage() {
   const { id } = useParams();
@@ -50,9 +56,10 @@ export function ResumenProyectoPage() {
   const [duplicando, setDuplicando] = useState(false);
   const [marcando, setMarcando] = useState(false);
   const eliminar = useEliminarProyecto();
-  const { presupuestoId, activa } = useVersionActiva();
-  const { data: presupuesto } = usePresupuesto(presupuestoId ?? "");
-  const { data: resumen } = useResumen(presupuestoId ?? "");
+  const { presupuestoId, activa, isPending: versionPendiente } = useVersionActiva();
+  const consulta = usePresupuesto(presupuestoId ?? "");
+  const { data: presupuesto } = consulta;
+  const { data: resumen, isLoading: resumenLoading } = useResumen(presupuestoId ?? "");
   const { data: parametros } = useParametros(id ?? null);
 
   if (isPending) return <CargandoTabla />;
@@ -61,6 +68,8 @@ export function ResumenProyectoPage() {
   // `null` es «sin configurar»; un 0 explícito es una decisión válida del
   // usuario y no debe disparar el aviso.
   const ciSinConfigurar = parametros != null && parametros.porcentajeIndirecto == null;
+  // Sin esto, mientras llegan los datos la página diría que no hay capítulos.
+  const cargando = versionPendiente || consulta.isLoading;
   const capitulos = presupuesto?.capitulos ?? [];
   const totalGeneral = presupuesto?.totalGeneral ?? resumen?.totalGeneral ?? null;
 
@@ -152,7 +161,11 @@ export function ResumenProyectoPage() {
         </Alert>
       )}
 
-      <FranjaTotales total={totalGeneral} resumen={resumen} />
+      {cargando || resumenLoading ? (
+        <Skeleton aria-label="Cargando totales" className="h-20 shrink-0 rounded-xl" />
+      ) : (
+        <FranjaTotales total={totalGeneral} resumen={resumen} />
+      )}
 
       <div className="flex flex-col gap-5 xl:flex-row xl:items-start">
         <div className="flex min-w-0 flex-1 flex-col gap-5">
@@ -167,7 +180,16 @@ export function ResumenProyectoPage() {
               </Link>
             }
           >
-            {capitulos.length === 0 ? (
+            {cargando ? (
+              <div className="p-4">
+                <CargandoTabla />
+              </div>
+            ) : consulta.isError ? (
+              <ErrorDeCarga
+                titulo="No se pudieron cargar los capítulos"
+                onReintentar={() => void consulta.refetch()}
+              />
+            ) : capitulos.length === 0 ? (
               <p className="px-4 py-8 text-center text-sm text-muted-foreground">
                 Esta versión aún no tiene capítulos.
               </p>
@@ -188,9 +210,7 @@ export function ResumenProyectoPage() {
                         {c.item}
                       </TableCell>
                       <TableCell>{c.descripcion}</TableCell>
-                      <TableCell className="num text-muted-foreground">
-                        {c.rubros.length + c.subcapitulos.length}
-                      </TableCell>
+                      <TableCell className="num text-muted-foreground">{contarRubros(c)}</TableCell>
                       <TableCell className="num">
                         <Moneda valor={c.total} />
                       </TableCell>
@@ -308,7 +328,7 @@ function FranjaTotales({
       </div>
       {componentes.length === 0 ? (
         <div className="flex items-center bg-card p-4 text-sm text-muted-foreground sm:col-span-1 lg:col-span-5">
-          Selecciona una versión para ver el desglose por componente.
+          Todavía no hay desglose por componente.
         </div>
       ) : (
         componentes.map((c) => (
