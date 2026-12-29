@@ -106,6 +106,7 @@ describe("ApiError contra el cuerpo real del backend", () => {
         "export-bloqueado",
         "fila-protegida",
         "no-encontrado",
+        "operacion-simultanea",
         "segmento-solapado",
         "servidor",
         "token-invalido-o-expirado",
