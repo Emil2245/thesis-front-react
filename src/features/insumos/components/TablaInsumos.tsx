@@ -127,6 +127,7 @@ export function TablaInsumos({
   }, [tipo, q, soloDesactualizados, page]);
 
   const { data, isPending } = useInsumosDeDestino(destino, filtros);
+  const hayFiltros = q !== "" || tipo !== "" || soloDesactualizados;
   const eliminar = useEliminarInsumo(destino);
 
   const columns = useMemo(() => {
@@ -252,8 +253,8 @@ export function TablaInsumos({
           setPage(0);
         }}
       >
-        <div className="flex items-center justify-between">
-          <TabsList>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <TabsList className="max-w-full justify-start overflow-x-auto">
             {TIPO_TABS.map((t) => (
               <TabsTrigger key={t.value} value={t.value}>
                 {t.label}
@@ -262,7 +263,7 @@ export function TablaInsumos({
           </TabsList>
 
           {!soloLectura && (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button size="sm" onClick={handleNuevo}>
                 <PlusIcon /> Nuevo
               </Button>
@@ -278,8 +279,8 @@ export function TablaInsumos({
           )}
         </div>
 
-        <div className="flex items-center gap-4">
-          <div className="relative flex-1">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <div className="relative min-w-56 flex-1">
             <SearchIcon className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               placeholder="Buscar insumos…"
@@ -313,17 +314,26 @@ export function TablaInsumos({
             <EstadoVacio
               titulo="No hay insumos"
               descripcion={
-                q
+                hayFiltros
                   ? "No se encontraron insumos con esos filtros."
                   : soloLectura
                     ? "Esta base todavía no tiene insumos."
-                    : "Agrega tu primer insumo para empezar."
+                    : proyectoId
+                      ? "Copia una base para empezar con sus insumos y precios, o crea el primero."
+                      : "Agrega tu primer insumo para empezar."
               }
               accion={
-                !q && !soloLectura ? (
-                  <Button onClick={handleNuevo}>
-                    <PlusIcon /> Nuevo insumo
-                  </Button>
+                !hayFiltros && !soloLectura ? (
+                  <div className="flex flex-wrap justify-center gap-2">
+                    {proyectoId && (
+                      <Button onClick={() => setCopiarAbierto(true)}>
+                        <CopyIcon /> Copiar una base
+                      </Button>
+                    )}
+                    <Button variant={proyectoId ? "outline" : "default"} onClick={handleNuevo}>
+                      <PlusIcon /> Nuevo insumo
+                    </Button>
+                  </div>
                 ) : undefined
               }
             />

@@ -65,14 +65,28 @@ describe("TablaInsumos", () => {
     });
   });
 
-  it("empty state CTA", async () => {
+  it("sin insumos, sugiere copiar una base o crear el primero", async () => {
     server.use(http.get(`${API}/proyectos/:id/insumos`, () => HttpResponse.json(pagina([]))));
 
-    renderConProviders(<TablaInsumos proyectoId={"01927f4e-1a2b-7c3d-8e4f-000000000001"} />);
+    const { user } = renderConProviders(
+      <TablaInsumos proyectoId={"01927f4e-1a2b-7c3d-8e4f-000000000001"} />,
+    );
 
     await waitFor(() => {
       expect(screen.getByText(/No hay insumos/i)).toBeInTheDocument();
       expect(screen.getByText(/Nuevo insumo/i)).toBeInTheDocument();
     });
+    await user.click(screen.getByRole("button", { name: "Copiar una base" }));
+    expect(
+      await screen.findByRole("dialog", { name: "Copiar base de insumos" }),
+    ).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+
+    // Con un filtro puesto no es que falten insumos: es que ninguno coincide.
+    await user.click(screen.getByRole("tab", { name: "Equipo" }));
+    expect(
+      await screen.findByText("No se encontraron insumos con esos filtros."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Copiar una base" })).not.toBeInTheDocument();
   });
 });

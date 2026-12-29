@@ -34,8 +34,9 @@ Procesos cubiertos: **P-13**, **P-14**, **P-15**, **P-16**, **P-17**, **P-18**.
 
 **Si algo sale mal**
 
-- _"No hay insumos — Agrega tu primer insumo para empezar."_ → todavía no has creado ningún
-  insumo, ni copiado una base (§3.5) ni importado un archivo (§3.3).
+- _"No hay insumos"_ → el proyecto todavía está vacío. Pulsa **Copiar una base** para empezar con
+  los insumos y precios de una (§3.5), o **Nuevo insumo** para crear el primero (§3.2). También
+  puedes importar un archivo (§3.3).
 - _"No se encontraron insumos con esos filtros."_ → borra el texto de búsqueda o cambia el
   filtro de tipo.
 
@@ -204,6 +205,9 @@ proyecto, cópialos desde los insumos del proyecto con **Copiar base** (§3.5).
 - Saber que copiar una base **no sobrescribe** lo que ya tienes. Un insumo es el mismo si coinciden
   su tipo, su descripción y su unidad, aunque tenga otro código: se conserva el de tu proyecto, con
   su precio, y el de la base se omite.
+- Puede quedar más de uno con el mismo nombre, por ejemplo **Agua**: una base puede traerlo dos veces
+  con precios distintos y, si tu proyecto ya tiene dos iguales, el de la siguiente base también
+  entra, porque el sistema no sabe con cuál compararlo.
 
 **Pasos**
 
