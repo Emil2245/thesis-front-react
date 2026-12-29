@@ -4,15 +4,21 @@ import { Button } from "@/components/ui/button";
 import { EncabezadoPagina } from "@/components/comunes/EncabezadoPagina";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { EditIcon, CheckIcon, XIcon } from "lucide-react";
+import { EditIcon, CheckIcon, SaveIcon, XIcon } from "lucide-react";
 
 interface EncabezadoApuProps {
   apu: ApuResponse;
   onBorradorChange?: (borrador: boolean) => void;
   onEditar: (patch: ApuPatchRequest) => Promise<void>;
+  onGuardarPlantilla: () => void;
 }
 
-export function EncabezadoApu({ apu, onEditar, onBorradorChange }: EncabezadoApuProps) {
+export function EncabezadoApu({
+  apu,
+  onEditar,
+  onBorradorChange,
+  onGuardarPlantilla,
+}: EncabezadoApuProps) {
   const [editando, setEditando] = useState(false);
   const [codigo, setCodigo] = useState(apu.codigo);
   const [descripcion, setDescripcion] = useState(apu.descripcion);
@@ -112,9 +118,15 @@ export function EncabezadoApu({ apu, onEditar, onBorradorChange }: EncabezadoApu
         </span>
       }
       acciones={
-        <Button variant="outline" onClick={iniciar}>
-          <EditIcon data-icon="inline-start" /> Editar encabezado
-        </Button>
+        <>
+          {/* Arriba, y no al pie: abajo sale el aviso de los insumos y lo taparía. */}
+          <Button variant="outline" onClick={onGuardarPlantilla}>
+            <SaveIcon data-icon="inline-start" /> Guardar como plantilla
+          </Button>
+          <Button variant="outline" onClick={iniciar}>
+            <EditIcon data-icon="inline-start" /> Editar encabezado
+          </Button>
+        </>
       }
     />
   );

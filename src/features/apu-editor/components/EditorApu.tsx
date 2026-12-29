@@ -9,10 +9,8 @@ import { DialogoGuardarPlantilla } from "./DialogoGuardarPlantilla";
 import { PopoverDesglose } from "./PopoverDesglose";
 import { PanelEspecificacionTecnica } from "./PanelEspecificacionTecnica";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Button } from "@/components/ui/button";
 import type { SeccionTipo } from "@/api/contract";
 import { cn } from "@/lib/utils";
-import { SaveIcon } from "lucide-react";
 
 export function EditorApu({
   apuId: parsedApuId,
@@ -104,6 +102,7 @@ export function EditorApu({
           apu={apu}
           onEditar={editarEncabezado}
           onBorradorChange={setEncabezadoBorrador}
+          onGuardarPlantilla={() => abrirDialogo(() => setGuardarPlantillaDialogAbierto(true))}
         />
       </div>
 
@@ -132,16 +131,6 @@ export function EditorApu({
               onGuardar={guardarEspecificacionTecnica}
             />
           )}
-
-          <div className="flex justify-end">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => abrirDialogo(() => setGuardarPlantillaDialogAbierto(true))}
-            >
-              <SaveIcon data-icon="inline-start" /> Guardar como plantilla
-            </Button>
-          </div>
         </div>
 
         <div className={cn("w-full shrink-0", !compact && "xl:sticky xl:top-19 xl:w-80")}>

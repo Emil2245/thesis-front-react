@@ -127,6 +127,10 @@ eliminar cualquiera.
 > plantillas** (una o varias a la vez, con búsqueda y la casilla **Incluir plantillas del
 > sistema**). Ahí además eliges el **Capítulo de destino**; por defecto va **Al final (última
 > hoja)**. El APU que se crea desde ahí queda ya vinculado a un ítem del presupuesto.
+>
+> Las plantillas que marcas quedan anotadas debajo de la lista, aunque cambies la búsqueda; la **X**
+> quita una. Entran con **cantidad 1**: pon la real en **Presupuesto** (§5.2). Si el presupuesto no
+> tiene capítulos, crea uno antes (§5.1).
 
 **Si algo sale mal**
 
@@ -315,7 +319,7 @@ proyecto no cambia.
 
 **Pasos**
 
-1. En el editor, pulsa **Guardar como plantilla**.
+1. En el editor, pulsa **Guardar como plantilla**, arriba, junto a **Editar encabezado**.
 
    ![Diálogo Guardar como plantilla](../img/04-apu/12-guardar-plantilla.png)
 
