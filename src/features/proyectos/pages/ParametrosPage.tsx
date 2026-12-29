@@ -178,8 +178,8 @@ export function ParametrosPage() {
       <Alert>
         <TriangleAlertIcon />
         <AlertDescription>
-          Configure aquí los parámetros generales del proyecto. El CI del proyecto y los CI propios
-          se administran por separado en la tarjeta siguiente.
+          Aquí configuras los parámetros generales del proyecto. El CI del proyecto y los CI propios
+          de cada APU están en la tarjeta «Costos indirectos del proyecto».
         </AlertDescription>
       </Alert>
 
@@ -233,7 +233,7 @@ export function ParametrosPage() {
               <p className="text-sm text-muted-foreground">Cargando configuración de CI…</p>
             ) : ciQuery.isError || !ciQuery.data ? (
               <p role="alert" className="text-sm text-destructive">
-                No se pudo cargar la configuración de CI. Recargue la página para editarla.
+                No se pudo cargar la configuración de CI. Recarga la página para editarla.
               </p>
             ) : (
               <>
@@ -270,7 +270,7 @@ export function ParametrosPage() {
                 </p>
                 {guardarCi.isError && (
                   <p role="alert" className="text-sm text-destructive">
-                    No se pudo guardar el CI del proyecto. Revise el valor e intente nuevamente.
+                    No se pudo guardar el CI del proyecto. Revisa el valor e inténtalo de nuevo.
                   </p>
                 )}
                 <Button
@@ -279,7 +279,7 @@ export function ParametrosPage() {
                   onClick={async () => {
                     const porcentaje = aPorcentajeNullable(ciValor);
                     if (Number.isNaN(porcentaje)) {
-                      setCiError(mensajeEntradaDecimal(ciValor, "Ingrese un porcentaje válido."));
+                      setCiError(mensajeEntradaDecimal(ciValor, "Escribe un porcentaje válido."));
                       return;
                     }
                     if (porcentaje != null && !cabeEnPorcentajeCalculo(porcentaje)) {
@@ -335,13 +335,13 @@ export function ParametrosPage() {
             <DialogHeader>
               <DialogTitle>¿Qué hacer con los CI propios?</DialogTitle>
               <DialogDescription>
-                Hay {ciQuery.data?.cantidadOverrides ?? 0} APU con un CI propio. Elija cómo
+                Hay {ciQuery.data?.cantidadOverrides ?? 0} APU con un CI propio. Elige cómo
                 continuar; no se cambiará nada hasta confirmar.
               </DialogDescription>
             </DialogHeader>
             {guardarCi.isError && (
               <p role="alert" className="text-sm text-destructive">
-                No se pudo guardar el CI. Sus valores no se han cambiado; intente nuevamente.
+                No se pudo guardar el CI. Tus valores no han cambiado; inténtalo de nuevo.
               </p>
             )}
             <DialogFooter className="flex-col sm:flex-col sm:items-stretch">

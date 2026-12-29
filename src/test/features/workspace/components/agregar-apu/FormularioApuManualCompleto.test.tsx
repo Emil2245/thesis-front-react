@@ -148,7 +148,7 @@ describe("FormularioApuManualCompleto", () => {
 
     await user.click(await screen.findByRole("button", { name: "Crear APU" }));
 
-    expect(screen.getByRole("alert")).toHaveTextContent("Corrija los campos indicados");
+    expect(screen.getByRole("alert")).toHaveTextContent("Corrige los campos indicados");
     expect(screen.getByText("El código es obligatorio")).toBeInTheDocument();
     await waitFor(() => expect(screen.getByLabelText("Código")).toHaveFocus());
   });

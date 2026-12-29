@@ -23,7 +23,7 @@ async function copiar(resultado: CopiaBaseResultadoResponse) {
     await screen.findByRole("option", { name: new RegExp(basesCentralesFixture[0].nombre) }),
   );
   await user.click(screen.getByRole("button", { name: "Copiar" }));
-  await screen.findByRole("button", { name: "Cerrar" });
+  await screen.findByText("Cerrar", { selector: "button" });
   return screen.getByRole("dialog");
 }
 

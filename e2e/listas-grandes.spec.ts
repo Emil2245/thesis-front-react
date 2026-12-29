@@ -283,7 +283,7 @@ for (const [pantalla, viewport] of [
     expect((await cajaDe(siguiente)).x).toBeGreaterThanOrEqual(item.x + item.width - 1);
 
     if (pantalla === "móvil")
-      await page.getByRole("button", { name: "Toggle Sidebar" }).first().click();
+      await page.getByRole("button", { name: "Mostrar u ocultar el menú" }).first().click();
     const menu = page.getByTitle(nombreProyecto).and(page.locator("[data-sidebar=group-label]"));
     const nombre = await cajaDe(menu.locator("span"));
     const resumen = await cajaDe(page.getByRole("link", { name: "Resumen", exact: true }));

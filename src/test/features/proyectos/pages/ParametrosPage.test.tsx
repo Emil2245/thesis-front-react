@@ -39,7 +39,9 @@ describe("ParametrosPage", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText(/se administran por separado/i)).toBeInTheDocument();
+      expect(
+        screen.getByText(/de cada APU están en la tarjeta «Costos indirectos del proyecto»/),
+      ).toBeInTheDocument();
     });
   });
 

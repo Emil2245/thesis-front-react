@@ -60,7 +60,7 @@ function decimalPositivo(valor: string) {
 
 function errorDeMutacion(error: unknown) {
   if (error instanceof ApiError) return error.problem.mensaje;
-  return "No se pudo crear el APU. Intente nuevamente.";
+  return "No se pudo crear el APU. Inténtalo de nuevo.";
 }
 
 export function FormularioApuManualCompleto({
@@ -203,7 +203,7 @@ export function FormularioApuManualCompleto({
       if (puntos == null || puntos < 0 || puntos > 100) {
         registrar(
           "porcentajeIndirecto",
-          mensajeEntradaDecimal(porcentajeIndirecto, "Ingrese un porcentaje entre 0 y 100"),
+          mensajeEntradaDecimal(porcentajeIndirecto, "Escribe un porcentaje entre 0 y 100"),
           "apu-manual-porcentaje",
         );
       } else if (!cabeEnPorcentajeCalculo(puntos)) {
@@ -218,7 +218,7 @@ export function FormularioApuManualCompleto({
     }
 
     if (borradores.length === 0) {
-      registrar("detalles", "Agregue al menos un insumo", "agregar-insumo-EQUIPO");
+      registrar("detalles", "Agrega al menos un insumo", "agregar-insumo-EQUIPO");
     }
 
     const detalles = SECCIONES.flatMap((seccionTipo) =>
@@ -277,7 +277,7 @@ export function FormularioApuManualCompleto({
     const resultado = validar();
     setErrores(resultado.errores);
     if (!resultado.body) {
-      setResumenError("Corrija los campos indicados antes de crear el APU.");
+      setResumenError("Corrige los campos indicados antes de crear el APU.");
       window.setTimeout(() => {
         if (resultado.primerCampo) document.getElementById(resultado.primerCampo)?.focus();
       }, 0);
