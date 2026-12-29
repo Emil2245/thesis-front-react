@@ -186,6 +186,7 @@ describe("proyectos de ejemplo", () => {
       expect(screen.getByRole("radio", { name: "Todo" })).toBeChecked();
       const estructura = screen.getByRole("radio", { name: "Solo estructura y precios" });
       expect(estructura).toHaveAccessibleDescription(/en cero y sin cronograma/);
+      expect(screen.queryByText(/firmantes/)).not.toBeInTheDocument();
       await user.click(estructura);
       await user.click(screen.getByRole("button", { name: "Crear mi copia" }));
 

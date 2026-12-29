@@ -61,6 +61,10 @@ describe("duplicar un proyecto propio", () => {
     ).toHaveAccessibleDescription(/conserva los precios de este proyecto/);
     expect(screen.getByLabelText("Nombre de la copia")).toHaveValue("Copia de Puente Ambato");
     expect(screen.queryByText(/base del sistema/)).not.toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Todo" })).toHaveAccessibleDescription(/firmantes/);
+    expect(
+      screen.getByRole("radio", { name: "Solo estructura y precios" }),
+    ).toHaveAccessibleDescription(/sin cronograma ni firmantes/);
     await user.click(screen.getByRole("button", { name: "Duplicar" }));
 
     expect(

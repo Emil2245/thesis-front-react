@@ -20,16 +20,23 @@ import { esCopiaSinOriginal, useCopiarProyecto } from "../hooks/useCopiarProyect
 
 const NOMBRE_MAX = 200;
 
-const CONTENIDOS: { valor: ContenidoCopia; etiqueta: string; ayuda: string }[] = [
+/** Los firmantes solo pasan al duplicar un proyecto propio completo. */
+const contenidosDe = (
+  esEjemplo: boolean,
+): { valor: ContenidoCopia; etiqueta: string; ayuda: string }[] => [
   {
     valor: "TODO",
     etiqueta: "Todo",
-    ayuda: "Con cantidades, cronograma y todas las versiones.",
+    ayuda: esEjemplo
+      ? "Con cantidades, cronograma y todas las versiones."
+      : "Con cantidades, cronograma, firmantes y todas las versiones.",
   },
   {
     valor: "ESTRUCTURA",
     etiqueta: "Solo estructura y precios",
-    ayuda: "Capítulos, rubros, APU e insumos, con las cantidades en cero y sin cronograma.",
+    ayuda: `Capítulos, rubros, APU e insumos, con las cantidades en cero y sin cronograma${
+      esEjemplo ? "" : " ni firmantes"
+    }.`,
   },
 ];
 
@@ -111,7 +118,7 @@ export function DialogoCopiarProyecto({
           {/* Radios nativos: Intro envía el formulario y las flechas eligen, como en cualquier otro. */}
           <fieldset disabled={copiar.isPending} className="flex flex-col gap-2">
             <legend className="mb-2 font-medium">Qué se copia</legend>
-            {CONTENIDOS.map(({ valor, etiqueta, ayuda }) => (
+            {contenidosDe(esEjemplo).map(({ valor, etiqueta, ayuda }) => (
               <label
                 key={valor}
                 className="flex items-start gap-3 rounded-lg border border-input p-3 transition-colors hover:bg-muted/50 has-checked:border-primary has-checked:bg-muted/50 has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
