@@ -67,9 +67,9 @@ export function useBuscadorPlantillas(fuentes: Fuente[] = ["SISTEMA", "PERSONAL"
     cargando: consulta.isFetching,
     error: consulta.isError,
     ocultarResultados: tipos.length > 0 && (texto !== q || (consulta.isFetching && !consulta.data)),
-    // El servidor busca palabras enteras y todas a la vez: «excav» no encuentra «excavación».
+    // El servidor pide todas las palabras a la vez; basta el comienzo de cada una.
     mensajeVacio: q
-      ? `No hay plantillas con «${q}». Escribe palabras completas o prueba con menos.`
+      ? `No hay plantillas con «${q}». Prueba con otras palabras o con menos.`
       : "No hay plantillas para estos filtros.",
   };
 }
