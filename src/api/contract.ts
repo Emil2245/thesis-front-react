@@ -160,7 +160,8 @@ export interface ProyectoEditarRequest {
   codigo?: string;
   descripcion?: string;
   anio?: number;
-  fechaInicio?: string;
+  /** Sin el campo no se toca; con `null` se borra. */
+  fechaInicio?: string | null;
   plazoEjecucion?: number;
   plazoUnidad?: string;
   direccionInstitucional: string;

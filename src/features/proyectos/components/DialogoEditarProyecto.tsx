@@ -24,7 +24,7 @@ export function DialogoEditarProyecto({
         ...datos,
         codigo: datos.codigo || undefined,
         descripcion: datos.descripcion || undefined,
-        fechaInicio: datos.fechaInicio || undefined,
+        fechaInicio: datos.fechaInicio || null,
         subdireccionInstitucional: datos.subdireccionInstitucional || undefined,
       });
     } catch {

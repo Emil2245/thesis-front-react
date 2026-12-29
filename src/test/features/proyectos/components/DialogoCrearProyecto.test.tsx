@@ -99,6 +99,19 @@ describe("DialogoEditarProyecto", () => {
     expect(peticion.cuerpo).not.toHaveProperty("codigo");
   });
 
+  it("al quitar la fecha de inicio, la borra también en el servidor", async () => {
+    const peticion = capturar(); // 15 de enero de 2026
+    const { user } = abrir();
+
+    await user.click(await screen.findByLabelText("Fecha de inicio"));
+    await user.click(screen.getByRole("button", { name: /15 de enero/ }));
+    await user.keyboard("{Escape}");
+    expect(screen.getByLabelText("Fecha de inicio")).toHaveTextContent("Elegir fecha");
+    await user.click(screen.getByRole("button", { name: "Guardar cambios" }));
+
+    await waitFor(() => expect(peticion.cuerpo).toHaveProperty("fechaInicio", null));
+  });
+
   it("avisa si se borra la entidad contratante", async () => {
     const peticion = capturar();
     const { user } = abrir();

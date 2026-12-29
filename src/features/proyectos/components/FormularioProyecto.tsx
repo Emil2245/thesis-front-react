@@ -186,7 +186,8 @@ export function FormularioProyecto({
               <DatePicker
                 id={`${id}-inicio`}
                 value={field.value}
-                onChange={field.onChange}
+                // Con `undefined`, react-hook-form volvería a la fecha inicial.
+                onChange={(fecha) => field.onChange(fecha ?? "")}
                 placeholder="Elegir fecha"
               />
             )}
