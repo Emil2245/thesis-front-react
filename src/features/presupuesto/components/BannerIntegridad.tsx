@@ -1,7 +1,17 @@
 import { AlertTriangle, XCircle } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import type { ValidacionPresupuestoResponse } from "@/api/contract";
+import type { RubroRefResponse, ValidacionPresupuestoResponse } from "@/api/contract";
+import { compararItem } from "@/lib/ordenItem";
+
+const MAXIMO = 10;
+
+/** Los códigos de los primeros, en el orden del presupuesto: pueden ser cientos. */
+function primeros(rubros: RubroRefResponse[]) {
+  const items = rubros.map((r) => r.item).toSorted(compararItem);
+  const resto = items.length - MAXIMO;
+  return items.slice(0, MAXIMO).join(", ") + (resto > 0 ? ` y ${resto} más` : "");
+}
 
 interface BannerIntegridadProps {
   data?: ValidacionPresupuestoResponse;
@@ -36,7 +46,7 @@ export function BannerIntegridad({ data, isLoading }: BannerIntegridadProps) {
               </Tooltip>
               <span>
                 {data.itemsPuCero.length} rubro{data.itemsPuCero.length > 1 ? "s" : ""} con precio
-                unitario cero: {data.itemsPuCero.map((i) => i.item).join(", ")}
+                unitario cero: {primeros(data.itemsPuCero)}
               </span>
             </li>
           )}
@@ -50,7 +60,7 @@ export function BannerIntegridad({ data, isLoading }: BannerIntegridadProps) {
               </Tooltip>
               <span>
                 {data.itemsCantidadCero.length} rubro{data.itemsCantidadCero.length > 1 ? "s" : ""}{" "}
-                con cantidad cero: {data.itemsCantidadCero.map((i) => i.item).join(", ")}
+                con cantidad cero: {primeros(data.itemsCantidadCero)}
               </span>
             </li>
           )}
@@ -64,7 +74,7 @@ export function BannerIntegridad({ data, isLoading }: BannerIntegridadProps) {
               </Tooltip>
               <span>
                 {data.itemsSinActividad.length} rubro{data.itemsSinActividad.length > 1 ? "s" : ""}{" "}
-                sin actividad: {data.itemsSinActividad.map((i) => i.item).join(", ")}
+                sin actividad: {primeros(data.itemsSinActividad)}
               </span>
             </li>
           )}
@@ -79,7 +89,7 @@ export function BannerIntegridad({ data, isLoading }: BannerIntegridadProps) {
               <span>
                 {data.itemsConFilasPendientes.length} rubro
                 {data.itemsConFilasPendientes.length > 1 ? "s" : ""} con filas de APU sin insumo y
-                con precio 0: {data.itemsConFilasPendientes.map((i) => i.item).join(", ")}
+                con precio 0: {primeros(data.itemsConFilasPendientes)}
               </span>
             </li>
           )}

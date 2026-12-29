@@ -10,6 +10,7 @@ import {
 } from "@/api/schemas";
 import { ApiError } from "@/api/problem";
 import { toast } from "sonner";
+import { textoDeExportacion } from "@/lib/textosExportacion";
 import {
   CronogramaBloqueadoError,
   generarClaveExportacion,
@@ -201,7 +202,11 @@ export function useExportar() {
           ...(formato === "pdf" && papel !== undefined ? { papel } : {}),
         });
         respuesta?.warnings.forEach((warning) => {
-          if ("detalle" in warning) toast.warning(warning.detalle, { duration: Infinity });
+          if ("detalle" in warning) {
+            toast.warning(textoDeExportacion(warning.codigo, warning.detalle), {
+              duration: Infinity,
+            });
+          }
         });
       } catch (e) {
         // El 409 `export-bloqueado` trae el recuento de bloqueos en `mensaje`:

@@ -6,6 +6,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useExportar, usePreflightCronograma } from "@/features/exportar/hooks/useExportar";
+import { textoDeExportacion } from "@/lib/textosExportacion";
 import { cn } from "@/lib/utils";
 import { BloqueosCronograma } from "./BloqueosCronograma";
 
@@ -156,7 +157,9 @@ export function DescargaCronograma({
                   </Button>
                   {preflight && !preflight.exportable && (
                     <p className="px-2 pb-1 text-xs text-muted-foreground">
-                      {preflight.bloqueos.map((b) => b.detalle).join(" ")}
+                      {preflight.bloqueos
+                        .map((b) => textoDeExportacion(b.codigo, b.detalle))
+                        .join(" ")}
                     </p>
                   )}
                 </div>

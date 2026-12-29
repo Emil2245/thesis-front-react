@@ -9,7 +9,11 @@ import { Route, Routes } from "react-router-dom";
 import { useSesionStore } from "@/features/auth/sesion";
 import { usuarioFixture } from "@/test/fixtures/auth";
 import { PRESUPUESTO_V1, PRESUPUESTO_V2, validacionFixture } from "@/test/fixtures/presupuesto";
-import { preflightBloqueadoFixture, preflightConWarningFixture } from "@/test/fixtures/cronograma";
+import {
+  cronogramaFixture,
+  preflightBloqueadoFixture,
+  preflightConWarningFixture,
+} from "@/test/fixtures/cronograma";
 import type { CronogramaExportPreflightResponse, DocumentoPreflightResponse } from "@/api/contract";
 import { qk } from "@/api/queryKeys";
 import { ExportPage } from "@/features/exportar/pages/ExportPage";
@@ -107,7 +111,7 @@ describe("ExportPage", () => {
   it("muestra el título y subtítulo", async () => {
     await setup();
     expect(screen.getByText("Exportar")).toBeInTheDocument();
-    expect(screen.getByText(/descargue documentos/i)).toBeInTheDocument();
+    expect(screen.getByText(/descarga documentos/i)).toBeInTheDocument();
   });
 
   // H-4.2: el servidor bloquea la exportación; la página debe decir por qué rubro.
@@ -123,8 +127,101 @@ describe("ExportPage", () => {
       ),
     );
     await setup();
-    expect(await screen.findByText(/filas sin insumo y con precio 0/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/1 rubro con filas del APU sin insumo y con precio 0/i),
+    ).toBeInTheDocument();
     expect(screen.getByText(/1\.1\.1/)).toBeInTheDocument();
+  });
+
+  // Una copia de «solo estructura»: todos los rubros sin cantidad, sin cronograma, y los mismos
+  // rubros otra vez en el control previo de cada documento. Salían seis listas enteras.
+  const sinCantidades = (n: number) => {
+    const rubros = Array.from({ length: n }, (_, i) => ({
+      id: `0198c1a0-0000-7000-8000-${String(i + 1).padStart(12, "0")}`,
+      item: `1.${i + 1}`,
+      codigo: `R-${i + 1}`,
+      descripcion: `Rubro ${i + 1}`,
+    })).toSorted((a, b) => (a.item < b.item ? -1 : 1)); // El servidor ordena como texto.
+    server.use(
+      http.get(`${API}/presupuestos/:id/validacion`, () =>
+        HttpResponse.json({
+          exportable: false,
+          itemsPuCero: [],
+          itemsCantidadCero: rubros,
+          itemsSinActividad: rubros,
+          itemsConFilasPendientes: [],
+        }),
+      ),
+      http.get(`${API}/documentos/:documento/:id/preflight`, ({ params, request }) => {
+        const documento = String(params.documento);
+        if (documento === "cronograma") return;
+        const { formato, ...opciones } = Object.fromEntries(new URL(request.url).searchParams);
+        return HttpResponse.json({
+          presupuestoId: params.id,
+          version: 1,
+          documento,
+          formato,
+          opciones,
+          exportable: false,
+          bloqueos: [
+            {
+              codigo: "presupuesto-cantidad-cero",
+              mensaje: "Existen rubros con cantidad cero (P-32)",
+              rubros,
+            },
+          ],
+          warnings: [],
+        });
+      }),
+    );
+  };
+
+  it("sin cantidades ni cronograma, lista los rubros una vez y enlaza a donde se arregla", async () => {
+    sinCantidades(818);
+    server.use(
+      http.get(`${API}/presupuestos/:id/cronograma`, () =>
+        HttpResponse.json(
+          { codigo: "no-encontrado", mensaje: "Cronograma no encontrado" },
+          { status: 404 },
+        ),
+      ),
+    );
+    const peticiones = espiar();
+    await setup({ presupuestoId: PRESUPUESTO_V1 });
+
+    expect(await screen.findByText(/818 rubros con cantidad cero/)).toBeInTheDocument();
+    expect(screen.getAllByText(/— Rubro \d+$/).map((li) => li.textContent)).toEqual(
+      Array.from({ length: 10 }, (_, i) => `1.${i + 1} — Rubro ${i + 1}`),
+    );
+    expect(screen.getByText("y 808 más")).toBeInTheDocument();
+    expect(
+      await screen.findAllByText("Para descargar, completa lo que falta arriba."),
+    ).toHaveLength(2);
+    expect(screen.queryByText(/P-32/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/sin actividad/)).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Poner las cantidades" })).toHaveAttribute(
+      "href",
+      `/proyectos/01927f4e-1a2b-7c3d-8e4f-000000000001/presupuesto?v=${PRESUPUESTO_V1}`,
+    );
+    // El cronograma: apagado, con el motivo a la vista y sin pedir un control previo que daría 404.
+    expect(screen.getByText(/todavía no tiene cronograma/)).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Crear el cronograma" })).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Descargar cronograma" })).toBeDisabled();
+    expect(
+      ultima(peticiones, "GET", `/documentos/cronograma/${PRESUPUESTO_V1}/preflight`),
+    ).toBeUndefined();
+  });
+
+  it("un rubro con dos motivos sale una sola vez, con los dos", async () => {
+    sinCantidades(1);
+    server.use(
+      http.get(`${API}/presupuestos/:id/cronograma`, () => HttpResponse.json(cronogramaFixture)),
+    );
+    await setup();
+    expect(await screen.findByText(/— Rubro 1/)).toHaveTextContent(
+      "1.1 — Rubro 1 (cantidad cero; sin actividad en el cronograma)",
+    );
+    expect(screen.getByText(/1 rubro sin actividad en el cronograma/)).toBeInTheDocument();
   });
 
   // Los documentos anteriores continúan disponibles con sus propios gates.
@@ -350,7 +447,7 @@ describe("ExportPage — presupuesto/APUs", () => {
     const boton = screen.getByRole("button", { name: "Descargar presupuesto" });
     await waitFor(() => expect(boton).toBeEnabled());
     await user.click(boton);
-    await screen.findByText("No se pudo descargar el documento. Intente nuevamente.");
+    await screen.findByText("No se pudo descargar el documento. Inténtalo de nuevo.");
     expect(click).not.toHaveBeenCalled();
     await user.click(boton);
     await waitFor(() => expect(click).toHaveBeenCalledOnce());
@@ -388,12 +485,13 @@ describe("ExportPage — presupuesto/APUs", () => {
     await user.click(boton);
     resolver();
     expect(
-      await screen.findByText("No se pudo comprobar la exportación. Intente nuevamente."),
+      await screen.findByText("No se pudo comprobar la exportación. Inténtalo de nuevo."),
     ).toBeInTheDocument();
     expect(boton).toBeDisabled();
     expect(ultima(peticiones, "GET", `/documentos/presupuesto/${PRESUPUESTO}`)).toBeUndefined();
   });
   it("bloquea por rubros pero stale solo avisa", async () => {
+    // La validación llegó antes del cambio: el motivo lo da entonces el propio documento.
     server.use(
       http.get(`${API}/documentos/presupuesto/${PRESUPUESTO}/preflight`, ({ request }) => {
         expect([...new URL(request.url).searchParams.entries()]).toEqual([["formato", "xlsx"]]);
@@ -420,8 +518,8 @@ describe("ExportPage — presupuesto/APUs", () => {
         });
       }),
     );
-    await setup();
-    expect(await screen.findByText(bloqueoDocumento.mensaje)).toBeInTheDocument();
+    await setup({ exportable: true });
+    expect(await screen.findByText("Hay rubros con precio unitario cero.")).toBeInTheDocument();
     expect(screen.getAllByText(/1.1 — Excavación del presupuesto/).length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: "Descargar presupuesto" })).toBeDisabled();
     expect(await screen.findByText("APUs desactualizados; puede continuar")).toBeInTheDocument();
@@ -505,19 +603,19 @@ describe("ExportPage — presupuesto/APUs", () => {
         },
       ),
     );
-    const { user } = await setup();
+    const { user } = await setup({ exportable: true });
     const boton = screen.getByRole("button", { name: "Descargar presupuesto" });
     await waitFor(() => expect(boton).toBeEnabled());
     await user.click(boton);
     await waitFor(() => expect(preflights).toBe(2));
-    expect(await screen.findByText(bloqueoDocumento.mensaje)).toBeInTheDocument();
+    expect(await screen.findByText("Hay rubros con precio unitario cero.")).toBeInTheDocument();
     expect(screen.getByText("1.1 — Excavación del presupuesto")).toBeInTheDocument();
     expect(HTMLAnchorElement.prototype.click).not.toHaveBeenCalled();
     expect(boton).toBeDisabled();
     await user.click(boton);
     expect(descargas).toBe(1);
     resolver();
-    expect(await screen.findByText(bloqueoDocumento.mensaje)).toBeInTheDocument();
+    expect(await screen.findByText("Hay rubros con precio unitario cero.")).toBeInTheDocument();
     await waitFor(() => expect(boton).toBeDisabled());
   });
 
@@ -564,7 +662,7 @@ describe("ExportPage — presupuesto/APUs", () => {
 });
 
 // Plan 031 del backend: el preflight decide si la descarga va a salir, y con
-// qué bloqueos si no. La pantalla enseña el `detalle` que el servidor redacta.
+// qué bloqueos si no. La pantalla los dice con sus propias palabras.
 describe("ExportPage — cronograma valorizado", () => {
   it("ofrece papel solo PDF, descarga A3 histórica y limpia la opción al cambiar formato", async () => {
     const consultas: unknown[] = [];
@@ -593,6 +691,11 @@ describe("ExportPage — cronograma valorizado", () => {
         },
       ),
     );
+    server.use(
+      http.get(`${API}/presupuestos/${PRESUPUESTO_V1}/cronograma`, () =>
+        HttpResponse.json({ ...cronogramaFixture, presupuestoId: PRESUPUESTO_V1 }),
+      ),
+    );
     const { user } = await setup({
       presupuestoId: PRESUPUESTO_V1,
       preflight: preflightConWarningFixture,
@@ -605,7 +708,7 @@ describe("ExportPage — cronograma valorizado", () => {
     expect(papel).toHaveTextContent("A4");
     await seleccionar(user, "Papel del PDF de cronograma", "A3 horizontal");
     expect(
-      await screen.findByText(preflightConWarningFixture.warnings[0].detalle),
+      await screen.findByText(/el presupuesto cambió después de la última revisión/i),
     ).toBeInTheDocument();
     const boton = screen.getByRole("button", { name: "Descargar cronograma" });
     await waitFor(() => expect(boton).toBeEnabled());
@@ -639,9 +742,7 @@ describe("ExportPage — cronograma valorizado", () => {
     const { user } = await setup({ preflight: preflightBloqueadoFixture });
     await seleccionar(user, "Formato", "PDF (.pdf)");
     await seleccionar(user, "Papel del PDF de cronograma", "A3 horizontal");
-    expect(
-      await screen.findByText("Existen rubros con precio unitario cero (P-32)"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Hay rubros con precio unitario cero.")).toBeInTheDocument();
     const boton = screen.getByRole("button", { name: "Descargar cronograma" });
     await waitFor(() => expect(boton).toBeDisabled());
     await user.click(boton);
@@ -663,9 +764,7 @@ describe("ExportPage — cronograma valorizado", () => {
   it("muestra cada bloqueo, nombra la actividad sin asignar y deshabilita la descarga", async () => {
     await setup({ preflight: preflightBloqueadoFixture });
 
-    expect(
-      await screen.findByText("Existen rubros con precio unitario cero (P-32)"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Hay rubros con precio unitario cero.")).toBeInTheDocument();
     expect(await screen.findByText("Excavación a máquina")).toBeInTheDocument();
     expect(screen.getByText(/falta asignar en el cronograma 1 actividad/i)).toBeInTheDocument();
     expect(
@@ -682,7 +781,7 @@ describe("ExportPage — cronograma valorizado", () => {
     await setup({ exportable: true, preflight: preflightConWarningFixture });
 
     expect(
-      await screen.findByText(preflightConWarningFixture.warnings[0].detalle),
+      await screen.findByText(/el presupuesto cambió después de la última revisión/i),
     ).toBeInTheDocument();
     await waitFor(() =>
       expect(screen.getByRole("button", { name: /descargar cronograma/i })).toBeEnabled(),
