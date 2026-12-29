@@ -135,4 +135,22 @@ describe("CeldaEditable", () => {
     await user.type(screen.getByRole("textbox"), "4.12{Enter}");
     expect(onCommit).toHaveBeenLastCalledWith("4.12");
   });
+
+  it("si no se pudo guardar, conserva lo escrito para corregirlo o reintentar", async () => {
+    const onCommit = vi.fn<(v: string) => Promise<void>>().mockRejectedValue(new Error("sin red"));
+    const { user } = renderConProviders(<CeldaEditable value="3.5" onCommit={onCommit} editable />);
+
+    await user.click(screen.getByLabelText("Editar valor 3.5"));
+    await user.clear(screen.getByRole("textbox"));
+    await user.type(screen.getByRole("textbox"), "12.75{Enter}");
+    await user.click(await screen.findByLabelText("Editar valor 12.75"));
+    expect(screen.getByRole("textbox")).toHaveValue("12.75");
+    await user.type(screen.getByRole("textbox"), "{Enter}");
+    expect(onCommit.mock.calls).toEqual([["12.75"], ["12.75"]]);
+
+    // Con Escape se vuelve al guardado.
+    await user.click(await screen.findByLabelText("Editar valor 12.75"));
+    await user.type(screen.getByRole("textbox"), "{Escape}");
+    expect(screen.getByLabelText("Editar valor 3.5")).toBeInTheDocument();
+  });
 });

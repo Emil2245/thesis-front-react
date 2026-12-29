@@ -60,6 +60,32 @@ describe("EditorApuPage", () => {
     expect(await screen.findByLabelText(/Nombre/)).toBeInTheDocument();
   });
 
+  it("si un valor no se guarda, sigue en su celda con el motivo", async () => {
+    server.use(
+      http.patch(`${API}/apus/:id/detalles/:did`, () =>
+        HttpResponse.json(
+          { codigo: "operacion-simultanea", mensaje: "Inténtalo de nuevo" },
+          { status: 409 },
+        ),
+      ),
+    );
+    const { user } = renderEditor();
+    const escribir = async (celda: string, valor: string) => {
+      await user.click(await screen.findByRole("button", { name: celda }));
+      await user.clear(screen.getByRole("textbox"));
+      await user.type(screen.getByRole("textbox"), `${valor}{Enter}`);
+    };
+
+    await escribir("Editar valor 2", "0");
+    expect(
+      await screen.findByRole("button", { name: "Editar valor 0" }),
+    ).toHaveAccessibleDescription("Debe ser mayor que 0");
+    await escribir("Editar valor 0", "12.75");
+    expect(
+      await screen.findByRole("button", { name: "Editar valor 12.75" }),
+    ).toHaveAccessibleDescription("Inténtalo de nuevo");
+  });
+
   it("usa la versión vigente cuando la URL no trae ?v=", async () => {
     let peticionVersiones: string | null = null;
     server.use(

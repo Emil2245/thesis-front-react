@@ -44,28 +44,32 @@ export function CeldaEditable({
   const [modificado, setModificado] = useState(false);
   const [pendiente, setPendiente] = useState(false);
   const [error, setError] = useState(false);
+  /** Lo último que se escribió: si no se pudo guardar, se sigue viendo y se puede corregir. */
+  const [escrito, setEscrito] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   // ID estable por celda: la descripción accesible vive en un nodo que debe
   // estar montado SIEMPRE que `tieneErrorExterno` lo apunte (WAI-ARIA).
   // Renderizarlo sólo fuera de edición dejaba un id huérfano al abrir el input.
   const descripcionId = useId();
 
-  const displayValue = texto ?? value ?? "—";
   const tieneErrorExterno = Boolean(mensajeError);
+  const sinGuardar = pendiente || error || tieneErrorExterno ? escrito : null;
+  const displayValue = (sinGuardar ?? texto ?? value) || "—";
 
   const iniciarEdicion = useCallback(() => {
     if (!editable || pendiente) return;
-    setEditVal(texto ?? value ?? "");
-    setModificado(false);
+    setEditVal(sinGuardar ?? texto ?? value ?? "");
+    setModificado(sinGuardar !== null);
     setEditando(true);
     setError(false);
     requestAnimationFrame(() => inputRef.current?.focus());
-  }, [editable, pendiente, texto, value]);
+  }, [editable, pendiente, sinGuardar, texto, value]);
 
   const confirmar = useCallback(async () => {
     if (!editando || pendiente) return;
     setEditando(false);
     setPendiente(true);
+    setEscrito(modificado ? editVal : null);
     setError(false);
     try {
       await onCommit(modificado ? editVal : (value ?? ""));
@@ -78,6 +82,7 @@ export function CeldaEditable({
 
   const cancelar = useCallback(() => {
     setEditando(false);
+    setEscrito(null);
     setError(false);
   }, []);
 
