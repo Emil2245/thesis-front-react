@@ -4,7 +4,7 @@ import { es } from "date-fns/locale"
 import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { cn } from "@/lib/utils"
 
 type View = "days" | "months" | "years"
@@ -51,12 +51,12 @@ export function DatePicker({ value, onChange, placeholder = "Seleccionar fecha",
         {/* Header compartido */}
         <div className="flex items-center justify-between px-3 pt-3 pb-1">
           {view !== "years" ? (
-            <Button variant="ghost" size="icon" className="size-7"
+            <Button variant="ghost" size="icon" className="size-7" aria-label="Mes anterior"
               onClick={() => setDisplayMonth(subMonths(displayMonth, 1))}>
               <ChevronLeftIcon className="size-4" />
             </Button>
           ) : (
-            <Button variant="ghost" size="icon" className="size-7"
+            <Button variant="ghost" size="icon" className="size-7" aria-label="12 años antes"
               onClick={() => setDisplayMonth(setYear(displayMonth, baseYear - 12))}>
               <ChevronLeftIcon className="size-4" />
             </Button>
@@ -69,12 +69,12 @@ export function DatePicker({ value, onChange, placeholder = "Seleccionar fecha",
           </button>
 
           {view !== "years" ? (
-            <Button variant="ghost" size="icon" className="size-7"
+            <Button variant="ghost" size="icon" className="size-7" aria-label="Mes siguiente"
               onClick={() => setDisplayMonth(addMonths(displayMonth, 1))}>
               <ChevronRightIcon className="size-4" />
             </Button>
           ) : (
-            <Button variant="ghost" size="icon" className="size-7"
+            <Button variant="ghost" size="icon" className="size-7" aria-label="12 años después"
               onClick={() => setDisplayMonth(setYear(displayMonth, baseYear + 12))}>
               <ChevronRightIcon className="size-4" />
             </Button>
@@ -125,6 +125,16 @@ export function DatePicker({ value, onChange, placeholder = "Seleccionar fecha",
                 {y}
               </Button>
             ))}
+          </div>
+        )}
+
+        {value && (
+          <div className="border-t p-2">
+            <PopoverClose asChild>
+              <Button variant="ghost" size="sm" className="w-full" onClick={() => onChange(undefined)}>
+                Quitar fecha
+              </Button>
+            </PopoverClose>
           </div>
         )}
       </PopoverContent>

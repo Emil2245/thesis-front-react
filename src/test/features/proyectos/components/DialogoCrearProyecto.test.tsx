@@ -104,12 +104,28 @@ describe("DialogoEditarProyecto", () => {
     const { user } = abrir();
 
     await user.click(await screen.findByLabelText("Fecha de inicio"));
-    await user.click(screen.getByRole("button", { name: /15 de enero/ }));
-    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Quitar fecha" }));
+    expect(screen.queryByRole("button", { name: "Quitar fecha" })).not.toBeInTheDocument();
     expect(screen.getByLabelText("Fecha de inicio")).toHaveTextContent("Elegir fecha");
     await user.click(screen.getByRole("button", { name: "Guardar cambios" }));
 
     await waitFor(() => expect(peticion.cuerpo).toHaveProperty("fechaInicio", null));
+  });
+
+  it("las flechas del calendario dicen adónde llevan", async () => {
+    const { user } = abrir(); // 15 de enero de 2026
+
+    await user.click(await screen.findByLabelText("Fecha de inicio"));
+    await user.click(screen.getByRole("button", { name: "Mes siguiente" }));
+    await user.click(screen.getByRole("button", { name: "febrero 2026" }));
+    await user.click(screen.getByRole("button", { name: "febrero 2026" }));
+    await user.click(screen.getByRole("button", { name: "12 años después" }));
+    await user.click(screen.getByRole("button", { name: "12 años antes" }));
+    await user.click(screen.getByRole("button", { name: "2026" }));
+    await user.click(screen.getByRole("button", { name: "Mes anterior" }));
+    await user.click(screen.getByRole("button", { name: "Enero" }));
+    await user.click(screen.getByRole("button", { name: /20 de enero/ }));
+    expect(screen.getByLabelText("Fecha de inicio")).toHaveTextContent("20 de enero de 2026");
   });
 
   it("avisa si se borra la entidad contratante", async () => {
