@@ -70,6 +70,8 @@ export const PROBLEM_TYPES = [
   "email-ya-registrado",
   "usuario-con-proyectos-impedido",
   "ultimo-administrador",
+  // GlobalExceptionMapper — 409 por interbloqueo: no se guardó nada, basta repetir
+  "operacion-simultanea",
   // Recursos de administración — 400 con código a medida
   "tamano-pagina-invalido",
   "clave-excedida",
