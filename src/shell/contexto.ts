@@ -1,11 +1,13 @@
 import { useCallback, useEffect } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { useLocation, useParams, useSearchParams } from "react-router-dom";
 import { useVersiones } from "@/features/presupuesto/hooks/usePresupuesto";
 import type { PresupuestoVersionResponse } from "@/api/contract";
 
 export function useProyectoActivoId(): string | null {
   const { id } = useParams();
-  return id ?? null;
+  const { pathname } = useLocation();
+  // `/admin/bases/:id` también tiene `id`, y no es de un proyecto.
+  return id && pathname.startsWith("/proyectos/") ? id : null;
 }
 
 export function useVersionActiva() {

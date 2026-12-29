@@ -6,6 +6,7 @@ import { SidebarProvider } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/shell/Sidebar";
 import { useSesionStore } from "@/features/auth/sesion";
 import { usuarioFixture, adminFixture } from "@/test/fixtures/auth";
+import { espiar } from "@/test/espia";
 
 describe("AppSidebar", () => {
   beforeEach(() => {
@@ -119,5 +120,23 @@ describe("AppSidebar", () => {
     await waitFor(() => {
       expect(screen.getByText("APUs")).toBeInTheDocument();
     });
+  });
+
+  // El `id` de esa ruta es el de la base: pedirlo como proyecto dejaba un 404 en la consola.
+  it("en el detalle de una base del administrador no pide ningún proyecto", async () => {
+    useSesionStore.setState({ usuario: adminFixture, cargando: false });
+    const peticiones = espiar();
+    renderConProviders(
+      <SidebarProvider>
+        <Routes>
+          <Route path="/admin/bases/:id" element={<AppSidebar />} />
+        </Routes>
+      </SidebarProvider>,
+      { ruta: "/admin/bases/018f8a10-0000-7000-8000-000000000001" },
+    );
+
+    expect(await screen.findByText("Bases")).toBeInTheDocument();
+    expect(screen.queryByText("Workspace")).not.toBeInTheDocument();
+    expect(peticiones).toHaveLength(0);
   });
 });
