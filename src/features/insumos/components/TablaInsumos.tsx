@@ -61,6 +61,7 @@ import {
   SearchIcon,
 } from "lucide-react";
 import type { InsumoResponse } from "@/api/contract";
+import { ESCALA_DINERO } from "@/lib/decimal";
 import { notificarError } from "@/lib/manejoErrores";
 
 type MetaColumna = { align?: "left" | "right" };
@@ -146,7 +147,8 @@ export function TablaInsumos({
       }),
       columnHelper.accessor("precioUnitario", {
         header: "Precio",
-        cell: (info) => <Moneda valor={info.getValue()} />,
+        // Uno importado puede traer hasta 6 decimales: 6.125 no es 6.13.
+        cell: (info) => <Moneda valor={info.getValue()} dp={{ min: 2, max: ESCALA_DINERO }} />,
         meta: { align: "right" },
       }),
       columnHelper.accessor("desactualizado", {
