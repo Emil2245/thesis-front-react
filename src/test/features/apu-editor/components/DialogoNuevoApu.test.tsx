@@ -7,6 +7,7 @@ import { http, HttpResponse } from "msw";
 import { parametrosFixture } from "@/test/fixtures/proyectos";
 import { apuDetalleFixture } from "@/test/fixtures/apu";
 import { avisoMartillo, bibliotecaFixture, muebleTulcan } from "@/test/fixtures/biblioteca";
+import { useAvisosPlantilla } from "@/lib/avisarPlantillas";
 import { espiar, ultima } from "@/test/espia";
 import { toast } from "sonner";
 
@@ -274,13 +275,17 @@ describe("DialogoNuevoApu", () => {
   });
 
   it("sin descripción usa el nombre, también si pasa de 200 caracteres, y un 200 con avisos crea el APU", async () => {
-    const aviso = vi.spyOn(toast, "success").mockClear();
+    const avisoSinPrecio = { ...avisoMartillo, motivo: "no-existe-en-base-proyecto" };
+    const aviso = vi.spyOn(toast, "warning").mockClear();
     const error = vi.spyOn(toast, "error").mockClear();
     onCreate.mockClear();
     server.use(
       servirBusqueda(bibliotecaFixture),
       http.post(`${API}/presupuestos/:id/apus`, () =>
-        HttpResponse.json({ ...apuDetalleFixture, advertencias: [avisoMartillo] }, { status: 200 }),
+        HttpResponse.json(
+          { ...apuDetalleFixture, advertencias: [avisoMartillo, avisoSinPrecio] },
+          { status: 200 },
+        ),
       ),
     );
     const peticiones = espiar();
@@ -302,8 +307,12 @@ describe("DialogoNuevoApu", () => {
     expect(error).not.toHaveBeenCalled();
     expect(aviso).toHaveBeenCalledWith(
       "APU creado desde la plantilla",
-      expect.objectContaining({ description: "Insumos: 1 con otro precio" }),
+      expect.objectContaining({ description: "Insumos: 1 sin precio · 1 con otro precio" }),
     );
+    // El detalle nombra el APU que hay que completar.
+    expect(useAvisosPlantilla.getState().detalle?.sinPrecio[0].plantillas).toEqual([
+      expect.stringMatching(/^Mueble en tablero/),
+    ]);
   });
 
   it("al volver a «Desde cero» no usa la plantilla elegida ni sus datos", async () => {

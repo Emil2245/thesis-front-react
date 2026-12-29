@@ -43,6 +43,15 @@ describe("avisos de plantillas", () => {
     expect(resumirAvisos(agruparAvisos([plantilla("Limpia")]))).toBe("");
   });
 
+  it("también queda sin precio si el código es de otro insumo", () => {
+    const detalle = agruparAvisos([
+      plantilla("Losa", ...avisos("codigo-de-otro-insumo", "OTRO", 1)),
+    ]);
+
+    expect(detalle.sinPrecio).toEqual([{ texto: "OTRO-1: mensaje OTRO", plantillas: ["Losa"] }]);
+    expect(detalle.otroCodigo).toEqual([]);
+  });
+
   it("si el insumo está en dos bases con otro precio, dice los dos", () => {
     const deOtraBase = { ...avisoMartillo, insumoCodigo: "EQ-7", precioReferencia: 5.1 };
     const largo = {

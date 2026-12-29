@@ -7,6 +7,7 @@ import { http, HttpResponse } from "msw";
 import { pagina } from "@/test/handlers";
 import { useSesionStore } from "@/features/auth/sesion";
 import { usuarioFixture } from "@/test/fixtures/auth";
+import { insumosFixture } from "@/test/fixtures/insumos";
 
 const API = "*/api/v1";
 
@@ -24,6 +25,17 @@ describe("TablaInsumos", () => {
 
     expect(screen.getByText("Albañil")).toBeInTheDocument();
     expect(screen.getByText("Retroexcavadora")).toBeInTheDocument();
+  });
+
+  it("muestra el precio importado con todos sus decimales", async () => {
+    server.use(
+      http.get(`${API}/proyectos/:id/insumos`, () =>
+        HttpResponse.json(pagina([{ ...insumosFixture[0], precioUnitario: 6.125 }])),
+      ),
+    );
+    renderConProviders(<TablaInsumos proyectoId={"01927f4e-1a2b-7c3d-8e4f-000000000001"} />);
+
+    expect(await screen.findByText("$6.125")).toBeInTheDocument();
   });
 
   it("un precio antiguo muestra su fecha, y uno reciente, nada", async () => {

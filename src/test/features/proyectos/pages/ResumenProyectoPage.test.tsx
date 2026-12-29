@@ -98,7 +98,19 @@ describe("ResumenProyectoPage", () => {
     });
   });
 
-  it("cuenta los rubros de cada capítulo con los de sus subcapítulos", async () => {
+  it("cuenta los rubros de cada capítulo con los de sus subcapítulos, a cualquier nivel", async () => {
+    // El 1.2, con su rubro, pasa a estar dentro del 1.1.
+    const [preliminares, obra] = presupuestoFixture.capitulos;
+    const [campamento, cerramiento] = preliminares.subcapitulos;
+    const anidado = {
+      ...preliminares,
+      subcapitulos: [{ ...campamento, subcapitulos: [cerramiento] }],
+    };
+    server.use(
+      http.get(`*/api/v1/presupuestos/:id`, () =>
+        HttpResponse.json({ ...presupuestoFixture, capitulos: [anidado, obra] }),
+      ),
+    );
     renderConProviders(
       <Routes>
         <Route path="/proyectos/:id" element={<ResumenProyectoPage />} />
@@ -106,7 +118,7 @@ describe("ResumenProyectoPage", () => {
       { ruta: `/proyectos/${PROYECTO_1}` },
     );
 
-    // «Preliminares» no tiene rubros propios: 2 están en un subcapítulo y 1 en el otro.
+    // «Preliminares» no tiene rubros propios: 2 están en su subcapítulo y 1 en el de este.
     expect(await screen.findByRole("row", { name: /^1 Preliminares 3 / })).toBeInTheDocument();
     expect(screen.getByRole("row", { name: /^2 Obra civil 1 / })).toBeInTheDocument();
   });
