@@ -37,6 +37,11 @@ if (typeof Element.prototype.hasPointerCapture !== "function") {
   Element.prototype.hasPointerCapture = () => false;
 }
 
+// Lo llama sonner al pulsar un aviso.
+if (typeof Element.prototype.setPointerCapture !== "function") {
+  Element.prototype.setPointerCapture = () => {};
+}
+
 if (typeof Element.prototype.scrollIntoView !== "function") {
   Element.prototype.scrollIntoView = () => {};
 }
