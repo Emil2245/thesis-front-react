@@ -10,6 +10,7 @@ import {
   useProyectos,
   useProyecto,
   useCrearProyecto,
+  useCambiarEstado,
   useEditarProyecto,
   useEliminarProyecto,
 } from "@/features/proyectos/hooks/useProyectos";
@@ -101,6 +102,25 @@ describe("contrato de proyectos", () => {
 
     const p = ultima(peticiones, "PUT", `/proyectos/${PROYECTO_1}`);
     await waitFor(() => expect(p?.cuerpo).toEqual(body));
+  });
+
+  it("useCambiarEstado manda los datos que tiene el servidor y no toca los que no viajan", async () => {
+    const peticiones = espiar();
+    const { result } = renderHook(() => useCambiarEstado(), { wrapper });
+
+    await result.current.mutateAsync({ id: PROYECTO_1, estado: "FINALIZADO" });
+
+    const p = ultima(peticiones, "PUT", `/proyectos/${PROYECTO_1}`);
+    await waitFor(() =>
+      expect(p?.cuerpo).toEqual({
+        nombreProyecto: "Puente Ambato",
+        codigo: "AMB-001",
+        descripcion: "Construcción del puente Ambato",
+        direccionInstitucional: "MTOP",
+        subdireccionInstitucional: "Subdirección de Obra Pública",
+        estado: "FINALIZADO",
+      }),
+    );
   });
 
   it("useEliminarProyecto hace DELETE /proyectos/{id}", async () => {

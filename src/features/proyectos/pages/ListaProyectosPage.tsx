@@ -1,14 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ChipEstado } from "@/components/comunes/ChipEstado";
-import { ConfirmarDestructivo } from "@/components/comunes/ConfirmarDestructivo";
 import { ErrorDeCarga } from "@/components/comunes/ErrorDeCarga";
 import { EstadoVacio } from "@/components/comunes/EstadoVacio";
 import { CargandoTabla } from "@/components/comunes/CargandoTabla";
 import { EncabezadoPagina } from "@/components/comunes/EncabezadoPagina";
 import { TarjetaTabla } from "@/components/comunes/TarjetaTabla";
 import type { ProyectoResponse } from "@/api/contract";
-import { useEliminarProyecto, useProyectos } from "../hooks/useProyectos";
+import { ESTADOS_PROYECTO, useEliminarProyecto, useProyectos } from "../hooks/useProyectos";
 import { useProyectosEjemplo } from "../hooks/useProyectosEjemplo";
 import { DialogoCopiarProyecto } from "../components/DialogoCopiarProyecto";
 import { DialogoCrearProyecto } from "../components/DialogoCrearProyecto";
@@ -17,6 +16,7 @@ import {
   DialogoDisponibleParaCopiar,
   InsigniaDisponibleParaCopiar,
 } from "../components/DisponibleParaCopiar";
+import { AccionEliminarProyecto, OpcionesEstado } from "../components/EstadoProyecto";
 import { ProyectosEjemplo } from "../components/ProyectosEjemplo";
 import {
   Table,
@@ -30,6 +30,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
@@ -51,11 +52,10 @@ import {
   MoreHorizontalIcon,
   PlusIcon,
   ExternalLinkIcon,
-  Trash2Icon,
   SearchIcon,
 } from "lucide-react";
 
-type EstadoFiltro = "" | "BORRADOR" | "EN_PROCESO" | "FINALIZADO";
+type EstadoFiltro = "" | ProyectoResponse["estado"];
 
 function useDebounce<T>(valor: T, retardoMs: number): T {
   const [debounced, setDebounced] = useState(valor);
@@ -82,7 +82,7 @@ export function ListaProyectosPage() {
     return f;
   }, [qBuscado, estado, page]);
 
-  const { data, isPending, refetch } = useProyectos(filtros);
+  const { data, isPending, isPlaceholderData, refetch } = useProyectos(filtros);
   const { data: ejemplos } = useProyectosEjemplo();
 
   const eliminar = useEliminarProyecto();
@@ -106,7 +106,13 @@ export function ListaProyectosPage() {
     setPage(0);
   };
 
-  if (isPending) return <CargandoTabla />;
+  // La última página se queda vacía al eliminar su único proyecto o cambiarle el estado con el filtro puesto.
+  const paginaVacia = !!data && !data.contenido.length && data.totalElementos > 0;
+  if (paginaVacia && !isPlaceholderData && page >= data.totalPaginas) {
+    setPage(data.totalPaginas - 1);
+  }
+
+  if (isPending || paginaVacia) return <CargandoTabla />;
   if (!data)
     return (
       <ErrorDeCarga
@@ -149,15 +155,14 @@ export function ListaProyectosPage() {
     );
   }
 
-  const total = data.contenido.length;
+  const total = data.totalElementos;
   const marcando = data.contenido.find((p) => p.id === marcandoId);
-  const enProceso = data.contenido.filter((p) => p.estado === "EN_PROCESO").length;
 
   return (
     <>
       <EncabezadoPagina
         titulo="Proyectos"
-        descripcion={`${total} ${total === 1 ? "proyecto" : "proyectos"} · ${enProceso} en proceso`}
+        descripcion={`${total} ${total === 1 ? "proyecto" : "proyectos"}`}
         acciones={
           <>
             {/* Sin ejemplos publicados, el botón llevaría a una página vacía. */}
@@ -187,9 +192,11 @@ export function ListaProyectosPage() {
               <SelectContent>
                 <SelectGroup>
                   <SelectItem value="">Todos</SelectItem>
-                  <SelectItem value="BORRADOR">Borrador</SelectItem>
-                  <SelectItem value="EN_PROCESO">En proceso</SelectItem>
-                  <SelectItem value="FINALIZADO">Finalizado</SelectItem>
+                  {Object.entries(ESTADOS_PROYECTO).map(([valor, etiqueta]) => (
+                    <SelectItem key={valor} value={valor}>
+                      {etiqueta}
+                    </SelectItem>
+                  ))}
                 </SelectGroup>
               </SelectContent>
             </Select>
@@ -290,19 +297,13 @@ export function ListaProyectosPage() {
                         proyecto={p}
                         onElegir={() => setMarcandoId(p.id)}
                       />
-                      <ConfirmarDestructivo
-                        titulo="Eliminar proyecto"
-                        descripcion={`¿Eliminar "${p.nombreProyecto}"? Esta acción no se puede deshacer.`}
-                        textoConfirmar="Eliminar"
-                        onConfirmar={() => eliminar.mutate(p.id)}
-                      >
-                        <DropdownMenuItem
-                          className="text-destructive"
-                          onSelect={(e) => e.preventDefault()}
-                        >
-                          <Trash2Icon /> Eliminar
-                        </DropdownMenuItem>
-                      </ConfirmarDestructivo>
+                      <DropdownMenuSeparator />
+                      <OpcionesEstado proyecto={p} />
+                      <DropdownMenuSeparator />
+                      <AccionEliminarProyecto
+                        proyecto={p}
+                        onEliminar={() => eliminar.mutate(p.id)}
+                      />
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </TableCell>

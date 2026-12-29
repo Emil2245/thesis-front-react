@@ -3,10 +3,8 @@ import { useParams, Link, useNavigate, useSearchParams } from "react-router-dom"
 import { useProyecto, useEliminarProyecto } from "../hooks/useProyectos";
 import { useParametros } from "../hooks/useParametros";
 import { TabFirmantes } from "../components/TabFirmantes";
-import { ChipEstado } from "@/components/comunes/ChipEstado";
 import { CargandoTabla } from "@/components/comunes/CargandoTabla";
 import { ErrorDeCarga } from "@/components/comunes/ErrorDeCarga";
-import { ConfirmarDestructivo } from "@/components/comunes/ConfirmarDestructivo";
 import { EncabezadoPagina, PuntoMeta } from "@/components/comunes/EncabezadoPagina";
 import { TarjetaTabla } from "@/components/comunes/TarjetaTabla";
 import { formatearFechaLarga } from "@/lib/fecha";
@@ -28,7 +26,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { TriangleAlertIcon, PencilIcon, Trash2Icon, CopyPlusIcon } from "lucide-react";
+import { TriangleAlertIcon, PencilIcon, CopyPlusIcon } from "lucide-react";
 import { MoreHorizontalIcon } from "lucide-react";
 import {
   AccionDisponibleParaCopiar,
@@ -36,6 +34,7 @@ import {
   InsigniaDisponibleParaCopiar,
 } from "../components/DisponibleParaCopiar";
 import { DialogoCopiarProyecto } from "../components/DialogoCopiarProyecto";
+import { AccionEliminarProyecto, SelectorEstado } from "../components/EstadoProyecto";
 import { DialogoEditarProyecto } from "../components/DialogoEditarProyecto";
 import { useVersionActiva } from "@/shell/contexto";
 import { usePresupuesto, useResumen } from "@/features/presupuesto/hooks/usePresupuesto";
@@ -79,7 +78,7 @@ export function ResumenProyectoPage() {
         titulo={proyecto.nombreProyecto}
         insignia={
           <>
-            <ChipEstado estado={proyecto.estado} />
+            <SelectorEstado proyecto={proyecto} />
             <InsigniaDisponibleParaCopiar proyecto={proyecto} />
           </>
         }
@@ -125,21 +124,12 @@ export function ResumenProyectoPage() {
                   proyecto={proyecto}
                   onElegir={() => setMarcando(true)}
                 />
-                <ConfirmarDestructivo
-                  titulo="Eliminar proyecto"
-                  descripcion={`¿Eliminar "${proyecto.nombreProyecto}"? Esta acción no se puede deshacer.`}
-                  textoConfirmar="Eliminar"
-                  onConfirmar={() => {
-                    eliminar.mutate(proyectoId, { onSuccess: () => navigate("/proyectos") });
-                  }}
-                >
-                  <DropdownMenuItem
-                    className="text-destructive"
-                    onSelect={(e) => e.preventDefault()}
-                  >
-                    <Trash2Icon /> Eliminar
-                  </DropdownMenuItem>
-                </ConfirmarDestructivo>
+                <AccionEliminarProyecto
+                  proyecto={proyecto}
+                  onEliminar={() =>
+                    eliminar.mutate(proyectoId, { onSuccess: () => navigate("/proyectos") })
+                  }
+                />
               </DropdownMenuContent>
             </DropdownMenu>
           </>

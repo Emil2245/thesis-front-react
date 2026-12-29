@@ -166,6 +166,8 @@ export interface ProyectoEditarRequest {
   plazoUnidad?: string;
   direccionInstitucional: string;
   subdireccionInstitucional?: string;
+  /** Sin el campo no se toca. */
+  estado?: ProyectoResponse["estado"];
 }
 
 export interface FirmanteResponse {

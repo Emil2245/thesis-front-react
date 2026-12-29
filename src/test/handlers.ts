@@ -441,7 +441,8 @@ export const handlers = [
   http.put(
     `${API}/proyectos/:id`,
     async ({ request }) =>
-      (await soloCampos(request, ...CAMPOS_PROYECTO)) ?? HttpResponse.json(proyectoDetalleFixture),
+      (await soloCampos(request, ...CAMPOS_PROYECTO, "estado")) ??
+      HttpResponse.json(proyectoDetalleFixture),
   ),
   http.put(`${API}/proyectos/:id/disponible-para-copiar`, async ({ request, params }) => {
     const cuerpo: unknown = await request.json().catch(() => null);
