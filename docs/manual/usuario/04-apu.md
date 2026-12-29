@@ -111,8 +111,9 @@ eliminar cualquiera.
    - El sistema trae cientos de plantillas, sacadas de los APUs de obras publicadas. Cada una dice
      de qué obra sale, por ejemplo **Cubiertas UPEC**. Fíjate en ese dato si dos se llaman igual:
      no llevan los mismos insumos.
-   - Busca con palabras completas: _"excavación"_ encuentra resultados y _"excav"_, no. Si el nombre
-     lleva una medida pegada a su unidad, escríbela igual: _"110mm"_.
+   - Basta el comienzo de cada palabra: _"excav"_ encuentra _"excavación"_ y _"110"_, _"110mm"_. Si
+     escribes varias, el nombre debe tenerlas todas. Con un guion delante la excluyes:
+     _"hormigón -losa"_.
    - Para ver solo las tuyas, desmarca **Sistema**.
 
    La plantilla trae los insumos, las cantidades y los rendimientos, **no los precios**. Si tu
@@ -130,14 +131,14 @@ eliminar cualquiera.
 **Si algo sale mal**
 
 - _"El código ya existe"_ → otro APU de la misma versión usa ese código; escribe otro.
-- _"Plantilla aplicada con N advertencia(s)"_ → la plantilla se aplicó, pero hay insumos que
-  revisar en el editor. El aviso dice, por cada código, si la fila quedó sin precio o si se usó el
-  insumo de la plantilla con otro código, por ejemplo _REV-C (2)_, porque en tu proyecto ese código
-  ya era de otro insumo.
-- _"1 insumo ya estaba en tu proyecto a otro precio"_ → no es un error: la plantilla usó el precio de
-  tu proyecto y el aviso te enseña también el de la base de insumos. Si prefieres otro, edita el
-  insumo en tu proyecto (§3.2); cambia en todos los APUs que lo usan.
-- _"No hay plantillas con «…»"_ → escribe palabras completas o busca con menos palabras.
+- _"Insumos: 2 sin precio · 1 con otro precio · 3 con otro código"_ → la plantilla se aplicó. El aviso
+  se cierra solo; **Ver detalle** abre la lista:
+  - **Sin precio**: esas filas quedaron en cero. Complétalas en el editor.
+  - **Con otro precio**: se usó el de tu proyecto, y ves también el de la base de insumos. Si
+    prefieres otro, edita el insumo en tu proyecto (§3.2); cambia en todos los APUs que lo usan.
+  - **Con otro código**: no tienes que hacer nada. En tu proyecto ese código ya era de otro insumo, y
+    el de la plantilla entró con un número añadido, por ejemplo _REV-C (2)_.
+- _"No hay plantillas con «…»"_ → prueba con otras palabras o con menos.
 - _"Error al crear APU"_, con el motivo que da el servidor → corrige lo que indica y repite.
 
 **Al terminar:** el APU existe en la versión, con sus cuatro bloques y la fila de Herramienta

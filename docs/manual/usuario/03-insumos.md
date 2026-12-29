@@ -73,7 +73,7 @@ crear, editar o importar más.
    > **El precio admite como máximo 2 decimales** (_"Máximo 2 decimales"_). Un insumo importado
    > con más decimales se muestra recortado a 2 en este campo y debajo aparece _"Valor exacto
    > importado: … Se conserva si no lo cambias."_: si no tocas el precio, se guarda tal como estaba.
-   > En las tablas, todos los precios se ven con 2 decimales.
+   > La tabla de insumos sí lo enseña con todos sus decimales.
 
    > La etiqueta de este último campo cambia con el tipo: **Jornal/hr** en mano de obra,
    > **Tarifa/hr** en equipo, **Tarifa** en transporte y **Precio unitario** en material.
@@ -96,6 +96,10 @@ crear, editar o importar más.
    > que no tienen su propio precio manual. Es el mecanismo con el que se ajustan costos. Antes de
    > guardar, el diálogo dice en cuántos APU se usa y en cuántos se aplicará, contando todas las
    > versiones del proyecto.
+
+   > Si cambias la **descripción** o la **unidad** de un insumo que venía de una base del sistema,
+   > pasa a ser otro insumo, solo tuyo. Una plantilla puede entonces traer el del sistema aparte,
+   > como si no lo tuvieras.
 
 5. Para eliminar uno, pulsa **Eliminar** en el menú **⋯** y confirma en el diálogo **Eliminar
    insumo**.
