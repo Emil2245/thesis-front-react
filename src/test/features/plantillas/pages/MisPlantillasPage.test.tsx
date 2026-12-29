@@ -124,5 +124,13 @@ describe("MisPlantillasPage", () => {
     const deSistema = peticiones.filter((p) => p.url.searchParams.get("tipo") === "SISTEMA");
     expect(deSistema.every((p) => p.ruta.endsWith("/plantillas-apu/busqueda"))).toBe(true);
     expect(deSistema.at(-1)?.url.searchParams.get("page")).toBe("0");
+
+    // Un texto enorme no llega a la URL ni a la pantalla: el servidor solo usa el comienzo.
+    await user.clear(screen.getByRole("searchbox", { name: "Buscar plantillas del sistema" }));
+    await user.paste("tablero ".repeat(1000));
+    expect(
+      await screen.findByText(/No hay plantillas con «(tablero ){7}tabl…»/),
+    ).toBeInTheDocument();
+    expect(peticiones.at(-1)?.url.searchParams.get("q")).toHaveLength(300);
   });
 });

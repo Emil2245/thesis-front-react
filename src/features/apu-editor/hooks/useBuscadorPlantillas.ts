@@ -4,6 +4,9 @@ import { useBusquedaPlantillas } from "./usePlantillas";
 
 type Fuente = PlantillaApuResumenResponse["tipo"];
 
+/** El servidor usa los primeros 255 caracteres, sin partir una palabra; más texto solo alargaría la URL. */
+const LARGO_MAXIMO = 300;
+
 function useValorDebounced<T>(valor: T, esperaMs: number): T {
   const [debounced, setDebounced] = useState(valor);
 
@@ -18,7 +21,7 @@ function useValorDebounced<T>(valor: T, esperaMs: number): T {
 /** Lo escrito, las fuentes y la página de una búsqueda de plantillas, con su resultado. */
 export function useBuscadorPlantillas(fuentes: Fuente[] = ["SISTEMA", "PERSONAL"]) {
   const [busqueda, setBusqueda] = useState("");
-  const texto = busqueda.trim();
+  const texto = busqueda.trim().slice(0, LARGO_MAXIMO);
   const q = useValorDebounced(texto, 300);
   const [sistema, setSistema] = useState(fuentes.includes("SISTEMA"));
   const [personal, setPersonal] = useState(fuentes.includes("PERSONAL"));
@@ -69,7 +72,7 @@ export function useBuscadorPlantillas(fuentes: Fuente[] = ["SISTEMA", "PERSONAL"
     ocultarResultados: tipos.length > 0 && (texto !== q || (consulta.isFetching && !consulta.data)),
     // El servidor pide todas las palabras a la vez; basta el comienzo de cada una.
     mensajeVacio: q
-      ? `No hay plantillas con «${q}». Prueba con otras palabras o con menos.`
+      ? `No hay plantillas con «${q.length > 60 ? `${q.slice(0, 60)}…` : q}». Prueba con otras palabras o con menos.`
       : "No hay plantillas para estos filtros.",
   };
 }
