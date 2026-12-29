@@ -156,6 +156,11 @@ test("01-documentos", async ({ page }, testInfo) => {
   await expect(page.getByRole("button", { name: "Descargar APUs" })).toBeEnabled();
   await expect(page.getByRole("button", { name: "Descargar cronograma" })).toBeEnabled();
   await expect(page.getByRole("button", { name: "Descargar cronograma" })).toBeInViewport();
+  // Recién activado, el botón todavía está a medio aclarar.
+  await expect(page.getByRole("button", { name: "Descargar cronograma" })).toHaveCSS(
+    "opacity",
+    "1",
+  );
   await capturar(page, "01-documentos", testInfo);
 });
 

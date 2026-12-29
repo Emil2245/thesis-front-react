@@ -28,6 +28,9 @@ import {
   PROYECTO_1,
   PROYECTO_2,
   PROYECTO_3,
+  parametrosCiFixture,
+  parametrosFixture,
+  perfilesRedondeoFixture,
 } from "../src/test/fixtures/proyectos";
 import { writeFileSync, mkdirSync } from "fs";
 import { join, dirname } from "path";
@@ -96,31 +99,6 @@ const firmantes = [
   },
   { id: FIRMANTE_2, nombre: "Arq. María López", cargo: "Supervisora", rol: "APROBADO", orden: 1 },
 ];
-const parametros = {
-  porcentajeHerramientaMenor: 0.05,
-  porcentajeIndirecto: 0.15,
-  iva: 0.12,
-  moneda: "USD",
-  mostrarSeccionesVacias: false,
-  sufijosSeccionActivos: true,
-  mostrarSubtotalesSeccion: true,
-  mostrarSubtotalesPie: false,
-  mostrarNombreProyectoHeader: true,
-  enumerarApus: false,
-  mensajeFooter: "",
-  modoCodigoRubro: "AUTOGENERADO",
-  reglaRedondeo: {
-    costoHora: null,
-    costoFila: 2,
-    subtotales: null,
-    costoDirecto: null,
-    costoIndirecto: 2,
-    precioUnitario: 2,
-    renglon: null,
-    empates: "HALF_UP",
-  },
-  perfilRedondeo: "CADA_COSTO_A_2",
-};
 const insumos = [
   {
     id: "10",
@@ -540,7 +518,14 @@ test("03-proyecto-detalle", async ({ page }, testInfo) => {
   await page.route(`${API}/proyectos/${PROYECTO_1}/firmantes*`, (route) =>
     route.fulfill(json(firmantes)),
   );
+  await page.route(`${API}/presupuestos/${PRESUPUESTO_V2}`, (route) =>
+    route.fulfill(json(presupuesto)),
+  );
+  await page.route(`${API}/presupuestos/${PRESUPUESTO_V2}/resumen`, (route) =>
+    route.fulfill(json(resumenComponentesFixture)),
+  );
   await page.goto(`/proyectos/${PROYECTO_1}`, { waitUntil: "networkidle", timeout: 30000 });
+  await expect(page.getByRole("row", { name: /Preliminares/ })).toBeVisible();
   await capturar(page, "03-proyecto-detalle", testInfo);
 });
 
@@ -550,24 +535,19 @@ test("04-parametros", async ({ page }, testInfo) => {
     route.fulfill(json(proyectoDetalle)),
   );
   await page.route(`${API}/proyectos/${PROYECTO_1}/parametros`, (route) =>
-    route.fulfill(json(parametros)),
+    route.fulfill(json(parametrosFixture)),
+  );
+  await page.route(`${API}/proyectos/${PROYECTO_1}/ci`, (route) =>
+    route.fulfill(json(parametrosCiFixture)),
   );
   await page.route(`${API}/config/perfiles-redondeo`, (route) =>
-    route.fulfill(
-      json([
-        {
-          codigo: "CADA_COSTO_A_2",
-          nombre: "Cada costo a 2",
-          porDefecto: true,
-          reglaRedondeo: parametros.reglaRedondeo,
-        },
-      ]),
-    ),
+    route.fulfill(json(perfilesRedondeoFixture)),
   );
   await page.goto(`/proyectos/${PROYECTO_1}/parametros`, {
     waitUntil: "networkidle",
     timeout: 30000,
   });
+  await expect(page.getByLabel(/CI del proyecto/)).toBeVisible();
   await capturar(page, "04-parametros", testInfo);
 });
 
@@ -750,6 +730,22 @@ test("11-documentos", async ({ page }, testInfo) => {
   await page.route(`${API}/documentos/cronograma/${PRESUPUESTO_V2}/preflight*`, (route) =>
     route.fulfill(json({ exportable: true, formato: "xlsx", bloqueos: [], warnings: [] })),
   );
+  for (const documento of ["presupuesto", "apus"] as const) {
+    await page.route(`${API}/documentos/${documento}/${PRESUPUESTO_V2}/preflight*`, (route) =>
+      route.fulfill(
+        json({
+          presupuestoId: PRESUPUESTO_V2,
+          version: 2,
+          documento,
+          formato: "xlsx",
+          opciones: documento === "apus" ? { layout: "pestanas" } : {},
+          exportable: true,
+          bloqueos: [],
+          warnings: [],
+        }),
+      ),
+    );
+  }
   await page.goto(`/proyectos/${PROYECTO_1}/documentos?v=${PRESUPUESTO_V2}`, {
     waitUntil: "networkidle",
     timeout: 30000,
@@ -758,5 +754,6 @@ test("11-documentos", async ({ page }, testInfo) => {
   // caída sin quejarse.
   await expect(page.getByText("Cronograma valorizado")).toBeVisible();
   await expect(page.getByRole("button", { name: "Descargar cronograma" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Descargar presupuesto" })).toBeEnabled();
   await capturar(page, "11-documentos", testInfo);
 });
