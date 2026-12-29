@@ -235,46 +235,6 @@ describe("DialogoNuevoApu", () => {
     });
   });
 
-  it("el aviso de la plantilla dice de qué código habla cada mensaje", async () => {
-    const aviso = vi.spyOn(toast, "warning").mockClear();
-    server.use(
-      http.post(`${API}/presupuestos/:id/apus`, () =>
-        HttpResponse.json(
-          {
-            ...apuDetalleFixture,
-            advertencias: [
-              {
-                insumoCodigo: "REV-C",
-                motivo: "insumo-con-codigo-derivado",
-                mensaje: "Se usó «Martillo» (h), a 5.10, con el código REV-C (2)",
-              },
-            ],
-          },
-          { status: 201 },
-        ),
-      ),
-    );
-    const { user } = renderConProviders(
-      <DialogoNuevoApu
-        abierto
-        onClose={onClose}
-        presupuestoId="0198c1a0-0000-7000-8000-000000000011"
-        proyectoId={"01927f4e-1a2b-7c3d-8e4f-000000000001"}
-        onCreate={onCreate}
-      />,
-    );
-    await user.click(screen.getByRole("button", { name: "Crear APU" }));
-
-    await waitFor(() =>
-      expect(aviso).toHaveBeenCalledWith(
-        "Plantilla aplicada con 1 advertencia(s)",
-        expect.objectContaining({
-          description: "REV-C: Se usó «Martillo» (h), a 5.10, con el código REV-C (2)",
-        }),
-      ),
-    );
-  });
-
   const renderDialogo = () =>
     renderConProviders(
       <DialogoNuevoApu
@@ -314,7 +274,7 @@ describe("DialogoNuevoApu", () => {
   });
 
   it("sin descripción usa el nombre, también si pasa de 200 caracteres, y un 200 con avisos crea el APU", async () => {
-    const aviso = vi.spyOn(toast, "warning").mockClear();
+    const aviso = vi.spyOn(toast, "success").mockClear();
     const error = vi.spyOn(toast, "error").mockClear();
     onCreate.mockClear();
     server.use(
@@ -341,8 +301,8 @@ describe("DialogoNuevoApu", () => {
     });
     expect(error).not.toHaveBeenCalled();
     expect(aviso).toHaveBeenCalledWith(
-      "1 insumo ya estaba en tu proyecto a otro precio",
-      expect.objectContaining({ description: expect.stringContaining("$6.125 en tu proyecto") }),
+      "APU creado desde la plantilla",
+      expect.objectContaining({ description: "Insumos: 1 con otro precio" }),
     );
   });
 
@@ -384,7 +344,7 @@ describe("DialogoNuevoApu", () => {
 
     expect(
       await screen.findByText(
-        "No hay plantillas con «excav». Escribe palabras completas o prueba con menos.",
+        "No hay plantillas con «excav». Prueba con otras palabras o con menos.",
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText("Actualizando resultados…")).not.toBeInTheDocument();

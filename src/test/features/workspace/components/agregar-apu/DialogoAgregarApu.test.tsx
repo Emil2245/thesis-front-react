@@ -5,12 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DialogoAgregarApu } from "@/features/workspace/components/DialogoAgregarApu";
 import { espiar, ultima } from "@/test/espia";
-import {
-  avisoMartillo,
-  bibliotecaFixture,
-  picadoCubiertas,
-  picadoCubiertasDetalle,
-} from "@/test/fixtures/biblioteca";
+import { bibliotecaFixture, picadoCubiertasDetalle } from "@/test/fixtures/biblioteca";
 import { PLANTILLA_APU_1, PLANTILLA_APU_2, PLANTILLA_LOTE_ERROR } from "@/test/fixtures/apu";
 import { CAPITULO_1_1, PRESUPUESTO_V2, presupuestoFixture } from "@/test/fixtures/presupuesto";
 import { renderConProviders } from "@/test/render";
@@ -282,12 +277,8 @@ describe("DialogoAgregarApu", () => {
       plantillaIds: [PLANTILLA_APU_1],
     });
     expect(toast.warning).toHaveBeenCalledWith(
-      "Hormigón estructural",
-      expect.objectContaining({
-        description:
-          "MAT-002: Completar el precio\n" +
-          "MAT-001: Se usó «Martillo» (h), a 5.10, con el código MAT-001 (2)",
-      }),
+      "Plantilla agregada al presupuesto",
+      expect.objectContaining({ description: "Insumos: 1 sin precio · 1 con otro código" }),
     );
   });
 
@@ -327,12 +318,8 @@ describe("DialogoAgregarApu", () => {
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     expect(toast.warning).toHaveBeenCalledOnce();
     expect(toast.warning).toHaveBeenCalledWith(
-      "2 plantillas necesitan revisión",
-      expect.objectContaining({
-        description: expect.stringMatching(
-          /Hormigón estructural\nMAT-000.*\n\nAcero de refuerzo\nMAT-001/,
-        ),
-      }),
+      "Plantillas agregadas al presupuesto",
+      expect.objectContaining({ description: "Insumos: 2 sin precio" }),
     );
   });
 
@@ -461,43 +448,5 @@ describe("DialogoAgregarApu", () => {
         "De Cubiertas UPEC (LICO-UPEC-2026-004), APU 2",
       ),
     ).toBeInTheDocument();
-  });
-
-  it("avisa de los insumos que conservan el precio del proyecto", async () => {
-    server.use(
-      http.post(`${API}/presupuestos/:id/rubros/desde-plantillas`, () =>
-        HttpResponse.json(
-          {
-            presupuesto: presupuestoFixture,
-            resultados: [
-              {
-                plantillaId: picadoCubiertas.id,
-                plantillaNombre: picadoCubiertas.nombre,
-                apuId: "018f8a40-0000-7000-8000-000000000099",
-                codigo: "APU-099",
-                advertencias: [avisoMartillo],
-              },
-            ],
-          },
-          { status: 201 },
-        ),
-      ),
-    );
-    const { user, onOpenChange } = renderDialogo();
-
-    await user.click(
-      await screen.findByRole("button", { name: /Ver detalles de Hormigón estructural/ }),
-    );
-    await user.click(screen.getByRole("button", { name: "Agregar plantillas" }));
-
-    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
-    expect(toast.warning).toHaveBeenCalledWith(
-      "1 insumo ya estaba en tu proyecto a otro precio",
-      expect.objectContaining({
-        description:
-          "Martillo neumático (h): $6.125 en tu proyecto, $4.85 en la base\n" +
-          "Se usó el de tu proyecto, no el de la base de insumos. Si quieres cambiarlo, edita el insumo en el proyecto.",
-      }),
-    );
   });
 });

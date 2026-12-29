@@ -90,7 +90,7 @@ export const avisoMartillo: AdvertenciaPlantillaResponse = {
   insumoCodigo: "EQ-0001",
   motivo: "insumo-con-otro-precio",
   mensaje:
-    "«Martillo neumático» (h) ya estaba en el proyecto a 6.125 y se mantiene. En la base de insumos cuesta 4.85",
+    "En tu proyecto, «Martillo neumático» (h) cuesta 6.125 y se usa ese precio. En la base de insumos cuesta 4.85",
   insumoDescripcion: "Martillo neumático",
   insumoUnidad: "h",
   codigoProyecto: "MARTILLO",

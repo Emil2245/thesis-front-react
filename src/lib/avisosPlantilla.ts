@@ -16,31 +16,46 @@ const acortar = (nombre: string) =>
 
 const lineaDe = (a: AdvertenciaPlantillaResponse) => `${a.insumoCodigo}: ${a.mensaje}`;
 
-/** El proyecto ya tenía el insumo a otro precio y conserva el suyo: no hay nada que arreglar. */
+/** El insumo tiene otro precio en el proyecto, y se usa ese: no hay nada que arreglar. */
 const esOtroPrecio = (a: AdvertenciaPlantillaResponse) => a.motivo === "insumo-con-otro-precio";
+
+const LISTA = new Intl.ListFormat("es");
 
 const precio = (valor?: number) => formatearMoneda(valor, { min: 2, max: ESCALA_DINERO });
 
-/** Los insumos que ya estaban en el proyecto a otro precio, una vez cada uno; `null` si no hay. */
+/** Una línea por insumo con otro precio. El mismo puede venir de dos bases con dos precios: se dicen los dos. */
+function lineasDePrecio(advertencias: AdvertenciaPlantillaResponse[]): string[] {
+  const insumos = new Map<string, { inicio: string; enBases: Set<string> }>();
+  for (const a of advertencias.filter(esOtroPrecio)) {
+    const clave = a.codigoProyecto ?? a.insumoCodigo;
+    const insumo = insumos.get(clave) ?? {
+      inicio:
+        `${acortar(a.insumoDescripcion ?? a.insumoCodigo)} (${a.insumoUnidad}): ` +
+        `${precio(a.precioProyecto)} en tu proyecto`,
+      enBases: new Set(),
+    };
+    insumo.enBases.add(precio(a.precioReferencia));
+    insumos.set(clave, insumo);
+  }
+  return [...insumos.values()].map(
+    ({ inicio, enBases }) =>
+      `${inicio}, ${LISTA.format(enBases)} en ${enBases.size > 1 ? "las bases" : "la base"}`,
+  );
+}
+
+/** Aviso de los insumos con otro precio; `null` si no hay. */
 function avisoDePrecios(advertencias: AdvertenciaPlantillaResponse[], maximo: number) {
-  const insumos = new Map(
-    advertencias.filter(esOtroPrecio).map((a) => [a.codigoProyecto ?? a.insumoCodigo, a]),
-  );
-  if (insumos.size === 0) return null;
-  const lineas = [...insumos.values()].map(
-    (a) =>
-      `${acortar(a.insumoDescripcion ?? a.insumoCodigo)} (${a.insumoUnidad}): ` +
-      `${precio(a.precioProyecto)} en tu proyecto, ${precio(a.precioReferencia)} en la base`,
-  );
+  const lineas = lineasDePrecio(advertencias);
+  if (lineas.length === 0) return null;
   return {
     titulo:
-      insumos.size === 1
-        ? "1 insumo ya estaba en tu proyecto a otro precio"
-        : `${insumos.size} insumos ya estaban en tu proyecto a otro precio`,
+      lineas.length === 1
+        ? "1 insumo tiene otro precio en tu proyecto"
+        : `${lineas.length} insumos tienen otro precio en tu proyecto`,
     descripcion: [
       ...lineas.slice(0, maximo),
       ...yMas(lineas.length, maximo),
-      "Se usó el de tu proyecto, no el de la base de insumos. Si quieres cambiarlo, edita el insumo en el proyecto.",
+      "Se usó el de tu proyecto. Si prefieres otro, edita el insumo en tu proyecto.",
     ].join("\n"),
   };
 }
@@ -96,42 +111,43 @@ export function avisoDeProyecto(advertencias: AdvertenciaPlantillaResponse[]) {
   };
 }
 
-/** Un solo aviso para todas las plantillas agregadas a la vez (hasta 20); `null` si no hay nada que revisar. */
-export function avisoDePlantillas(
+/** Los insumos sobre los que hay algo que decir al usar una o varias plantillas, cada uno una vez. */
+export interface DetalleAvisos {
+  /** Con las plantillas que lo usan, para saber qué APU completar. */
+  sinPrecio: { texto: string; plantillas: string[] }[];
+  otroPrecio: string[];
+  otroCodigo: string[];
+}
+
+export function agruparAvisos(
   resultados: { plantillaNombre: string; advertencias: AdvertenciaPlantillaResponse[] }[],
-) {
-  // Los precios van juntos al final: suelen ser los mismos insumos en todas las plantillas.
-  const todas = resultados.flatMap((r) => r.advertencias);
-  const conAvisos = resultados
-    .map((r) => ({
-      nombre: acortar(r.plantillaNombre),
-      advertencias: r.advertencias.filter((a) => !esOtroPrecio(a)),
-    }))
-    .filter((r) => r.advertencias.length > 0);
-  const [primera] = conAvisos;
-  if (!primera) return avisoDePrecios(todas, 4);
-
-  const precios = avisoDePrecios(todas, 2);
-  const alFinal = precios ? [`${precios.titulo}:\n${precios.descripcion}`] : [];
-  if (conAvisos.length === 1) {
-    return {
-      titulo: primera.nombre,
-      descripcion: [lineasDeAvisos(primera.advertencias), ...alFinal].join("\n\n"),
-    };
+): DetalleAvisos {
+  const sinPrecio = new Map<string, string[]>();
+  for (const { plantillaNombre, advertencias } of resultados) {
+    for (const texto of new Set(
+      advertencias.filter((a) => SIN_PRECIO.has(a.motivo)).map(lineaDe),
+    )) {
+      sinPrecio.set(texto, [...(sinPrecio.get(texto) ?? []), acortar(plantillaNombre)]);
+    }
   }
-
-  const vistas = new Set<string>();
-  const partes = conAvisos.slice(0, 3).map(({ nombre, advertencias }) => {
-    const nuevas = advertencias.filter((a) => !vistas.has(lineaDe(a)));
-    for (const a of nuevas) vistas.add(lineaDe(a));
-    return nuevas.length > 0
-      ? `${nombre}\n${lineasDeAvisos(nuevas, 2)}`
-      : `${nombre}\nLos mismos avisos que las anteriores`;
-  });
-  const resto = conAvisos.length - partes.length;
-  if (resto > 0) partes.push(resto === 1 ? "…y 1 plantilla más" : `…y ${resto} plantillas más`);
+  const todas = resultados.flatMap((r) => r.advertencias);
   return {
-    titulo: `${conAvisos.length} plantillas necesitan revisión`,
-    descripcion: [...partes, ...alFinal].join("\n\n"),
+    sinPrecio: [...sinPrecio].map(([texto, plantillas]) => ({ texto, plantillas })),
+    otroPrecio: lineasDePrecio(todas),
+    otroCodigo: [
+      ...new Set(
+        todas.filter((a) => !SIN_PRECIO.has(a.motivo) && !esOtroPrecio(a)).map((a) => a.mensaje),
+      ),
+    ],
   };
+}
+
+/** «Insumos: 2 sin precio · 1 con otro código»; vacío si no hay nada que decir. */
+export function resumirAvisos({ sinPrecio, otroPrecio, otroCodigo }: DetalleAvisos): string {
+  const partes = [
+    sinPrecio.length > 0 && `${sinPrecio.length} sin precio`,
+    otroPrecio.length > 0 && `${otroPrecio.length} con otro precio`,
+    otroCodigo.length > 0 && `${otroCodigo.length} con otro código`,
+  ].filter(Boolean);
+  return partes.length > 0 ? `Insumos: ${partes.join(" · ")}` : "";
 }

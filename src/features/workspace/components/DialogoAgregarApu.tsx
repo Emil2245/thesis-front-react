@@ -1,5 +1,4 @@
 import { useMemo, useState, type RefObject } from "react";
-import { toast } from "sonner";
 
 import type { CapituloResponse, PlantillaApuResumenResponse } from "@/api/contract";
 import { ApiError } from "@/api/problem";
@@ -17,7 +16,7 @@ import { useCapituloMutaciones } from "@/features/presupuesto/hooks/useCapituloM
 import { useBuscadorPlantillas } from "@/features/apu-editor/hooks/useBuscadorPlantillas";
 import { usePlantillaDetalle } from "@/features/apu-editor/hooks/usePlantillas";
 import { useAgregarDesdePlantillas } from "@/features/presupuesto/hooks/useRubroMutaciones";
-import { avisoDePlantillas, CLASES_AVISO } from "@/lib/avisosPlantilla";
+import { avisarPlantillas } from "@/lib/avisarPlantillas";
 import { BuscadorFiltrosPlantillas } from "./agregar-apu/BuscadorFiltrosPlantillas";
 import { DetallePlantilla } from "./agregar-apu/DetallePlantilla";
 import { FormularioApuManualCompleto } from "./agregar-apu/FormularioApuManualCompleto";
@@ -124,19 +123,11 @@ export function DialogoAgregarApu({
         ...(capituloId === CAPITULO_AL_FINAL ? {} : { capituloId }),
         plantillaIds,
       });
-      const aviso = avisoDePlantillas(response.resultados);
-      if (aviso) {
-        toast.warning(aviso.titulo, {
-          description: aviso.descripcion,
-          classNames: CLASES_AVISO,
-          duration: Infinity,
-          closeButton: true,
-        });
-      }
-      toast.success(
+      avisarPlantillas(
         plantillaIds.length === 1
           ? "Plantilla agregada al presupuesto"
           : "Plantillas agregadas al presupuesto",
+        response.resultados,
       );
       onOpenChange(false);
     } catch (error) {

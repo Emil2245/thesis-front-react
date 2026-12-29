@@ -3,6 +3,7 @@ import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AppSidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
+import { DialogoAvisosPlantilla } from "./DialogoAvisosPlantilla";
 import { LimiteDeError } from "@/components/comunes/LimiteDeError";
 import { DisplayConfigProvider } from "@/contexts/DisplayConfigContext";
 
@@ -20,6 +21,7 @@ export function AppShell() {
               </LimiteDeError>
             </main>
           </SidebarInset>
+          <DialogoAvisosPlantilla />
         </SidebarProvider>
       </TooltipProvider>
     </DisplayConfigProvider>

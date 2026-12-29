@@ -18,7 +18,7 @@ import type { PlantillaApuResumenResponse } from "@/api/contract";
 import { BuscadorFiltrosPlantillas } from "@/features/workspace/components/agregar-apu/BuscadorFiltrosPlantillas";
 import { ListaPlantillas } from "@/features/workspace/components/agregar-apu/ListaPlantillas";
 import { ApiError } from "@/api/problem";
-import { avisoDePlantillas, CLASES_AVISO } from "@/lib/avisosPlantilla";
+import { avisarPlantillas } from "@/lib/avisarPlantillas";
 import { toast } from "sonner";
 
 type Modo = "cero" | "plantilla";
@@ -65,20 +65,10 @@ export function DialogoNuevoApu({
         unidad,
         plantillaId: (modo === "plantilla" && plantillaId) || undefined,
       });
-      const advertencias = result.advertencias ?? [];
-      const aviso = avisoDePlantillas([
-        {
-          plantillaNombre: `Plantilla aplicada con ${advertencias.length} advertencia(s)`,
-          advertencias,
-        },
-      ]);
-      if (aviso) {
-        toast.warning(aviso.titulo, {
-          description: aviso.descripcion,
-          classNames: CLASES_AVISO,
-          duration: Infinity,
-          closeButton: true,
-        });
+      if (result.advertencias?.length) {
+        avisarPlantillas("APU creado desde la plantilla", [
+          { plantillaNombre: descripcion, advertencias: result.advertencias },
+        ]);
       }
       onCreate(result.id);
     } catch (e) {
