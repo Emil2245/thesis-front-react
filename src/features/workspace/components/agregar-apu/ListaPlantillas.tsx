@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { BuscadorPlantillas } from "@/features/apu-editor/hooks/useBuscadorPlantillas";
 import { cn } from "@/lib/utils";
+import { etiquetaDePlantilla } from "./etiquetaDePlantilla";
 
 interface ListaPlantillasProps {
   buscador: BuscadorPlantillas;
@@ -69,10 +70,7 @@ export function ListaPlantillas({
             aria-hidden={ocultarResultados || undefined}
           >
             {plantillas.map((plantilla, indice) => {
-              // Dos plantillas pueden llamarse igual: la obra de la que salen las distingue.
-              const etiqueta = plantilla.origen
-                ? `${plantilla.nombre} (${plantilla.origen.proyecto})`
-                : plantilla.nombre;
+              const etiqueta = etiquetaDePlantilla(plantilla);
               return (
                 <li
                   key={plantilla.id}

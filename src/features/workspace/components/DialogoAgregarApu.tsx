@@ -21,6 +21,7 @@ import { BuscadorFiltrosPlantillas } from "./agregar-apu/BuscadorFiltrosPlantill
 import { DetallePlantilla } from "./agregar-apu/DetallePlantilla";
 import { FormularioApuManualCompleto } from "./agregar-apu/FormularioApuManualCompleto";
 import { ListaPlantillas } from "./agregar-apu/ListaPlantillas";
+import { PlantillasElegidas } from "./agregar-apu/PlantillasElegidas";
 import { CAPITULO_AL_FINAL, aplanarCapitulos } from "./agregar-apu/capitulos";
 import { SelectorCapitulo } from "./agregar-apu/SelectorCapitulo";
 
@@ -113,9 +114,6 @@ export function DialogoAgregarApu({
   };
 
   const agregarPlantillas = async () => {
-    const elegidas = seleccionadas.length > 0 ? seleccionadas : activa ? [activa] : [];
-    if (elegidas.length === 0) return;
-
     const plantillaIds = elegidas.map((plantilla) => plantilla.id);
     setErrorAgregar(null);
     try {
@@ -153,7 +151,8 @@ export function DialogoAgregarApu({
     }
   };
 
-  const puedeAgregar = seleccionadas.length > 0 || activa !== null;
+  const sinCapitulos = opcionesCapitulo.length === 0;
+  const elegidas = seleccionadas.length > 0 ? seleccionadas : activa ? [activa] : [];
 
   return (
     <Dialog
@@ -224,6 +223,15 @@ export function DialogoAgregarApu({
                 />
               </div>
 
+              <PlantillasElegidas
+                elegidas={seleccionadas}
+                activa={activa}
+                sinCapitulos={sinCapitulos}
+                onQuitar={(id) =>
+                  setSeleccionadas((actuales) => actuales.filter((item) => item.id !== id))
+                }
+              />
+
               {errorAgregar ? (
                 <p
                   role="alert"
@@ -243,7 +251,7 @@ export function DialogoAgregarApu({
                   onCrearManualmente?.();
                   setModo("manual");
                 }}
-                disabled={agregar.isPending}
+                disabled={sinCapitulos || agregar.isPending}
               >
                 Crear manualmente
               </Button>
@@ -259,7 +267,7 @@ export function DialogoAgregarApu({
                 <Button
                   type="button"
                   onClick={agregarPlantillas}
-                  disabled={!puedeAgregar || agregar.isPending}
+                  disabled={sinCapitulos || elegidas.length === 0 || agregar.isPending}
                   aria-label="Agregar plantillas"
                 >
                   {agregar.isPending ? "Agregando…" : "Agregar"}

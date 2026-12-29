@@ -176,6 +176,51 @@ describe("DialogoAgregarApu", () => {
     });
   });
 
+  it("dice cuántas van elegidas y deja verlas y quitarlas aunque la búsqueda no las muestre", async () => {
+    const peticiones = espiar();
+    const { user } = renderDialogo();
+    expect(screen.getByRole("status")).toHaveTextContent("Entran con cantidad 1");
+
+    await user.click(
+      await screen.findByRole("checkbox", { name: "Seleccionar Hormigón estructural" }),
+    );
+    await user.click(screen.getByRole("checkbox", { name: "Seleccionar Acero de refuerzo" }));
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "2 plantillas elegidas. Entrarán con cantidad 1",
+    );
+
+    await user.type(screen.getByRole("searchbox", { name: "Buscar plantillas" }), "acero");
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("checkbox", { name: "Seleccionar Hormigón estructural" }),
+      ).not.toBeInTheDocument(),
+    );
+    const elegidas = screen.getByRole("list", { name: "Plantillas elegidas" });
+    expect(within(elegidas).getByText("Hormigón estructural")).toBeInTheDocument();
+    await user.click(within(elegidas).getByRole("button", { name: "Quitar Hormigón estructural" }));
+    expect(screen.getByRole("status")).toHaveTextContent("1 plantilla elegida. Entrará");
+
+    await user.click(screen.getByRole("button", { name: "Agregar plantillas" }));
+    await waitFor(() =>
+      expect(
+        ultima(peticiones, "POST", `/presupuestos/${PRESUPUESTO_V2}/rubros/desde-plantillas`)
+          ?.cuerpo,
+      ).toEqual({ plantillaIds: [PLANTILLA_APU_2] }),
+    );
+  });
+
+  it("sin capítulos no deja agregar y dice qué falta", async () => {
+    const { user } = renderDialogo({ capitulos: [] });
+    await user.click(
+      await screen.findByRole("checkbox", { name: "Seleccionar Hormigón estructural" }),
+    );
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Este presupuesto no tiene capítulos. Crea uno para poder agregar APUs.",
+    );
+    expect(screen.getByRole("button", { name: "Agregar plantillas" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Crear manualmente" })).toBeDisabled();
+  });
+
   it("usa solo la fila activa y preserva el capítulo contextual válido", async () => {
     const peticiones = espiar();
     const { user } = renderDialogo({ defaultCapituloId: CAPITULO_1_1 });

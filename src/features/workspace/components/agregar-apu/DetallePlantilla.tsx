@@ -1,4 +1,5 @@
 import type { PlantillaApuDetalleResponse, SeccionTipo } from "@/api/contract";
+import { cn } from "@/lib/utils";
 
 const SECCIONES: SeccionTipo[] = ["EQUIPO", "MANO_OBRA", "MATERIAL", "TRANSPORTE"];
 
@@ -22,7 +23,11 @@ export function DetallePlantilla({ detalle, cargando, error, hayActiva }: Detall
       aria-label="Detalle de plantilla"
       aria-live="polite"
       aria-busy={cargando}
-      className="min-h-0 min-w-0 overflow-y-auto rounded-lg border p-4"
+      // En móvil, sin nada que enseñar solo le quitaría sitio a la lista.
+      className={cn(
+        "min-h-0 min-w-0 overflow-y-auto rounded-lg border p-4",
+        !hayActiva && "max-md:hidden",
+      )}
     >
       {!hayActiva ? (
         <p className="grid min-h-40 place-items-center text-center text-sm text-muted-foreground">
