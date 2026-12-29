@@ -7,7 +7,7 @@ import { DialogoAvisosPlantilla } from "@/shell/DialogoAvisosPlantilla";
 import { avisoMartillo } from "@/test/fixtures/biblioteca";
 import { renderConProviders } from "@/test/render";
 
-it("el aviso es corto, abre el detalle y desaparece al cambiar de proyecto", async () => {
+async function usarPlantilla() {
   const { user } = renderConProviders(
     <>
       <Routes>
@@ -25,25 +25,27 @@ it("el aviso es corto, abre el detalle y desaparece al cambiar de proyecto", asy
     </>,
     { ruta: "/proyectos/1/workspace" },
   );
-  const usar = () =>
-    act(() =>
-      avisarPlantillas("Plantillas agregadas al presupuesto", [
-        {
-          plantillaNombre: "Losa",
-          advertencias: [
-            avisoMartillo,
-            {
-              insumoCodigo: "MAT-1",
-              motivo: "no-existe-en-base-proyecto",
-              mensaje: "«Cal» (kg) no está disponible en la base de insumos.",
-            },
-          ],
-        },
-      ]),
-    );
-
-  usar();
+  act(() =>
+    avisarPlantillas("Plantillas agregadas al presupuesto", [
+      {
+        plantillaNombre: "Losa",
+        advertencias: [
+          avisoMartillo,
+          {
+            insumoCodigo: "MAT-1",
+            motivo: "no-existe-en-base-proyecto",
+            mensaje: "«Cal» (kg) no está disponible en la base de insumos.",
+          },
+        ],
+      },
+    ]),
+  );
   expect(await screen.findByText("Insumos: 1 sin precio · 1 con otro precio")).toBeInTheDocument();
+  return user;
+}
+
+it("el aviso es corto y abre el detalle", async () => {
+  const user = await usarPlantilla();
   expect(screen.queryByText(/«Cal»/)).not.toBeInTheDocument();
 
   await user.click(screen.getByRole("button", { name: "Ver detalle" }));
@@ -53,10 +55,10 @@ it("el aviso es corto, abre el detalle y desaparece al cambiar de proyecto", asy
   expect(detalle).toHaveTextContent("En Losa");
   expect(detalle).toHaveTextContent("$6.125 en tu proyecto, $4.85 en la base");
   expect(detalle).not.toHaveTextContent("Con otro código");
-  await user.keyboard("{Escape}");
+});
 
-  usar();
-  expect(await screen.findByText(/1 sin precio/)).toBeInTheDocument();
+it("el aviso desaparece al cambiar de proyecto", async () => {
+  const user = await usarPlantilla();
   await user.click(screen.getByRole("link", { name: "Otro proyecto" }));
   await expect.poll(() => screen.queryByText(/1 sin precio/)).not.toBeInTheDocument();
 });
