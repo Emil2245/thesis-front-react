@@ -15,14 +15,11 @@ import {
 import { mkdirSync, writeFileSync } from "fs";
 import { dirname, join } from "path";
 import { fileURLToPath } from "url";
-import type {
-  PlantillaProyectoResponse,
-  ValidacionPresupuestoResponse,
-} from "../../src/api/contract";
+import type { ValidacionPresupuestoResponse } from "../../src/api/contract";
 
 /**
  * Capturas del capítulo 08 del manual de usuario — Moverse por la aplicación
- * (P-43, P-44, P-46). Mismo patrón que `e2e/manual/02-proyectos.spec.ts`:
+ * (P-43, P-44). Mismo patrón que `e2e/manual/02-proyectos.spec.ts`:
  * `page.route()` sobre la API y los fixtures compartidos de `src/test/fixtures/`,
  * para que el mundo del manual sea el mismo en todos los capítulos (Puente
  * Ambato / Ana Torres).
@@ -65,18 +62,6 @@ const validacionExportable: ValidacionPresupuestoResponse = {
   itemsSinActividad: [],
 };
 
-const PLANTILLA_1 = "01927f60-1a2b-7c3d-8e4f-000000000001";
-const plantillasFixture: PlantillaProyectoResponse[] = [
-  {
-    id: PLANTILLA_1,
-    nombre: "Puente tipo — vigas prefabricadas",
-    tipo: "PERSONAL",
-    descripcion: "Estructura de capítulos y APUs de un puente estándar",
-    snapshotEstructura: {},
-    fechaCreacion: "2026-07-01T00:00:00Z",
-  },
-];
-
 async function baseAutenticado(page: import("@playwright/test").Page) {
   await page.route(`${API}/**`, (route) => route.fulfill(json({})));
   await page.route(`${API}/auth/refresh`, (route) => route.fulfill(json(token)));
@@ -101,9 +86,6 @@ async function baseAutenticado(page: import("@playwright/test").Page) {
   );
   await page.route(`${API}/presupuestos/${PRESUPUESTO_V2}/validacion`, (route) =>
     route.fulfill(json(validacionExportable)),
-  );
-  await page.route(`${API}/plantillas-proyecto*`, (route) =>
-    route.fulfill(json(plantillasFixture)),
   );
   await page.addInitScript(() => localStorage.setItem("apu.refresh", "rt-test"));
 }
@@ -172,25 +154,4 @@ test("05-breadcrumb", async ({ page }, testInfo) => {
   await expect(breadcrumb.getByText("Puente Ambato")).toBeVisible();
   await expect(breadcrumb.getByText("Parámetros")).toBeVisible();
   await capturar(breadcrumb, "05-breadcrumb", testInfo);
-});
-
-test("08-plantillas-proyecto", async ({ page }, testInfo) => {
-  await baseAutenticado(page);
-  await page.goto("/plantillas-proyecto", { waitUntil: "networkidle", timeout: 30000 });
-  await expect(
-    page.getByRole("heading", { name: "Plantillas de proyecto", exact: true }),
-  ).toBeVisible();
-  await expect(page.getByText("Puente tipo — vigas prefabricadas")).toBeVisible();
-  await capturar(page, "08-plantillas-proyecto", testInfo, true);
-});
-
-test("09-guardar-plantilla", async ({ page }, testInfo) => {
-  await baseAutenticado(page);
-  await page.goto(`/proyectos/${PROYECTO_1}`, { waitUntil: "networkidle", timeout: 30000 });
-  await expect(page.getByRole("heading", { name: "Puente Ambato" })).toBeVisible();
-  await page.getByRole("button", { name: "Más acciones" }).click();
-  await page.getByRole("menuitem", { name: "Guardar como plantilla" }).click();
-  const dialogo = page.getByRole("dialog");
-  await expect(dialogo.getByRole("heading", { name: "Guardar como plantilla" })).toBeVisible();
-  await capturar(dialogo, "09-guardar-plantilla", testInfo);
 });

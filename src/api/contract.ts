@@ -167,46 +167,6 @@ export interface ProyectoEditarRequest {
   subdireccionInstitucional?: string;
 }
 
-export type TipoPlantilla = "SISTEMA" | "PERSONAL";
-
-/** `GET /plantillas-proyecto`: sin el contenido, que solo da el detalle. */
-export type PlantillaProyectoResumenResponse = Omit<
-  PlantillaProyectoResponse,
-  "snapshotEstructura"
->;
-
-/** `GET /plantillas-proyecto/{id}` y la respuesta al guardar una plantilla. */
-export interface PlantillaProyectoResponse {
-  id: string;
-  nombre: string;
-  // Plan 044 del backend (V013): SISTEMA la gestiona SUPER_ADMIN y el usuario
-  // sólo la lee y la aplica; PERSONAL es del dueño.
-  tipo: TipoPlantilla;
-  descripcion?: string;
-  // JsonNode opaco: el backend no fija su forma, así que aquí es `unknown` y lo
-  // estrecha quien lo consuma. Inventarle una interfaz sería un contrato imaginario.
-  snapshotEstructura: unknown;
-  fechaCreacion: string;
-}
-
-/** Cuerpo de POST /proyectos/{proyectoId}/guardar-plantilla. `proyectoId` va en
- *  la ruta, nunca en el cuerpo, y el snapshot lo construye el backend. */
-export interface PlantillaProyectoCrearRequest {
-  nombre: string;
-  descripcion?: string;
-}
-
-export interface ProyectoDesdePlantillaRequest {
-  nombre: string;
-}
-
-/** POST /proyectos/desde-plantilla/{plantillaId}: 201 sin advertencias, 200 con
- *  ellas, y en ambos casos el proyecto viene envuelto. */
-export interface ProyectoDesdePlantillaResponse {
-  proyecto: ProyectoResponse;
-  advertencias?: AdvertenciaPlantillaResponse[];
-}
-
 export interface FirmanteResponse {
   id: string;
   nombre: string;
@@ -727,30 +687,6 @@ export interface PlantillaApuAdminResponse {
 export interface PlantillaApuAdminEditarRequest {
   nombre?: string;
   descripcionRubro?: string;
-}
-
-/**
- * `/admin/plantillas-proyecto` (plan 044 del backend). Mismo molde que
- * `/admin/plantillas-apu`, con `desdeProyectoId` y `descripcion`. La respuesta
- * no trae snapshot: el detalle sale de `GET /plantillas-proyecto/{id}`.
- */
-export interface PlantillaProyectoSistemaCrearRequest {
-  desdeProyectoId: string;
-  nombre: string;
-  descripcion?: string;
-}
-
-export interface PlantillaProyectoAdminResponse {
-  id: string;
-  nombre: string;
-  tipo: "SISTEMA";
-  descripcion: string | null;
-  fechaCreacion: string;
-}
-
-export interface PlantillaProyectoAdminEditarRequest {
-  nombre?: string;
-  descripcion?: string;
 }
 
 // ————— Presupuesto y versiones (§11) —————

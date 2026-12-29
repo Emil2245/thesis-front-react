@@ -123,7 +123,7 @@ backend y se verifica como tal**.
 | cronograma  | `/proyectos/:id/cronograma`                                                                                                      | `TablaActividades.tsx`, `GanttChart.tsx`                                            |
 | exportar    | `/proyectos/:id/documentos`                                                                                                      | `ExportPage.tsx`, `hooks/useExportar.ts`                                            |
 | workspace   | `/proyectos/:id/workspace`                                                                                                       | `WorkspacePage.tsx`                                                                 |
-| plantillas  | `/plantillas`, `/plantillas-proyecto`                                                                                            | `MisPlantillasPage.tsx`, `PlantillasProyectoPage.tsx`                               |
+| plantillas  | `/plantillas`                                                                                                                    | `MisPlantillasPage.tsx`                                                             |
 | legal       | `/privacidad`                                                                                                                    | `PrivacidadPage.tsx`                                                                |
 | admin       | `/admin/usuarios`, `/admin/bases`, `/admin/bases/:id`, `/admin/plantillas`, `/admin/parametros`, `/admin/valores`, `/admin/logs` | One page per route. `/admin/bases/:id` es el detalle de una base central (plan 050) |
 

@@ -6,8 +6,6 @@ export const qk = {
   proyectos: (filtros?: Record<string, unknown>) => ["proyectos", filtros ?? {}] as const,
   proyecto: (id: string) => ["proyecto", id] as const,
   proyectosEjemplo: () => ["proyectos-ejemplo"] as const,
-  plantillasProyecto: () => ["plantillas-proyecto"] as const,
-  plantillaProyecto: (id: string) => ["plantillas-proyecto", id] as const,
   parametrosProyecto: (id: string) => ["proyecto", id, "parametros"] as const,
   parametrosProyectoCi: (id: string) => ["proyecto", id, "ci"] as const,
   firmantes: (id: string) => ["proyecto", id, "firmantes"] as const,
@@ -101,11 +99,6 @@ export const qk = {
   adminPlantillas: (f?: Record<string, unknown>) =>
     [...qk.adminPlantillasFamilia(), f ?? {}] as const,
   adminPlantilla: (id: string) => [...qk.adminPlantillasFamilia(), id] as const,
-
-  // Plantillas de proyecto de sistema (plan 044 del backend).
-  adminPlantillasProyectoFamilia: () => ["admin", "plantillas-proyecto"] as const,
-  adminPlantillasProyecto: (f?: Record<string, unknown>) =>
-    [...qk.adminPlantillasProyectoFamilia(), f ?? {}] as const,
 
   // Valores de referencia (plan 079): mismo molde que plantillas. Sin `q`: el
   // recurso sólo admite `page`/`size`.

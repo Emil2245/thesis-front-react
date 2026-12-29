@@ -57,7 +57,6 @@ describe("AppSidebar", () => {
       "Bases",
       "Usuarios",
       "Plantillas",
-      "Plantillas proyecto",
       "Parámetros",
       "Valores ref.",
       "Logs",
@@ -67,9 +66,7 @@ describe("AppSidebar", () => {
     }
   });
 
-  // Planes 048 y 049: PlantillaApuResource y /plantillas-proyecto existen los
-  // dos en origin/main, así que ninguna de las dos entradas sigue en el gate.
-  it("ni Plantillas APU ni Plantillas de proyecto están pendientes", () => {
+  it("Plantillas APU no está pendiente", () => {
     useSesionStore.setState({ usuario: usuarioFixture, cargando: false });
     renderConProviders(
       <SidebarProvider>
@@ -82,9 +79,6 @@ describe("AppSidebar", () => {
 
     const filaPlantillas = screen.getByText("Plantillas APU").closest("a")!;
     expect(within(filaPlantillas).queryByText("pronto")).not.toBeInTheDocument();
-
-    const filaPlantillasProyecto = screen.getByText("Plantillas de proyecto").closest("a")!;
-    expect(within(filaPlantillasProyecto).queryByText("pronto")).not.toBeInTheDocument();
   });
 
   it("Presupuesto, Cronograma, Insumos y Documentos no tienen insignia pendiente", async () => {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { matchRoutes } from "react-router-dom";
 import { router } from "@/routes/index";
 
 type RouteHandle = { path?: string; element?: unknown; children?: RouteHandle[] };
@@ -50,4 +51,11 @@ describe("rutas del mapa §3", () => {
       expect(encontradas).toContain(ruta);
     }
   });
+
+  it.each(["/plantillas-proyecto", "/admin/plantillas-proyecto"])(
+    "%s, guardada en favoritos, lleva a «no encontrado»",
+    (ruta) => {
+      expect(matchRoutes(router.routes, ruta)?.at(-1)?.route.path).toBe("*");
+    },
+  );
 });

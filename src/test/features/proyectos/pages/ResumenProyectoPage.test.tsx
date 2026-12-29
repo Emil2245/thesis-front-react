@@ -97,28 +97,6 @@ describe("ResumenProyectoPage", () => {
     });
   });
 
-  it("abre el diálogo de guardar como plantilla desde el menú de más acciones", async () => {
-    const { user } = renderConProviders(
-      <Routes>
-        <Route path="/proyectos/:id" element={<ResumenProyectoPage />} />
-      </Routes>,
-      { ruta: "/proyectos/01927f4e-1a2b-7c3d-8e4f-000000000001" },
-    );
-
-    await waitFor(() => {
-      expect(screen.getByText("Puente Ambato")).toBeInTheDocument();
-    });
-
-    await user.click(screen.getByLabelText("Más acciones"));
-    await user.click(screen.getByText("Guardar como plantilla"));
-
-    expect(
-      screen.getByText(
-        "Guarda este proyecto como plantilla para crear nuevos proyectos a partir de él.",
-      ),
-    ).toBeInTheDocument();
-  });
-
   // Plan 067: el botón Editar navegaba a `?editar=true` y nadie leía el
   // parámetro — el diálogo existía sin estar montado en ninguna parte.
   it("abre el diálogo de edición con ?editar=true", async () => {

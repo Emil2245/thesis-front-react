@@ -48,7 +48,7 @@ y varios capítulos están pendientes de redactar.
 | [05 · Presupuesto](usuario/05-presupuesto.md)         | P-28…P-32                       | ✅ escrito   |
 | [06 · Cronograma](usuario/06-cronograma.md)           | P-33…P-36                       | ✅ escrito   |
 | [07 · Documentos](usuario/07-documentos.md)           | P-37                            | ✅ escrito   |
-| [08 · Navegación](usuario/08-navegacion.md)           | P-43, P-44, P-46                | ✅ escrito   |
+| [08 · Navegación](usuario/08-navegacion.md)           | P-43, P-44                      | ✅ escrito   |
 | admin · Bases centrales                               | P-39                            | ⏳ pendiente |
 | admin · Parámetros del sistema                        | P-41                            | ⏳ pendiente |
 

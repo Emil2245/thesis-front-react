@@ -2,11 +2,9 @@
 
 Este capítulo explica el armazón que rodea todas las pantallas: el menú lateral, la barra
 superior, cómo cambiar de proyecto y de versión, y qué significan los avisos y las páginas de
-error que aparecen en cualquier parte. También cubre las **plantillas de proyecto completo**,
-que te permiten reutilizar la estructura de un proyecto (capítulos, rubros y APUs) para arrancar
-otro desde cero más rápido.
+error que aparecen en cualquier parte.
 
-Procesos cubiertos: **P-43**, **P-44**, **P-46**.
+Procesos cubiertos: **P-43**, **P-44**.
 
 ---
 
@@ -25,7 +23,7 @@ Procesos cubiertos: **P-43**, **P-44**, **P-46**.
 
    | Sección                 | Cuándo aparece            | Qué contiene                                                                                                                      |
    | ----------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-   | **General**             | Siempre                   | **Proyectos**, **Insumos**, **Plantillas APU**, **Plantillas de proyecto**                                                        |
+   | **General**             | Siempre                   | **Proyectos**, **Insumos**, **Plantillas APU**                                                                                    |
    | _(nombre del proyecto)_ | Con un proyecto abierto   | **Resumen**, **Workspace**, **Insumos**, **APUs**, **Presupuesto**, **Cronograma**, **Documentos**, **Parámetros**, **Versiones** |
    | **Administración**      | Solo para administradores | Usuarios, Bases, Plantillas, Parámetros, Valores ref., Logs                                                                       |
 
@@ -119,11 +117,9 @@ Mientras usas la aplicación verás, según la pantalla:
 - **Esqueletos de carga**: bloques grises con animación mientras llega la respuesta del servidor,
   en vez de una pantalla en blanco.
 - **Estados vacíos con llamada a la acción**: por ejemplo _"No hay proyectos — Crea tu primer
-  proyecto para empezar"_ (§2.1) o _"No tienes plantillas de proyecto — Guarda un proyecto como
-  plantilla desde su página de resumen para verlo aquí"_ (§8.5).
+  proyecto para empezar. …"_ (§2.1).
 - **Avisos de error o de éxito** (toasts) en la esquina, tras guardar, importar o exportar algo.
-  Por ejemplo, al guardar una plantilla de proyecto: _"Plantilla guardada"_ si sale bien, o
-  _"Error al guardar la plantilla"_ si falla.
+  Por ejemplo, al editar los datos de un proyecto: _"Proyecto actualizado"_.
 - **Confirmación antes de cualquier acción que borra algo**, con el nombre de lo que vas a borrar
   y un botón **Eliminar** independiente del de **Cancelar** (ver el ejemplo completo en §2.5).
 
@@ -150,82 +146,15 @@ Mientras usas la aplicación verás, según la pantalla:
 
 ---
 
-## 8.4 Guardar un proyecto como plantilla <!-- P-46 · S-46 -->
+## 8.4 Empezar un proyecto a partir de otro
 
-Una **plantilla de proyecto** guarda la estructura de capítulos, rubros y APUs de un proyecto
-—sin sus cantidades ni sus precios— para reutilizarla al crear otros proyectos parecidos.
+No hace falta volver a escribir lo que ya existe. Tienes tres caminos:
 
-**Quién puede hacerlo:** el dueño del proyecto.
+| Quieres partir de…       | Dónde está                                                    |
+| ------------------------ | ------------------------------------------------------------- |
+| Un proyecto tuyo         | **Duplicar**, en el menú **⋯** del proyecto (§2.8)            |
+| Una obra del sistema     | **Proyectos de ejemplo**, en la pantalla **Proyectos** (§2.6) |
+| Un solo APU de otra obra | **Desde plantilla**, al crear un APU (§4.2)                   |
 
-**Antes de empezar**
-
-- Tener el proyecto abierto, en la pantalla de resumen (§2.1).
-
-**Pasos**
-
-1. En el resumen del proyecto, abre el menú **⋯** (junto al botón **Editar**) y pulsa **Guardar
-   como plantilla**.
-
-2. Completa el diálogo.
-
-   ![El diálogo de guardar el proyecto como plantilla](../img/08-navegacion/09-guardar-plantilla.png)
-
-   | Campo       | ¿Obligatorio? | Formato o valores | Si lo dejas vacío                           |
-   | ----------- | ------------- | ----------------- | ------------------------------------------- |
-   | Nombre      | Sí            | Texto libre       | _"El nombre es obligatorio"_ y no se guarda |
-   | Descripción | No            | Texto libre       | Se guarda sin descripción                   |
-
-3. Pulsa **Guardar plantilla**.
-
-**Si algo sale mal**
-
-- _"Error al guardar la plantilla"_ → inténtalo de nuevo; el proyecto no se modifica.
-
-**Al terminar:** la plantilla queda disponible en **Plantillas de proyecto** (menú lateral,
-sección General), con aviso _"Plantilla guardada"_. Guardar una plantilla **no cambia nada en el
-proyecto** del que sale.
-
----
-
-## 8.5 Listar y crear un proyecto desde una plantilla <!-- P-46 · S-46 -->
-
-**Quién puede hacerlo:** cualquier usuario con sesión iniciada; solo ves tus propias plantillas.
-
-**Antes de empezar**
-
-- Tener al menos una plantilla guardada (§8.4).
-
-**Pasos**
-
-1. Entra en **Plantillas de proyecto**, en el menú lateral.
-
-   ![El listado de plantillas de proyecto](../img/08-navegacion/08-plantillas-proyecto.png)
-
-   La tabla muestra **Nombre**, **Descripción**, **Origen** y **Fecha**. Cada fila tiene hasta tres
-   acciones: el icono de ojo abre la **Vista previa** con los capítulos y rubros; el de carpeta
-   (_"Crear proyecto desde esta plantilla"_) la usa; y el de papelera borra una plantilla tuya tras
-   confirmar, sin afectar a los proyectos ya creados con ella.
-
-2. Pulsa el icono de carpeta de la plantilla que quieras usar. Se abre un diálogo para elegir el
-   nombre del nuevo proyecto.
-
-   | Campo  | ¿Obligatorio? | Formato o valores | Si lo dejas vacío                                                 |
-   | ------ | ------------- | ----------------- | ----------------------------------------------------------------- |
-   | Nombre | Sí            | Texto libre       | El botón **Crear proyecto** no hace nada; no aparece ningún aviso |
-
-3. Escribe el nombre y pulsa **Crear proyecto**.
-
-**Si algo sale mal**
-
-- _"Error al crear el proyecto"_ → inténtalo de nuevo.
-- _"No se pudo cargar la plantilla."_ en la vista previa → pulsa **Reintentar**.
-
-**Al terminar:** entras directo al nuevo proyecto, con el aviso _"Proyecto creado desde la
-plantilla"_. Tiene la misma estructura de capítulos, rubros y APUs que la plantilla, pero:
-
-- **Las cantidades de obra de cada rubro vienen en cero.** Complétalas tú en Presupuesto (§5).
-- **Los precios que el sistema no pudo resolver contra tu base de insumos también quedan en
-  cero**, con un aviso. No es que algo haya fallado: es que ese insumo no existe en ninguna base, o
-  que su código es de otro insumo, y te toca fijarle un precio (ver §3, Insumos).
-- **Algunos insumos pueden tener otro código**, por ejemplo _REV-C (2)_, si el original ya era de otro
-  insumo. Estos sí tienen precio; el aviso los muestra aparte.
+Con **Solo estructura y precios** la copia trae los capítulos, los rubros y los APUs, con las
+cantidades en cero.

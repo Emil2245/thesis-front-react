@@ -265,16 +265,6 @@ export const plantillaApuAdminSchema = z
   })
   .strict();
 
-export const plantillaProyectoAdminSchema = z
-  .object({
-    id: z.string(),
-    nombre: z.string(),
-    tipo: z.literal("SISTEMA"),
-    descripcion: z.string().nullable(),
-    fechaCreacion: z.string(),
-  })
-  .strict();
-
 /**
  * `ValorReferenciaAdminResponse` (plan 079). `valor` es `z.string()`, no
  * `z.number()`: a diferencia de APU/insumo/parámetros, este campo es un
@@ -598,20 +588,6 @@ const decimalSchema: z.ZodType<Decimal, unknown> = z.string().transform(asDecima
 const rubroRefSchema = z
   .object({ id: z.string(), item: z.string(), codigo: z.string(), descripcion: z.string() })
   .strict();
-export const plantillaProyectoSchema = z
-  .object({
-    id: z.string(),
-    nombre: z.string(),
-    tipo: z.enum(["SISTEMA", "PERSONAL"]),
-    descripcion: z.string().optional(),
-    snapshotEstructura: z.unknown(),
-    fechaCreacion: z.string(),
-  })
-  .strict();
-// El LISTADO no trae el contenido; se admite por si responde un backend anterior.
-export const plantillaProyectoResumenSchema = plantillaProyectoSchema.extend({
-  snapshotEstructura: z.unknown().optional(),
-});
 export const proyectoEjemploSchema: z.ZodType<ProyectoEjemploResponse, unknown> = z
   .object({
     id: z.string(),
@@ -630,12 +606,6 @@ export const copiaProyectoSchema: z.ZodType<CopiaProyectoResponse, unknown> = z
     proyecto: proyectoSchema,
     preciosActualizados: z.number(),
     insumosSinBaseCentral: z.number(),
-  })
-  .strict();
-export const proyectoDesdePlantillaSchema = z
-  .object({
-    proyecto: proyectoSchema,
-    advertencias: z.array(advertenciaPlantillaSchema).optional(),
   })
   .strict();
 export const parametrosSistemaSchema = z

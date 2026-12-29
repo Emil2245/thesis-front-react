@@ -17,7 +17,6 @@ const NOMBRES: Record<string, string> = {
   "proyectos-ejemplo": "Proyectos de ejemplo",
   perfil: "Perfil",
   plantillas: "Plantillas",
-  "plantillas-proyecto": "Plantillas de proyecto",
   parametros: "Parámetros",
   insumos: "Insumos",
   sistema: "Sistema",

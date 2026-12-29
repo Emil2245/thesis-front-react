@@ -93,13 +93,6 @@ export const router = createBrowserRouter([
                 ),
               },
               {
-                path: "/plantillas-proyecto",
-                lazy: lazyPage(
-                  () => import("@/features/plantillas-proyecto/pages/PlantillasProyectoPage"),
-                  "PlantillasProyectoPage",
-                ),
-              },
-              {
                 path: "/insumos",
                 lazy: lazyPage(
                   () => import("@/features/insumos/pages/BasesInsumosPage"),
@@ -226,13 +219,6 @@ export const router = createBrowserRouter([
                 lazy: lazyPage(
                   () => import("@/features/admin/pages/AdminPlantillasPage"),
                   "AdminPlantillasPage",
-                ),
-              },
-              {
-                path: "/admin/plantillas-proyecto",
-                lazy: lazyPage(
-                  () => import("@/features/admin/pages/AdminPlantillasProyectoPage"),
-                  "AdminPlantillasProyectoPage",
                 ),
               },
               {

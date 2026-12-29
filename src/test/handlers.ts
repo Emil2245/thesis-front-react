@@ -5,8 +5,6 @@ import type {
   CopiaProyectoResponse,
   ProyectoResponse,
   PresupuestoVersionResponse,
-  PlantillaProyectoResponse,
-  ProyectoDesdePlantillaResponse,
 } from "@/api/contract";
 import type { Problem } from "@/api/problem";
 import { tokenFixture, usuarioFixture, perfilFixture } from "./fixtures/auth";
@@ -56,7 +54,6 @@ import {
 import {
   parametrosSistemaFixture,
   basesCentralesFixtureAdmin,
-  plantillasProyectoAdminFixture,
   usuariosAdminFixture,
   plantillasAdminFixture,
   valoresReferenciaFixture,
@@ -65,8 +62,8 @@ import {
 
 const API = "*/api/v1";
 
-// Los ids de la fila de Herramienta Menor y del proyecto creado desde plantilla
-// eran numéricos y ningún test podía ver que el seam los manda como UUID.
+// El id de la fila de Herramienta Menor era numérico y ningún test podía ver que
+// el seam lo manda como UUID.
 export const DETALLE_HM = "018f8a50-0000-7000-8000-000000000200";
 // Estas dos ramas de 409 comparaban `Number(params.id)` contra 99 y 2: con
 // UUIDs eso es NaN y nunca entraban. Eran handlers de error inalcanzables.
@@ -90,46 +87,6 @@ export const VALOR_INEXISTENTE = "ZZZ_NO_EXISTE";
 export const PRESUPUESTO_AJENO = "018f8a60-0000-7000-8000-000000000404";
 export const PRESUPUESTO_BLOQUEADO = "018f8a60-0000-7000-8000-000000000409";
 export const PROYECTO_COPIADO = "018f8a10-0000-7000-8000-000000000098";
-export const PROYECTO_DESDE_PLANTILLA = "018f8a10-0000-7000-8000-000000000099";
-
-const plantillasProyecto: PlantillaProyectoResponse[] = [
-  // Plan 044 del backend: el listado trae SISTEMA + PERSONALES del caller.
-  {
-    id: "018f8a60-0000-7000-8000-000000000003",
-    nombre: "Edificio tipo",
-    tipo: "SISTEMA",
-    descripcion: "Plantilla del sistema",
-    snapshotEstructura: {
-      cabecera: { codigo: "ED-01", plazoEjecucion: 6, plazoUnidad: "MES" },
-      parametros: { porcentajeIndirecto: 0.18, iva: 0.15, moneda: "USD" },
-      capitulos: [
-        {
-          item: "1",
-          descripcion: "Obras preliminares",
-          hijos: [],
-          rubros: [
-            {
-              item: "1.1",
-              codigo: "R-001",
-              descripcion: "Replanteo y nivelación",
-              unidad: "m2",
-              apu: { codigo: "R-001", filas: [{ seccionTipo: "MANO_OBRA" }] },
-            },
-          ],
-        },
-      ],
-    },
-    fechaCreacion: "2026-01-01T00:00:00Z",
-  },
-  {
-    id: "018f8a60-0000-7000-8000-000000000001",
-    nombre: "Plantilla proyecto",
-    tipo: "PERSONAL",
-    descripcion: "Plantilla de prueba",
-    snapshotEstructura: { capitulos: [{ item: "1", descripcion: "Preliminares" }] },
-    fechaCreacion: "2026-01-01T00:00:00Z",
-  },
-];
 
 const esRegistro = (valor: unknown): valor is Record<string, unknown> =>
   valor !== null && typeof valor === "object" && !Array.isArray(valor);
@@ -518,53 +475,6 @@ export const handlers = [
         request,
         proyectosFixture.find((p) => p.id === params.id),
         "Proyecto no encontrado",
-      ),
-  ),
-
-  // ———— Plantillas de proyecto (plan 049) ————
-  // La lista va sin `snapshotEstructura`; solo lo trae el detalle.
-  http.get(`${API}/plantillas-proyecto`, () =>
-    HttpResponse.json(plantillasProyecto.map((p) => ({ ...p, snapshotEstructura: undefined }))),
-  ),
-  http.get(`${API}/plantillas-proyecto/:id`, ({ params }) => {
-    const plantilla = plantillasProyecto.find((p) => p.id === params.id);
-    return plantilla
-      ? HttpResponse.json(plantilla)
-      : problema(404, "no-encontrado", "Plantilla no encontrada");
-  }),
-  // El snapshot lo construye el backend: `proyectoId` va en la ruta y el cuerpo
-  // solo lleva `nombre` y `descripcion?` (PlantillaProyectoGuardarResource).
-  http.post(
-    `${API}/proyectos/:proyectoId/guardar-plantilla`,
-    async ({ request }) =>
-      (await soloCampos(request, "nombre", "descripcion")) ??
-      HttpResponse.json(
-        {
-          id: "018f8a60-0000-7000-8000-000000000002",
-          nombre: "Nueva plantilla",
-          tipo: "PERSONAL",
-          snapshotEstructura: { capitulos: [] },
-          fechaCreacion: "2026-01-02T00:00:00Z",
-        } satisfies PlantillaProyectoResponse,
-        { status: 201 },
-      ),
-  ),
-  http.delete(`${API}/plantillas-proyecto/:id`, () => new HttpResponse(null, { status: 204 })),
-  // 201 sin advertencias / 200 con ellas, y siempre el envoltorio
-  // `ProyectoDesdePlantillaResponse{proyecto, advertencias?}`, no el proyecto a secas.
-  http.post(
-    `${API}/proyectos/desde-plantilla/:id`,
-    async ({ request }) =>
-      (await soloCampos(request, "nombre")) ??
-      HttpResponse.json(
-        {
-          proyecto: {
-            ...proyectoDetalleFixture,
-            id: PROYECTO_DESDE_PLANTILLA,
-            nombreProyecto: "Nuevo desde plantilla",
-          },
-        } satisfies ProyectoDesdePlantillaResponse,
-        { status: 201 },
       ),
   ),
 
@@ -1526,48 +1436,6 @@ export const handlers = [
     });
   }),
   http.delete(`${API}/admin/plantillas-apu/:id`, () => new HttpResponse(null, { status: 204 })),
-
-  // ———— Admin: plantillas de proyecto de sistema (plan 044 del backend) ————
-  http.get(`${API}/admin/plantillas-proyecto`, ({ request }) => {
-    const params = new URL(request.url).searchParams;
-    const q = params.get("q")?.toLowerCase();
-    const page = Number(params.get("page") ?? 0);
-    const size = Number(params.get("size") ?? 25);
-    let items = plantillasProyectoAdminFixture;
-    if (q) items = items.filter((p) => p.nombre.toLowerCase().includes(q));
-    return HttpResponse.json({
-      items: items.slice(page * size, (page + 1) * size),
-      total: items.length,
-      page,
-      size,
-      totalPaginas: items.length === 0 ? 0 : Math.ceil(items.length / size),
-    });
-  }),
-  http.post(
-    `${API}/admin/plantillas-proyecto`,
-    async ({ request }) =>
-      (await soloCampos(request, "desdeProyectoId", "nombre", "descripcion")) ??
-      HttpResponse.json(
-        { ...plantillasProyectoAdminFixture[0], id: "0192f6c4-7c8a-7abc-8000-000000003099" },
-        { status: 201 },
-      ),
-  ),
-  http.put(`${API}/admin/plantillas-proyecto/:id`, async ({ request, params }) => {
-    const cuerpo = (await request.json().catch(() => ({}))) as Record<string, unknown>;
-    const sobran = Object.keys(cuerpo).filter((k) => !["nombre", "descripcion"].includes(k));
-    if (sobran.length > 0) {
-      return problema(400, "campo-desconocido", `El backend no acepta: ${sobran.join(", ")}`);
-    }
-    return HttpResponse.json({
-      ...plantillasProyectoAdminFixture[0],
-      id: String(params.id),
-      ...cuerpo,
-    });
-  }),
-  http.delete(
-    `${API}/admin/plantillas-proyecto/:id`,
-    () => new HttpResponse(null, { status: 204 }),
-  ),
 
   // ———— Admin: valores de referencia (Plan 079) ————
   // `ValorReferenciaAdminResource`. El gate `admin-valores` sigue cerrado

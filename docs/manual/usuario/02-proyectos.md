@@ -43,7 +43,7 @@ su dirección web.
 
 **Si algo sale mal**
 
-- _"No hay proyectos — Crea tu primer proyecto para empezar."_ → todavía no has creado ninguno.
+- _"No hay proyectos — Crea tu primer proyecto para empezar. …"_ → todavía no has creado ninguno.
   Continúa en §2.2, o copia uno de ejemplo (§2.6).
 - _"No se pudieron cargar los proyectos"_ → tus proyectos siguen ahí; pulsa **Reintentar**.
 - _"Sin resultados — Ningún proyecto coincide con la búsqueda."_ → borra el texto de búsqueda o

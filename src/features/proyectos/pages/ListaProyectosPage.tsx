@@ -134,7 +134,7 @@ export function ListaProyectosPage() {
           <>
             <EstadoVacio
               titulo="No hay proyectos"
-              descripcion="Crea tu primer proyecto para empezar."
+              descripcion="Crea tu primer proyecto para empezar. Después podrás duplicarlo desde su menú ⋯."
               accion={
                 <Button onClick={() => setCrearAbierto(true)}>
                   <PlusIcon /> Crear proyecto

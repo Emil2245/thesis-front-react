@@ -46,7 +46,6 @@ import {
   FileSpreadsheetIcon,
   DatabaseIcon,
   BookTemplateIcon,
-  LayoutTemplateIcon,
   ScrollTextIcon,
   ActivityIcon,
   UserIcon,
@@ -96,11 +95,6 @@ const RUTAS_ADMIN: {
   { ruta: "/admin/usuarios", icono: UsersIcon, etiqueta: "Usuarios" },
   { ruta: "/admin/bases", icono: DatabaseIcon, etiqueta: "Bases" },
   { ruta: "/admin/plantillas", icono: BookTemplateIcon, etiqueta: "Plantillas" },
-  {
-    ruta: "/admin/plantillas-proyecto",
-    icono: LayoutTemplateIcon,
-    etiqueta: "Plantillas proyecto",
-  },
   { ruta: "/admin/parametros", icono: SettingsIcon, etiqueta: "Parámetros" },
   { ruta: "/admin/valores", icono: ScrollTextIcon, etiqueta: "Valores ref." },
   { ruta: "/admin/logs", icono: ActivityIcon, etiqueta: "Logs" },
@@ -177,18 +171,6 @@ export function AppSidebar() {
                   <Link to="/plantillas">
                     <FileSpreadsheetIcon />
                     <span>Plantillas APU</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  asChild
-                  isActive={estaActivo(pathname, "/plantillas-proyecto")}
-                  tooltip="Plantillas de proyecto"
-                >
-                  <Link to="/plantillas-proyecto">
-                    <LayoutTemplateIcon />
-                    <span>Plantillas de proyecto</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
