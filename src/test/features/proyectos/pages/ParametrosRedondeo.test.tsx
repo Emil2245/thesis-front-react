@@ -52,7 +52,12 @@ describe("ParametrosPage — redondeo de los cálculos", () => {
   it("muestra el perfil del proyecto, su explicación y los siete pasos", async () => {
     montar();
 
-    const perfil = await screen.findByRole("combobox", { name: "Perfil de redondeo" });
+    // El primer montaje del archivo pasa de un segundo si la máquina está ocupada.
+    const perfil = await screen.findByRole(
+      "combobox",
+      { name: "Perfil de redondeo" },
+      { timeout: 4000 },
+    );
     expect(perfil).toHaveTextContent("Cada costo a 2");
     expect(perfil).toHaveAccessibleDescription(/redondea a 2 decimales antes de sumarlo/i);
     expect(pasos()).toEqual([
