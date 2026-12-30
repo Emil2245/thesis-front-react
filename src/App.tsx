@@ -5,7 +5,8 @@ function App() {
   return (
     <>
       <Outlet />
-      <Toaster richColors position="top-right" />
+      {/* Abajo, para no tapar la versión ni los botones de la página. */}
+      <Toaster richColors position="bottom-right" />
     </>
   );
 }

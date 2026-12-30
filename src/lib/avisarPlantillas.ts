@@ -11,8 +11,8 @@ export const useAvisosPlantilla = create<{ detalle: DetalleAvisos | null; abiert
 const ID = "avisos-plantilla";
 
 /**
- * Confirma que se usaron las plantillas. Si hay algo que decir de sus insumos lo resume en una línea, abajo para no
- * tapar los botones de la página, y el detalle se abre aparte. Se cierra solo.
+ * Confirma que se usaron las plantillas. Si hay algo que decir de sus insumos lo resume en una línea y el detalle se
+ * abre aparte. Se cierra solo.
  */
 export function avisarPlantillas(titulo: string, resultados: Parameters<typeof agruparAvisos>[0]) {
   const detalle = agruparAvisos(resultados);
@@ -26,7 +26,6 @@ export function avisarPlantillas(titulo: string, resultados: Parameters<typeof a
   toast[faltanPrecios ? "warning" : "success"](titulo, {
     id: ID,
     description: resumen,
-    position: "bottom-right",
     closeButton: true,
     duration: faltanPrecios ? 20_000 : 8_000,
     action: {
