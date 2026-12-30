@@ -79,6 +79,7 @@ export function DialogoInsumo({
   });
 
   const tipo = form.watch("tipo");
+  const porHora = tipo === "MANO_OBRA" || tipo === "EQUIPO";
 
   useEffect(() => {
     setPrecioEditado(false);
@@ -158,7 +159,17 @@ export function DialogoInsumo({
         <form onSubmit={handleSubmit} className="space-y-4">
           <Field>
             <Label htmlFor="di-codigo">Código</Label>
-            <Input id="di-codigo" {...form.register("codigo")} disabled={esEditar} />
+            <Input
+              id="di-codigo"
+              {...form.register("codigo")}
+              disabled={esEditar}
+              aria-describedby={esEditar ? "di-codigo-ayuda" : undefined}
+            />
+            {esEditar && (
+              <FieldDescription id="di-codigo-ayuda">
+                Identifica al insumo al importar; no se cambia.
+              </FieldDescription>
+            )}
             <FieldError>{form.formState.errors.codigo?.message}</FieldError>
           </Field>
 
@@ -169,13 +180,13 @@ export function DialogoInsumo({
           </Field>
 
           <Field>
-            <Label>Tipo</Label>
+            <Label htmlFor="di-tipo">Tipo</Label>
             <Select
               value={tipo}
               onValueChange={(v) => form.setValue("tipo", v as InsumoFormData["tipo"])}
               disabled={esEditar}
             >
-              <SelectTrigger>
+              <SelectTrigger id="di-tipo" aria-describedby={esEditar ? "di-tipo-ayuda" : undefined}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -186,18 +197,31 @@ export function DialogoInsumo({
                 ))}
               </SelectContent>
             </Select>
+            {esEditar && (
+              <FieldDescription id="di-tipo-ayuda">
+                Fija su bloque y cálculo en el APU. Para otro, crea otro insumo.
+              </FieldDescription>
+            )}
           </Field>
 
           <Field>
             <Label htmlFor="di-unidad">Unidad</Label>
-            {tipo === "MANO_OBRA" || tipo === "EQUIPO" ? (
-              <Input id="di-unidad" value="h" disabled />
+            {porHora ? (
+              <Input id="di-unidad" value="h" disabled aria-describedby="di-unidad-ayuda" />
             ) : (
               <ComboboxUnidad
                 id="di-unidad"
                 value={form.watch("unidad")}
                 onChange={(v) => form.setValue("unidad", v)}
+                aria-describedby={esEditar ? "di-unidad-ayuda" : undefined}
               />
+            )}
+            {(porHora || esEditar) && (
+              <FieldDescription id="di-unidad-ayuda">
+                {porHora
+                  ? "Mano de obra y equipo van siempre por hora."
+                  : "Cambiarla no convierte el precio ni las cantidades."}
+              </FieldDescription>
             )}
             <FieldError>{form.formState.errors.unidad?.message}</FieldError>
           </Field>

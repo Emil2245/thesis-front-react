@@ -95,6 +95,37 @@ describe("DialogoInsumo", () => {
     expect(codigoInput).toBeDisabled();
   });
 
+  it.each([
+    ["MATERIAL", true],
+    ["TRANSPORTE", true],
+    ["MANO_OBRA", false],
+    ["EQUIPO", false],
+  ])("al editar %s explica cada campo que no se cambia", async (tipo, unidadEditable) => {
+    const { user } = renderConProviders(
+      <DialogoInsumo
+        abierto={true}
+        onClose={onClose}
+        destino={destinoProyecto("01927f4e-1a2b-7c3d-8e4f-000000000001")}
+        insumo={{ ...insumosFixture[0], tipo: tipo as never, unidad: unidadEditable ? "kg" : "h" }}
+      />,
+    );
+
+    expect(await screen.findByLabelText("Código")).toHaveAccessibleDescription(/no se cambia/);
+    expect(screen.getByLabelText("Tipo")).toBeDisabled();
+    expect(screen.getByLabelText("Tipo")).toHaveAccessibleDescription(/crea otro insumo/);
+
+    const unidad = screen.getByLabelText("Unidad");
+    if (unidadEditable) {
+      expect(unidad).toHaveAccessibleDescription(/no convierte el precio ni las cantidades/);
+      await user.clear(unidad);
+      await user.type(unidad, "saco");
+      expect(unidad).toHaveValue("saco");
+    } else {
+      expect(unidad).toBeDisabled();
+      expect(unidad).toHaveAccessibleDescription(/siempre por hora/);
+    }
+  });
+
   it("codigo-duplicado error lands on codigo field", async () => {
     server.use(
       http.post(`${API}/proyectos/:id/insumos`, () =>

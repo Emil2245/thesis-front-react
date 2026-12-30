@@ -16,10 +16,12 @@ export function ComboboxUnidad({
   value,
   onChange,
   id,
+  "aria-describedby": descritoPor,
 }: {
   value: string;
   onChange: (v: string) => void;
   id?: string;
+  "aria-describedby"?: string;
 }) {
   const unidad = value.trim().toLowerCase();
   return (
@@ -39,6 +41,7 @@ export function ComboboxUnidad({
       </div>
       <Input
         id={id}
+        aria-describedby={descritoPor}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder="O escribe una unidad personalizada…"
