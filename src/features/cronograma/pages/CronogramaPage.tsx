@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useProyectoActivoId, useVersionActiva } from "@/shell/contexto";
 import { useReglaRedondeo } from "@/features/proyectos/hooks/useParametros";
@@ -63,6 +63,18 @@ export function CronogramaPage() {
     if (ultimaConfig) setReduccion({ body: ultimaConfig, perdidas });
   });
   const { mutate: revisar, isPending: revisando } = useRevisarCronograma(cronogramaId, versionId);
+  const botonPlazo = useRef<HTMLButtonElement>(null);
+
+  const marcarRevisado = (boton: HTMLButtonElement) => {
+    if (revisando) return;
+    revisar(undefined, {
+      // El botón desaparece con el aviso: si aún tenía el foco, pasa al de la cabecera.
+      onSuccess: () => {
+        const enfocado = document.activeElement;
+        if (enfocado === boton || enfocado === document.body) botonPlazo.current?.focus();
+      },
+    });
+  };
 
   useEffect(() => {
     if (vistaParam === null || esVistaCronograma(vistaParam)) return;
@@ -143,7 +155,7 @@ export function CronogramaPage() {
           </>
         }
         acciones={
-          <Button onClick={() => setConfigDialog(true)} disabled={!versionId}>
+          <Button ref={botonPlazo} onClick={() => setConfigDialog(true)} disabled={!versionId}>
             {cronograma ? "Cambiar plazo" : "Crear cronograma"}
           </Button>
         }
@@ -170,7 +182,12 @@ export function CronogramaPage() {
                   El presupuesto cambió. Los pesos y los montos ya están al día; comprueba que{" "}
                   {losPeriodos} de cada rubro siguen siendo correctos.
                 </output>
-                <Button variant="outline" size="sm" disabled={revisando} onClick={() => revisar()}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  aria-disabled={revisando}
+                  onClick={(e) => marcarRevisado(e.currentTarget)}
+                >
                   Marcar como revisado
                 </Button>
               </div>

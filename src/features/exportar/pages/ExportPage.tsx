@@ -50,7 +50,12 @@ function Reintentar({ repetir, repitiendo }: { repetir: () => unknown; repitiend
       variant="outline"
       className="mt-2 flex text-foreground"
       disabled={repitiendo}
-      onClick={() => void repetir()}
+      onClick={(e) => {
+        // El botón desaparece al repetir: el foco pasa al título de su documento.
+        const tarjeta = e.currentTarget.closest("[data-slot=card]");
+        tarjeta?.querySelector<HTMLElement>("[data-slot=card-title]")?.focus();
+        void repetir();
+      }}
     >
       Reintentar
     </Button>
@@ -159,7 +164,9 @@ function DocumentoPresupuestario({
   return (
     <Card className="shrink-0 min-w-0 break-words">
       <CardHeader>
-        <CardTitle>{documento === "presupuesto" ? "Presupuesto" : "APUs referenciados"}</CardTitle>
+        <CardTitle tabIndex={-1}>
+          {documento === "presupuesto" ? "Presupuesto" : "APUs referenciados"}
+        </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-2 max-w-xs">
@@ -419,7 +426,7 @@ export function ExportPage() {
 
       <Card className="shrink-0 min-w-0">
         <CardHeader>
-          <CardTitle>Cronograma valorizado</CardTitle>
+          <CardTitle tabIndex={-1}>Cronograma valorizado</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2 max-w-xs">

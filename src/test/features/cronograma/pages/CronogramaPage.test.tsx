@@ -245,6 +245,24 @@ describe("CronogramaPage", () => {
     await waitFor(() => expect(screen.queryByText("Desactualizado")).not.toBeInTheDocument());
     expect(screen.queryByText(/presupuesto cambió/i)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /revis/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cambiar plazo" })).toHaveFocus();
+  });
+
+  it("si no se pudo marcar como revisado, el foco sigue en el botón para repetirlo", async () => {
+    server.use(
+      http.get(`${API}/presupuestos/:id/cronograma`, () =>
+        HttpResponse.json(cronogramaDesactualizadoFixture),
+      ),
+      http.post(`${API}/cronogramas/:id/revisado`, () =>
+        problema(500, "servidor", "Error interno"),
+      ),
+    );
+    const { user } = await setupCronogramaPage();
+    const boton = await screen.findByRole("button", { name: "Marcar como revisado" });
+    await user.click(boton);
+    await waitFor(() => expect(boton).toHaveAttribute("aria-disabled", "false"));
+    expect(boton).toBeEnabled();
+    expect(boton).toHaveFocus();
   });
 
   it("muestra tres vistas y deja Gantt seleccionado por defecto", async () => {
