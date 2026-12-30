@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { renderHook, waitFor } from "@testing-library/react";
+import { fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter } from "react-router-dom";
+import { createBrowserRouter, MemoryRouter, RouterProvider } from "react-router-dom";
 import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
@@ -61,6 +61,32 @@ function wrapper({ children }: { children: ReactNode }) {
 // exacto). Un nombre de campo equivocado aquí es un 400 en producción y un 200
 // en el mock permisivo; el handler estricto y estas aserciones lo delatan.
 describe("contrato de las mutaciones de auth", () => {
+  // Con el enrutador real: con una dirección de fuera lanzaba una excepción y se quedaba en /login.
+  it.each([
+    ["//evil.example", "/proyectos"],
+    ["/proyectos/1/presupuesto?v=2", "/proyectos/1/presupuesto?v=2"],
+  ])("tras entrar con retorno=%s va a %s", async (retorno, destino) => {
+    window.history.replaceState(null, "", `/login?retorno=${encodeURIComponent(retorno)}`);
+    const Login = () => {
+      const entrar = useLogin();
+      const datos = { email: "ana@ejemplo.ec", password: "abc12345", recordarSesion: false };
+      return <button onClick={() => entrar.mutate(datos)}>Entrar</button>;
+    };
+    const router = createBrowserRouter([
+      { path: "/login", element: <Login /> },
+      { path: "*", element: null },
+    ]);
+    render(
+      <QueryClientProvider client={cliente}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Entrar" }));
+    await waitFor(() => expect(window.location.pathname + window.location.search).toBe(destino));
+    router.dispose();
+    window.history.replaceState(null, "", "/");
+  });
+
   it("login manda email, password y recordarSesion, y nada más", async () => {
     const peticiones = espiar();
 

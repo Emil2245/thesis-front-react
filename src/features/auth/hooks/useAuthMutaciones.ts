@@ -14,6 +14,7 @@ import type {
   RestablecerPasswordRequest,
 } from "@/api/contract";
 import { perfilSchema, tokenSchema, usuarioSchema } from "@/api/schemas";
+import { rutaDeRetorno } from "../retorno";
 import { conBloqueoDeSesion, leerRefreshGuardado, useSesionStore } from "../sesion";
 
 export function useLogin() {
@@ -28,7 +29,7 @@ export function useLogin() {
       setAccessToken(r.accessToken);
       iniciar(r.usuario, r.refreshToken ?? null, vars.recordarSesion);
       const params = new URLSearchParams(window.location.search);
-      navigate(params.get("retorno") ?? "/proyectos", { replace: true });
+      navigate(rutaDeRetorno(params.get("retorno")), { replace: true });
     },
   });
 }
