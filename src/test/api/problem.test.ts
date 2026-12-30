@@ -131,6 +131,7 @@ describe("ApiError contra el cuerpo real del backend", () => {
         "exportacion-conflicto",
         "exportacion-no-confirmada",
         "export-inconsistente",
+        "documentos-no-disponible",
       ].sort(),
     );
   });

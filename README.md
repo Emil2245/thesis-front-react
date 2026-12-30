@@ -49,8 +49,10 @@ informative: the POST rechecks access and exportability.
 
 Retry a failed request with the same key so Core can reissue a one-use ticket
 without rendering again. If Core responds `idempotencia-conflicto` (changed
-revision/options) or `exportacion-expirada`, the next explicit click starts a
-new operation with a new key. Cronograma accepts XLSX, PDF (`papel` only for
+revision/options), `exportacion-expirada` or `documentos-no-disponible` (503: the
+export did not happen, but Core keeps the key reserved for 2 minutes), the next
+explicit click starts a new operation with a new key. Without a network response, or
+with `exportacion-en-curso`, the key is kept: the export may have finished. Cronograma accepts XLSX, PDF (`papel` only for
 PDF), and MSPDI XML; its captured stale warning remains visible. Since stage 05
 Core's legacy byte-serving GETs (`GET /documentos/{documento}/{id}`) are retired and
 answer 404: the only download path is `POST /documentos/{documento}/{id}/exportaciones`

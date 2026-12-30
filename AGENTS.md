@@ -130,7 +130,7 @@ backend y se verifica como tal**.
 ## Exportación de documentos
 
 - Presupuesto, APUs, especificaciones técnicas y cronograma se descargan con `POST /documentos/{documento}/{presupuestoId}/exportaciones` (`solicitarExportacion` en `src/api/exportaciones.ts`, orquestado por `src/features/exportar/hooks/useExportar.ts`). No existen GET de bytes: se retiraron en la etapa 05 y responden 404; no los reintroduzcas.
-- Cada operación lleva un `Idempotency-Key` UUIDv7 (`generarClaveExportacion`). Reintentar con la misma clave reemite el ticket sin renderizar de nuevo; `idempotencia-conflicto` o `exportacion-expirada` obligan a una operación nueva con otra clave.
+- Cada operación lleva un `Idempotency-Key` UUIDv7 (`generarClaveExportacion`). Reintentar con la misma clave reemite el ticket sin renderizar de nuevo; `idempotencia-conflicto`, `exportacion-expirada` o `documentos-no-disponible` (503) obligan a una operación nueva con otra clave. Sin respuesta de red o con `exportacion-en-curso` la clave se conserva.
 - La respuesta se valida con Zod (`exportacionResponseSchema`): `downloadUrl` es una ruta relativa de Core `/api/v1/documentos/descargas/{ticket}` de un solo uso. El navegador solo la abre tras un clic explícito (`navegarDescarga`); nunca ve una URL de S3 ni guarda el ticket antes del clic.
 - Un 409 con preflight (`DocumentoPreflightError`) o bloqueo de cronograma (`CronogramaBloqueadoError`) significa «no exportable»; los GET de preflight siguen siendo solo informativos.
 

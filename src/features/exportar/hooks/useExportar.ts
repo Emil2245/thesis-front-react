@@ -131,6 +131,18 @@ export function usePreflightDocumento(contexto: ContextoPreflightDocumento) {
   return { ...query, data: valido ? query.data : undefined, invalidar };
 }
 
+/**
+ * Errores tras los que repetir con la misma clave no sirve. Con `documentos-no-disponible` la
+ * exportación no se hizo, pero Core reserva la clave 2 minutos y respondería `exportacion-en-curso`.
+ * Sin respuesta (se cortó la red) y con `exportacion-en-curso` la clave se conserva: la exportación
+ * pudo terminar, o terminará, y repetir con ella entrega ese documento sin generarlo otra vez.
+ */
+const CLAVE_INSERVIBLE = new Set([
+  "idempotencia-conflicto",
+  "exportacion-expirada",
+  "documentos-no-disponible",
+]);
+
 export function useExportar() {
   const cliente = useQueryClient();
   const [descargando, setDescargando] = useState(false);
@@ -169,11 +181,7 @@ export function useExportar() {
         navegarDescarga(respuesta.downloadUrl);
         return respuesta;
       } catch (error) {
-        if (
-          error instanceof ApiError &&
-          (error.problem.codigo === "idempotencia-conflicto" ||
-            error.problem.codigo === "exportacion-expirada")
-        ) {
+        if (error instanceof ApiError && CLAVE_INSERVIBLE.has(error.slug)) {
           claves.current.delete(identidad);
         }
         throw error;

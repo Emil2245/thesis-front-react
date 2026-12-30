@@ -182,6 +182,7 @@ describe("useExportar — ciclo de clave privada", () => {
   it.each([
     ["idempotencia-conflicto", 409, true],
     ["exportacion-expirada", 409, true],
+    ["documentos-no-disponible", 503, true],
     ["exportacion-en-curso", 409, false],
     ["servidor", 500, false],
     ["red", 0, false],

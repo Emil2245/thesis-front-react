@@ -83,6 +83,8 @@ export const PROBLEM_TYPES = [
   "exportacion-conflicto",
   "exportacion-no-confirmada",
   "export-inconsistente",
+  // ExportPostResource y CronogramaExportPostResource — 503: Documentos o S3 no responden
+  "documentos-no-disponible",
   // Excepciones propias del módulo cronograma, con su propio entity
   "segmento-solapado",
   "configuracion-cronograma-requiere-confirmacion",
