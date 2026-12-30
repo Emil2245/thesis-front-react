@@ -89,9 +89,6 @@ http.interceptors.response.use(
     // del contrato —`is()` daría false contra un código inventado— y cae a uno
     // sintético del cliente.
     const cuerpo = errorPayloadSchema.safeParse(datos);
-    throw new ApiError(
-      cuerpo.success ? cuerpo.data : problemDesconocido(status, error.message),
-      status,
-    );
+    throw new ApiError(cuerpo.success ? cuerpo.data : problemDesconocido(status), status);
   },
 );

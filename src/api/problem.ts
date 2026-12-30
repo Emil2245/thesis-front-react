@@ -120,12 +120,16 @@ export class ApiError extends Error {
  * Cuando no hay respuesta (cable suelto, CORS, timeout) no hay `ErrorPayload`:
  * el código lo pone el cliente y queda FUERA de `PROBLEM_TYPES` a propósito,
  * igual que `respuesta-invalida` del plan 028. Antes decía `no-encontrado`, con
- * lo que un fallo de red se hacía pasar por un 404 del servidor.
+ * lo que un fallo de red se hacía pasar por un 404 del servidor. El texto de
+ * axios («Network Error») no se usa: está en inglés.
  */
-export function problemDesconocido(status: number, mensaje?: string): Problem {
+export function problemDesconocido(status: number): Problem {
   return {
     codigo: "sin-respuesta",
-    mensaje: mensaje || "Ocurrió un error inesperado",
+    mensaje:
+      status === 0
+        ? "No hay conexión con el servidor. Inténtalo de nuevo."
+        : "Ocurrió un error inesperado",
     status,
   };
 }

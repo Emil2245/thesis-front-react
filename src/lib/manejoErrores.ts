@@ -14,10 +14,11 @@ export function notificarError(error: unknown, fallback = "Ocurrió un error ine
 }
 
 /**
- * Sin respuesta del servidor (`sin-respuesta`) el mensaje es el de axios, en
- * inglés: ahí vale más el texto propio de la pantalla.
+ * Si no hay conexión, lo dice. Si el servidor respondió algo que no es un error
+ * del contrato (`sin-respuesta` con estado), vale más el texto de la pantalla.
  */
 export function mensajeDeError(error: unknown, fallback: string): string {
-  if (!(error instanceof ApiError) || error.slug === "sin-respuesta") return fallback;
+  if (!(error instanceof ApiError)) return fallback;
+  if (error.slug === "sin-respuesta" && error.status !== 0) return fallback;
   return error.problem.mensaje || fallback;
 }

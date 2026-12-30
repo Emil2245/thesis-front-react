@@ -147,8 +147,9 @@ describe("ApiError contra el cuerpo real del backend", () => {
    * Antes decía `no-encontrado`, así que un cable suelto se hacía pasar por 404.
    */
   it("marca la ausencia de respuesta con un código fuera del catálogo", () => {
-    const p = problemDesconocido(0, "Network Error");
-    expect(p.mensaje).toBe("Network Error");
+    const p = problemDesconocido(0);
+    expect(p.mensaje).toBe("No hay conexión con el servidor. Inténtalo de nuevo.");
+    expect(problemDesconocido(502).mensaje).toBe("Ocurrió un error inesperado");
     expect(PROBLEM_TYPES).not.toContain(p.codigo);
   });
 });

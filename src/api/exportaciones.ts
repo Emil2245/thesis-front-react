@@ -136,12 +136,7 @@ export async function solicitarExportacion(url: string, body: Record<string, str
       throw new DocumentoPreflightError(preflight.data);
     }
     const error = errorPayloadSchema.safeParse(data);
-    throw new ApiError(
-      error.success
-        ? error.data
-        : problemDesconocido(status, "Request failed with status code 409"),
-      status,
-    );
+    throw new ApiError(error.success ? error.data : problemDesconocido(status), status);
   }
   if (url.startsWith("/documentos/cronograma/")) {
     const parsed = cronogramaResponseSchema.safeParse(data);

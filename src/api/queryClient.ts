@@ -11,6 +11,7 @@ export const queryClient = new QueryClient({
       },
       refetchOnWindowFocus: false,
     },
-    mutations: { retry: false },
+    // Sin conexión, por defecto se quedarían en pausa y se enviarían solas al volver. Así fallan y se avisa.
+    mutations: { retry: false, networkMode: "always" },
   },
 });

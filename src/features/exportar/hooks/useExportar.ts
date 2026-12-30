@@ -9,6 +9,7 @@ import {
   validacionPresupuestoSchema,
 } from "@/api/schemas";
 import { ApiError } from "@/api/problem";
+import { mensajeDeError } from "@/lib/manejoErrores";
 import { toast } from "sonner";
 import { textoDeExportacion } from "@/lib/textosExportacion";
 import {
@@ -130,16 +131,6 @@ export function usePreflightDocumento(contexto: ContextoPreflightDocumento) {
   return { ...query, data: valido ? query.data : undefined, invalidar };
 }
 
-/**
- * ¿Es un error que **el backend** describió, o uno que se inventó el cliente?
- * Cuando el cuerpo no era `{codigo, mensaje}`, `client.ts` sintetiza un
- * `Problem` con `codigo: "sin-respuesta"` y un `mensaje` que viene de axios
- * **en inglés**. Enseñarlo llevaría «Request failed with status code 500» a una
- * UI que es es-EC, así que ahí se usa texto propio (el `catch` del cronograma).
- */
-const esErrorDeContrato = (e: unknown): e is ApiError =>
-  e instanceof ApiError && e.problem.codigo !== "sin-respuesta";
-
 export function useExportar() {
   const cliente = useQueryClient();
   const [descargando, setDescargando] = useState(false);
@@ -215,9 +206,7 @@ export function useExportar() {
         toast.error(
           e instanceof CronogramaBloqueadoError
             ? e.detalle.mensaje
-            : esErrorDeContrato(e)
-              ? e.problem.mensaje
-              : "Error al descargar",
+            : mensajeDeError(e, "Error al descargar"),
         );
         if (e instanceof CronogramaBloqueadoError) {
           await cliente.invalidateQueries({
