@@ -171,5 +171,6 @@ también`/admin/usuarios/:id` y las rutas de acción
   que JSDOM no tiene, y `src/test/fixtures/grandes.ts`, un presupuesto de 800 rubros
 - `src/components/comunes/EncabezadoPagina.tsx` / `TarjetaTabla.tsx` — encabezado
   y contenedor de tabla que usan todas las páginas; el padding y el espaciado los
-  pone el shell (`main` con `flex flex-col gap-5 p-6`), no la página
+  pone el shell (`main` con `flex flex-col gap-5 p-6`), no la página. Un hijo directo
+  del `main` con `overflow-*` lleva `shrink-0`, o una página larga lo encoge y lo recorta
 - `src/features/apu-editor/hooks/useApuEditor.ts` — deep module (4 methods, cell commit cycle, HM protection)
