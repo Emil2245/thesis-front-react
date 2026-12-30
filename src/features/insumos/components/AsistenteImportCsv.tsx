@@ -90,8 +90,9 @@ export function AsistenteImportCsv({
   };
 
   return (
-    <Dialog open={abierto} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-2xl">
+    // Mientras importa no se cierra: se perdería la lista de filas con error.
+    <Dialog open={abierto} onOpenChange={(o) => !o && !importar.isPending && onClose()}>
+      <DialogContent className="sm:max-w-2xl" showCloseButton={!importar.isPending}>
         <DialogHeader>
           <DialogTitle>Importar insumos desde CSV</DialogTitle>
           <DialogDescription>

@@ -166,4 +166,20 @@ describe("AsistenteImportCsv", () => {
     });
     expect(onClose).not.toHaveBeenCalled();
   });
+
+  it("no se puede cerrar mientras importa", async () => {
+    const onClose = vi.fn();
+    vi.mocked(useImportarCsv).mockReturnValue({ mutateAsync: vi.fn(), isPending: true } as never);
+    renderConProviders(
+      <AsistenteImportCsv
+        abierto
+        onClose={onClose}
+        destino={destinoProyecto("01927f4e-1a2b-7c3d-8e4f-000000000001")}
+      />,
+    );
+
+    expect(screen.queryByRole("button", { name: "Cerrar" })).not.toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    expect(onClose).not.toHaveBeenCalled();
+  });
 });
