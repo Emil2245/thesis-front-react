@@ -6,6 +6,7 @@ import { delay, http, HttpResponse } from "msw";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+import { queryClient } from "@/api/queryClient";
 import { getAccessToken, http as cliente, setAccessToken } from "@/api/client";
 import { useBootstrapSesion } from "@/features/auth/hooks/useSesion";
 import { LoginPage } from "@/features/auth/pages/LoginPage";
@@ -263,6 +264,7 @@ describe("sesión recordada en varias pestañas", () => {
       await abrir();
       rechazar("cuenta-desactivada", "La cuenta está desactivada");
       const cierres = vi.spyOn(useSesionStore.getState(), "expirar");
+      queryClient.setQueryData(["proyectos"], "datos de la cuenta");
 
       const fallos = await Promise.allSettled([
         cliente.get("/protegido/1"),
@@ -275,6 +277,8 @@ describe("sesión recordada en varias pestañas", () => {
       cierres.mockRestore();
       expect(getAccessToken()).toBeNull();
       expect(localStorage.getItem("apu.refresh")).toBeNull();
+      // Quien entre después en este navegador no ve lo de la cuenta anterior.
+      expect(queryClient.getQueryCache().getAll()).toEqual([]);
       expect(await screen.findByRole("alert")).toHaveTextContent(
         "Tu cuenta ha sido desactivada. Contacta al administrador.",
       );
