@@ -13,6 +13,7 @@ import { Numero } from "@/components/comunes/Numero";
 import { useDisplayPrecision } from "@/hooks/useDisplayConfig";
 import { atributosDeFila, useFilasVirtuales, type FilaMedible } from "@/hooks/useFilasVirtuales";
 import {
+  ESCALA_DINERO,
   formatearMoneda,
   formatearNumero,
   formatearPuntosPorcentaje,
@@ -27,6 +28,9 @@ import { etiquetaPeriodo } from "./etiquetaPeriodo";
 function hayBrecha(monto: Decimal): boolean {
   return /[1-9]/.test(monto);
 }
+
+/** La cantidad completa, como en el presupuesto. */
+const DECIMALES_CANTIDAD = { min: 2, max: ESCALA_DINERO };
 
 const PERIOD_WIDTH = 96;
 const IDENTITY_WIDTHS = {
@@ -184,7 +188,7 @@ const FilaAnchos = memo(function FilaAnchos({
     ),
   );
   const numeros = [
-    rubros.map((rubro) => formatearNumero(rubro.cantidad, { min: 2, max: 2 })),
+    rubros.map((rubro) => formatearNumero(rubro.cantidad, DECIMALES_CANTIDAD)),
     rubros.map((rubro) =>
       formatearMoneda(rubro.precioUnitario, decimalesDe(regla, "precioUnitario")),
     ),
@@ -326,7 +330,7 @@ const FilaRubro = memo(function FilaRubro({
       </td>
       <td className="px-3 py-2 text-muted-foreground">{rubro.unidad}</td>
       <td className="px-3 py-2 text-right font-mono text-xs tabular-nums">
-        <Numero valor={rubro.cantidad} min={2} max={2} />
+        <Numero valor={rubro.cantidad} {...DECIMALES_CANTIDAD} />
       </td>
       <td className="px-3 py-2 text-right font-mono text-xs tabular-nums">
         <Moneda valor={rubro.precioUnitario} dp={decimalesDe(regla, "precioUnitario")} />

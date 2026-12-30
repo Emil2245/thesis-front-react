@@ -44,6 +44,21 @@ describe("CronogramaValorizado", () => {
     expect(within(rubroSinActividad as HTMLElement).getAllByText("—").length).toBeGreaterThan(0);
   });
 
+  it("muestra la cantidad con todos sus decimales, de 2 a 6", () => {
+    const valorizado = structuredClone(cronogramaVistasFixture.valorizado);
+    const rubros = valorizado.capitulos.flatMap(
+      function deCapitulo(capitulo): typeof capitulo.rubros {
+        return [...capitulo.rubros, ...capitulo.subcapitulos.flatMap(deCapitulo)];
+      },
+    );
+    rubros[0].cantidad = asDecimal("213.785000");
+    rubros[1].cantidad = asDecimal("1234.123456");
+    renderValorizado(valorizado);
+
+    expect(screen.getByText("213.785")).toBeInTheDocument();
+    expect(screen.getByText("1,234.123456")).toBeInTheDocument();
+  });
+
   it("uses S labels for weekly projections", () => {
     renderValorizado(cronogramaVistasFixture.valorizado, "SEMANA");
 
@@ -178,5 +193,16 @@ describe("CronogramaValorizado con cientos de rubros", () => {
     const ultima = within(tabla).getAllByRole("row").at(-1);
     expect(ultima).toHaveTextContent(/^Monto acumulado.*\$20,000\.00$/);
     expect(ultima).toHaveAttribute("aria-rowindex", String(TOTAL_RUBROS + 8));
+  });
+
+  it("la columna reserva el ancho de la cantidad más larga, aunque su fila no esté pintada", async () => {
+    const valorizado = structuredClone(cronogramaVistasGrandeFixture.valorizado);
+    const ultimo = valorizado.capitulos.at(-1)!;
+    (ultimo.subcapitulos.at(-1) ?? ultimo).rubros.at(-1)!.cantidad = asDecimal("98765.123456");
+    renderValorizado(valorizado);
+    await waitFor(() => expect(filas().length).toBeGreaterThan(5));
+
+    expect(screen.getAllByText("98,765.123456")).toHaveLength(1);
+    expect(screen.getByText("98,765.123456").closest("tr")).toHaveClass("invisible");
   });
 });
