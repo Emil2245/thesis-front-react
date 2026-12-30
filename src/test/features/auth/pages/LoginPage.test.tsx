@@ -87,6 +87,10 @@ describe("LoginPage", () => {
     await user.type(screen.getByLabelText("Contraseña"), "abc12345");
     await user.click(screen.getByRole("button", { name: /ingresar/i }));
 
+    expect(await screen.findByText(/no hay conexión con el servidor/i)).toBeInTheDocument();
+
+    server.use(http.post(`${API}/auth/login`, () => new HttpResponse("<html>", { status: 502 })));
+    await user.click(screen.getByRole("button", { name: /ingresar/i }));
     expect(await screen.findByText(/no se pudo iniciar sesión/i)).toBeInTheDocument();
   });
 
