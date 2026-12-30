@@ -171,6 +171,9 @@ export function useApuEditor(apuId: string, presupuestoId?: string): UseApuEdito
   };
 
   const editMutation = useMutation({
+    // Con Tab se encadenan ediciones. Cada respuesta trae el APU entero: van de una en una para que
+    // la de una celda no pise en pantalla el cambio de la siguiente.
+    scope: { id: `apu-${apuId}` },
     mutationFn: ({ detalleId, body }: { detalleId: string; body: ApuDetallePatchRequest }) =>
       patchValidado(`/apus/${apuId}/detalles/${detalleId}`, apuSchema, body),
     onSuccess: refrescar,

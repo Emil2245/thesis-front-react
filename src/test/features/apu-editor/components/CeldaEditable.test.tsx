@@ -210,4 +210,24 @@ describe("CeldaEditable", () => {
       "Inténtalo de nuevo",
     ]);
   });
+
+  it("Tab guarda y abre la celda siguiente, sin parar en los botones; Mayús+Tab, la anterior", async () => {
+    const onCommit = vi.fn(async () => {});
+    const { user } = renderConProviders(
+      <>
+        <CeldaEditable value="1" onCommit={onCommit} editable />
+        <button type="button">Acciones</button>
+        <CeldaEditable value="2" onCommit={vi.fn(async () => {})} editable />
+      </>,
+    );
+    await user.click(screen.getByLabelText("Editar valor 1"));
+    await user.clear(screen.getByRole("textbox"));
+    await user.keyboard("5");
+    await user.tab();
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith("5");
+    expect(screen.getByDisplayValue("2")).toHaveFocus();
+
+    await user.tab({ shift: true });
+    expect(await screen.findByDisplayValue("1")).toHaveFocus();
+  });
 });

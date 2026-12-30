@@ -1,4 +1,12 @@
-import { useState, useRef, useCallback, useId, type ReactNode } from "react";
+import {
+  useState,
+  useRef,
+  useCallback,
+  useId,
+  useLayoutEffect,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
@@ -8,6 +16,13 @@ import { AlertCircleIcon } from "lucide-react";
 /** Aspecto común de lo que se puede editar: un campo con borde. Lo calculado va sin él. */
 export const CAMPO_EDITABLE =
   "h-7 w-full min-w-20 rounded-md border border-input bg-background px-2 text-right text-xs tabular-nums text-foreground";
+
+/** La celda editable siguiente (o anterior) del mismo APU, en el orden en que se ven. */
+function celdaVecina(desde: HTMLElement, paso: 1 | -1): HTMLElement | undefined {
+  const rejilla = desde.closest("[data-rejilla-apu]") ?? document;
+  const celdas = [...rejilla.querySelectorAll<HTMLElement>("[data-celda]")];
+  return celdas[celdas.indexOf(desde) + paso];
+}
 
 interface CeldaEditableProps {
   value: string | null;
@@ -49,6 +64,10 @@ export function CeldaEditable({
   const [escrito, setEscrito] = useState<string | null>(null);
   const [motivoVisible, setMotivoVisible] = useState(true);
   const inputRef = useRef<HTMLInputElement>(null);
+  const guardandoRef = useRef<HTMLSpanElement>(null);
+  const seleccionarTodo = useRef(false);
+  const saleDeLaRejilla = useRef(false);
+  const reabrir = useRef(false);
   // ID estable por celda: la descripción accesible vive en un nodo que debe
   // estar montado SIEMPRE que `tieneErrorExterno` lo apunte (WAI-ARIA).
   // Renderizarlo sólo fuera de edición dejaba un id huérfano al abrir el input.
@@ -60,12 +79,28 @@ export function CeldaEditable({
 
   const iniciarEdicion = useCallback(() => {
     if (!editable || pendiente) return;
+    saleDeLaRejilla.current = false;
     setEditVal(sinGuardar ?? texto ?? value ?? "");
     setModificado(sinGuardar !== null);
     setEditando(true);
     setError(false);
-    requestAnimationFrame(() => inputRef.current?.focus());
   }, [editable, pendiente, sinGuardar, texto, value]);
+
+  // Antes de que el navegador siga: si el foco se quedara un momento sin dueño, el diálogo del APU
+  // se lo llevaría.
+  useLayoutEffect(() => {
+    if (!editando) return;
+    inputRef.current?.focus();
+    if (seleccionarTodo.current) inputRef.current?.select();
+  }, [editando]);
+
+  // Se volvió con Mayús+Tab a una celda que aún se guardaba: se abre al terminar.
+  useLayoutEffect(() => {
+    if (pendiente || !reabrir.current) return;
+    reabrir.current = false;
+    seleccionarTodo.current = true;
+    iniciarEdicion();
+  }, [pendiente, iniciarEdicion]);
 
   const confirmar = useCallback(async () => {
     if (!editando || pendiente) return;
@@ -79,9 +114,22 @@ export function CeldaEditable({
     } catch {
       setError(true);
     } finally {
+      reabrir.current =
+        guardandoRef.current !== null && guardandoRef.current === document.activeElement;
       setPendiente(false);
     }
   }, [editando, pendiente, modificado, editVal, value, onCommit]);
+
+  // Tab guarda, porque la celda pierde el foco, y abre la siguiente celda sin pasar por los botones
+  // de la fila. En la primera y la última sigue el orden normal de la página.
+  const alTabular = (event: KeyboardEvent<HTMLInputElement>) => {
+    const vecina = celdaVecina(event.currentTarget, event.shiftKey ? -1 : 1);
+    saleDeLaRejilla.current = !vecina;
+    if (!vecina) return;
+    event.preventDefault();
+    vecina.focus();
+    vecina.click();
+  };
 
   const cancelar = useCallback(() => {
     setEditando(false);
@@ -140,6 +188,9 @@ export function CeldaEditable({
   if (pendiente) {
     return (
       <span
+        ref={guardandoRef}
+        data-celda
+        tabIndex={-1}
         className={cn(
           CAMPO_EDITABLE,
           "flex items-center justify-end gap-1 text-muted-foreground italic",
@@ -159,16 +210,22 @@ export function CeldaEditable({
         {conMotivo(
           <Input
             ref={inputRef}
+            data-celda
             data-celda-en-edicion
             value={editVal}
             onChange={(e) => {
               setEditVal(e.target.value);
               setModificado(true);
             }}
-            onBlur={confirmar}
+            onBlur={() => {
+              // Quitar el campo mientras el foco va de camino haría que el diálogo se lo quedara.
+              if (saleDeLaRejilla.current) setTimeout(confirmar);
+              else void confirmar();
+            }}
             onKeyDown={(e) => {
               if (e.key === "Enter") confirmar();
               if (e.key === "Escape") cancelar();
+              if (e.key === "Tab") alTabular(e);
             }}
             // El mensaje del servidor/esquema se sigue anunciando mientras se edita:
             // la invalidez del valor previo no se "cura" sólo por entrar a corregir.
@@ -193,8 +250,13 @@ export function CeldaEditable({
       {conMotivo(
         <button
           type="button"
+          data-celda
           title={ayuda}
-          onClick={iniciarEdicion}
+          onClick={(e) => {
+            // Con el teclado (sin clics de ratón) se selecciona todo, como al tabular a un campo.
+            seleccionarTodo.current = e.detail === 0;
+            iniciarEdicion();
+          }}
           className={cn(
             CAMPO_EDITABLE,
             "block cursor-text transition-colors outline-none hover:border-ring focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",

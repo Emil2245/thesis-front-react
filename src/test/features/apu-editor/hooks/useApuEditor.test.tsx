@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { renderHook, act } from "@testing-library/react";
+import { renderHook, act, waitFor } from "@testing-library/react";
 import { crearQueryClient } from "@/test/render";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
@@ -117,6 +117,37 @@ describe("useApuEditor", () => {
     expect(cached).toBeDefined();
     const detalle = cached!.secciones.flatMap((s) => s.detalles).find((d) => d.id === detalleId);
     expect(detalle).toBeDefined();
+  });
+
+  // Cada respuesta trae el APU entero: si la primera llegara después, taparía el segundo cambio.
+  it("dos ediciones seguidas se envían de una en una", async () => {
+    const { wrapper } = crearConFixture();
+    const enCurso: (() => void)[] = [];
+    const recibidos: unknown[] = [];
+    server.use(
+      http.patch(`${API}/apus/:apuId/detalles/:detalleId`, async ({ request }) => {
+        recibidos.push(await request.json());
+        await new Promise<void>((soltar) => enCurso.push(soltar));
+        return HttpResponse.json(apuDetalleFixture);
+      }),
+    );
+    const { result } = renderHook(() => useApuEditor(APU_ID), { wrapper });
+    const { id } = apuDetalleFixture.secciones[0].detalles[0];
+    let ediciones!: Promise<void[]>;
+    act(() => {
+      ediciones = Promise.all([
+        result.current.editarCelda(id, "cantidad", "3"),
+        result.current.editarCelda(id, "rendimiento", "0.5"),
+      ]);
+    });
+    await waitFor(() => expect(enCurso).toHaveLength(1));
+    await new Promise((listo) => setTimeout(listo, 50));
+    expect(recibidos).toEqual([{ cantidad: "3" }]);
+    enCurso[0]();
+    await waitFor(() => expect(enCurso).toHaveLength(2));
+    expect(recibidos).toEqual([{ cantidad: "3" }, { rendimiento: "0.5" }]);
+    enCurso[1]();
+    await act(() => ediciones);
   });
 
   it("restaurarHerencia sends body with precioOverride present and null", async () => {

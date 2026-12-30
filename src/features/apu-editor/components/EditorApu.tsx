@@ -109,7 +109,10 @@ export function EditorApu({
       <div className={cn("flex flex-col", compact ? "gap-3" : "gap-5 xl:flex-row xl:items-start")}>
         {/* Las secciones se editan a la izquierda; los totales quedan a la vista
             a la derecha en vez de al final del scroll. */}
-        <div className={cn("flex min-w-0 flex-1 flex-col", compact ? "gap-2" : "gap-4")}>
+        <div
+          data-rejilla-apu
+          className={cn("flex min-w-0 flex-1 flex-col", compact ? "gap-2" : "gap-4")}
+        >
           {secciones.map((seccion) => (
             <GridSeccion
               key={seccion.tipo}
