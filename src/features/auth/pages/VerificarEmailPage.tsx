@@ -24,6 +24,7 @@ export function VerificarEmailPage() {
   const email = searchParams.get("email");
   const [estado, setEstado] = useState<Estado>(token ? "verificando" : "revisar");
   const [cooldown, setCooldown] = useState(0);
+  const [reenviado, setReenviado] = useState(false);
 
   const [mensajeError, setMensajeError] = useState("");
   const tokenEnviado = useRef<string | null>(null);
@@ -74,10 +75,19 @@ export function VerificarEmailPage() {
     try {
       await reenviar.mutateAsync(email);
       setCooldown(60);
+      setReenviado(true);
     } catch (e) {
       notificarError(e, "No se pudo reenviar la verificación");
     }
   }
+
+  // El servidor responde igual haya enviado o no, para no revelar qué cuentas existen.
+  const avisoReenvio = reenviado && (
+    <output className="block text-sm text-muted-foreground">
+      Si tu cuenta sigue sin verificar, te llegará otro enlace. Si el anterior salió hace menos de
+      un minuto, no se envía otro: usa ese.
+    </output>
+  );
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted">
@@ -99,6 +109,7 @@ export function VerificarEmailPage() {
               >
                 {cooldown > 0 ? `Reenviar en ${cooldown}s` : "Reenviar verificación"}
               </Button>
+              {avisoReenvio}
             </>
           )}
 
@@ -164,6 +175,7 @@ export function VerificarEmailPage() {
                   {cooldown > 0 ? `Reenviar en ${cooldown}s` : "Reenviar verificación"}
                 </Button>
               )}
+              {avisoReenvio}
               <Link to="/login" className="block text-primary underline">
                 Volver a inicio
               </Link>

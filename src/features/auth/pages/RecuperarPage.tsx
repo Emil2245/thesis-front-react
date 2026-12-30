@@ -40,8 +40,11 @@ export function RecuperarPage() {
           </CardHeader>
           <CardContent className="text-center space-y-4">
             <p>
-              Si el correo ingresado está registrado, recibirás un enlace para restablecer tu
-              contraseña.
+              Si el correo ingresado está registrado y la cuenta está activa, recibirás un enlace
+              para restablecer tu contraseña.
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Si lo pediste hace menos de un minuto, no se envía otro: usa el que ya te llegó.
             </p>
             <Link to="/login" className="block text-primary underline">
               Volver a inicio

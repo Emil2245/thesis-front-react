@@ -43,7 +43,6 @@ describe("ApiError contra el cuerpo real del backend", () => {
     ["codigo-duplicado", 400, "El código ya existe"],
     ["apu-referenciado", 409, "El APU está referenciado"],
     ["token-invalido-o-expirado", 410, "Token inválido o expirado"],
-    ["cooldown-activo", 429, "Debe esperar antes de reenviar"],
     ["demasiados-intentos", 429, "Demasiados intentos fallidos. Espere 15 minutos"],
     ["acceso-denegado", 403, "No posee los permisos necesarios"],
   ])("reconoce %s tal como sale del backend", async (codigo, status, mensaje) => {
@@ -97,7 +96,6 @@ describe("ApiError contra el cuerpo real del backend", () => {
         "base-no-archivada",
         "codigo-duplicado",
         "configuracion-cronograma-requiere-confirmacion",
-        "cooldown-activo",
         "credenciales-invalidas",
         "cronograma-ya-existe",
         "cuenta-desactivada",

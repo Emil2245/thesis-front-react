@@ -45,7 +45,6 @@ export const PROBLEM_TYPES = [
   "credenciales-invalidas",
   "acceso-denegado",
   "token-invalido-o-expirado",
-  "cooldown-activo",
   "servidor",
   // AuthService.error(...)
   "email-no-verificado",

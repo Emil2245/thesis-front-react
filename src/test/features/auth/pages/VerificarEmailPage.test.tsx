@@ -127,4 +127,25 @@ describe("VerificarEmailPage", () => {
 
     expect(screen.getByText(/revisa tu bandeja/i)).toBeInTheDocument();
   });
+
+  it.each([
+    ["con el correo en la dirección", "/verificar-email?email=ana@ejemplo.ec"],
+    ["con el enlace expirado", "/verificar-email?token=expirado&email=ana@ejemplo.ec"],
+  ])("al reenviar no promete un correo que quizá no salga, %s", async (_caso, ruta) => {
+    server.use(
+      http.post(`${API}/auth/verificar-email`, () =>
+        problema(410, "token-invalido-o-expirado", "Token inválido o expirado"),
+      ),
+    );
+    const { user } = renderConProviders(<VerificarEmailPage />, { ruta });
+
+    const boton = await screen.findByRole("button", { name: "Reenviar verificación" });
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    await user.click(boton);
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Si el anterior salió hace menos de un minuto, no se envía otro: usa ese.",
+    );
+    expect(screen.getByRole("button", { name: /Reenviar en \d+s/ })).toBeDisabled();
+  });
 });
