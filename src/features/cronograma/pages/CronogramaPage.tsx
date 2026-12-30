@@ -250,6 +250,11 @@ export function CronogramaPage() {
               }
             }}
             perdidas={reduccion?.perdidas ?? []}
+            cambioUnidad={
+              reduccion && reduccion.body.unidadTiempo !== cronograma.unidadTiempo
+                ? { actual: cronograma.unidadTiempo, nueva: reduccion.body.unidadTiempo }
+                : undefined
+            }
             actividades={cronograma.actividades}
           />
         </>

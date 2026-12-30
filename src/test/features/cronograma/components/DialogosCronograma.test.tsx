@@ -31,18 +31,23 @@ describe("DialogoConfirmarReduccion", () => {
     expect(screen.getByText("25.2253 %")).toBeInTheDocument();
   });
 
-  it("no promete nada cuando el 409 no trajo pérdidas", () => {
+  it("si solo cambia la unidad no habla de borrar", () => {
     renderConProviders(
       <DialogoConfirmarReduccion
         open
         onOpenChange={vi.fn()}
         onConfirm={vi.fn()}
         perdidas={[]}
+        cambioUnidad={{ actual: "SEMANA", nueva: "MES" }}
         actividades={cronogramaFixture.actividades}
       />,
     );
 
     expect(screen.queryByRole("row")).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/No se borra ningún avance\. .*la semana 1 pasa a ser el mes 1/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/se borrarán/)).not.toBeInTheDocument();
   });
 });
 

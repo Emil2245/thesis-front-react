@@ -7,14 +7,21 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { formatearPuntosPorcentaje } from "@/lib/decimal";
-import type { ActividadCronogramaResponse, PerdidaAvanceResponse } from "@/api/contract";
+import type {
+  ActividadCronogramaResponse,
+  PerdidaAvanceResponse,
+  UnidadTiempo,
+} from "@/api/contract";
+import { textoCambioUnidad } from "../textoCambioUnidad";
 
 interface DialogoConfirmarReduccionProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onConfirm: () => void;
-  /** Lo que viaja en el 409 `configuracion-cronograma-requiere-confirmacion`. */
+  /** Lo que viaja en el 409 `configuracion-cronograma-requiere-confirmacion`: solo lo que se borra. */
   perdidas: PerdidaAvanceResponse[];
+  /** Solo si cambia: también se confirma, aunque no borre nada. */
+  cambioUnidad?: { actual: UnidadTiempo; nueva: UnidadTiempo };
   actividades: ActividadCronogramaResponse[];
 }
 
@@ -23,6 +30,7 @@ export function DialogoConfirmarReduccion({
   onOpenChange,
   onConfirm,
   perdidas,
+  cambioUnidad,
   actividades,
 }: DialogoConfirmarReduccionProps) {
   const itemDe = (actividadId: string) =>
@@ -32,13 +40,19 @@ export function DialogoConfirmarReduccion({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Confirmar cambio de configuración</DialogTitle>
+          <DialogTitle>Confirmar cambio de plazo</DialogTitle>
         </DialogHeader>
-        <p className="text-sm text-muted-foreground">
-          {perdidas.length > 0
-            ? "Estos avances se borrarán al aplicar la nueva configuración:"
-            : "Se perderán los avances que queden fuera de la nueva configuración."}
-        </p>
+        {cambioUnidad && (
+          <p className="text-sm text-muted-foreground">
+            {perdidas.length === 0 && "No se borra ningún avance. "}
+            {textoCambioUnidad(cambioUnidad.actual, cambioUnidad.nueva)}
+          </p>
+        )}
+        {perdidas.length > 0 && (
+          <p className="text-sm text-muted-foreground">
+            Estos avances quedan fuera del nuevo plazo y se borrarán:
+          </p>
+        )}
         {/* El único sitio donde el usuario ve QUÉ va a perder. Antes se leía
             `periodosAfectados`, un campo que el backend no manda, y la lista
             salía siempre vacía. */}
@@ -70,7 +84,7 @@ export function DialogoConfirmarReduccion({
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>
-          <Button variant="destructive" onClick={onConfirm}>
+          <Button variant={perdidas.length > 0 ? "destructive" : "default"} onClick={onConfirm}>
             Confirmar
           </Button>
         </DialogFooter>

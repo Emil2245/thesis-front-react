@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import { espiar } from "@/test/espia";
+import { espiar, ultima } from "@/test/espia";
 import { renderConProviders } from "@/test/render";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { useSesionStore } from "@/features/auth/sesion";
@@ -197,6 +197,43 @@ describe("CronogramaPage", () => {
     const confirmacion = within(screen.getByRole("dialog"));
     expect(confirmacion.getByText("25.2253 %")).toBeInTheDocument();
     expect(confirmacion.getByText("5.4054 %")).toBeInTheDocument();
+  });
+
+  it.each([
+    { caso: "solo se reduce", semanas: false, periodos: "2", borra: true },
+    { caso: "solo cambia la unidad", semanas: true, periodos: "4", borra: false },
+    { caso: "cambian las dos cosas", semanas: true, periodos: "2", borra: true },
+  ])("al cambiar el plazo dice lo que pasa si $caso", async ({ semanas, periodos, borra }) => {
+    const peticiones = espiar();
+    const { user } = await setupCronogramaPage();
+    await user.click(screen.getByRole("button", { name: "Cambiar plazo" }));
+    const conservan = /conservan su número: el mes 1 pasa a ser la semana 1.*revisa/i;
+    expect(screen.queryByText(conservan)).not.toBeInTheDocument();
+    if (semanas) {
+      await user.click(screen.getByRole("combobox", { name: "Unidad de tiempo" }));
+      await user.click(screen.getByRole("option", { name: "Semana" }));
+      expect(screen.getByText(conservan)).toBeInTheDocument();
+    }
+    await user.clear(screen.getByLabelText("Número de períodos"));
+    await user.type(screen.getByLabelText("Número de períodos"), periodos);
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Cambiar plazo" }),
+    );
+
+    const aviso = within(await screen.findByRole("dialog", { name: "Confirmar cambio de plazo" }));
+    expect(aviso.queryAllByText(conservan)).toHaveLength(semanas ? 1 : 0);
+    expect(aviso.queryAllByText(/se borrarán/i)).toHaveLength(borra ? 1 : 0);
+    expect(aviso.queryAllByText(/no se borra ningún avance/i)).toHaveLength(borra ? 0 : 1);
+    expect(aviso.queryAllByRole("table")).toHaveLength(borra ? 1 : 0);
+
+    await user.click(aviso.getByRole("button", { name: "Confirmar" }));
+    await waitFor(() =>
+      expect(ultima(peticiones, "PUT", /configuracion$/)?.cuerpo).toEqual({
+        unidadTiempo: semanas ? "SEMANA" : "MES",
+        numeroPeriodos: Number(periodos),
+        confirmarPerdida: true,
+      }),
+    );
   });
 
   it("marca la distribución incompleta cuando el estado es BORRADOR", async () => {

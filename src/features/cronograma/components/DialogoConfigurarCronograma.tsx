@@ -17,6 +17,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { UnidadTiempo } from "@/api/contract";
+import { textoCambioUnidad } from "../textoCambioUnidad";
 
 /** Límite canónico del backend, replicado también en el CHECK de `V009`. */
 const MAX_PERIODOS: Record<UnidadTiempo, number> = { SEMANA: 520, MES: 120 };
@@ -93,8 +94,12 @@ export function DialogoConfigurarCronograma({
           )}
           {modo === "reconfigurar" && (
             <p className="text-xs text-muted-foreground">
-              Reducir los períodos o cambiar la unidad borra los avances que queden fuera; el
-              cronograma pedirá confirmación y mostrará cuáles.
+              Reducir los períodos borra los avances que queden fuera; antes verás cuáles.
+            </p>
+          )}
+          {modo === "reconfigurar" && unidad !== unidadActual && (
+            <p className="text-xs text-muted-foreground">
+              {textoCambioUnidad(unidadActual, unidad)}
             </p>
           )}
         </div>

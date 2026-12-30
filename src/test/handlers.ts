@@ -1164,17 +1164,16 @@ export const handlers = [
     if (sobra) return sobra;
     const invalido = validarConfiguracion(cuerpo);
     if (invalido) return invalido;
-    // Reducir períodos o cambiar la unidad borra avances: el backend exige
-    // confirmación explícita y devuelve la lista de lo que se va a perder.
-    const pierde =
-      Number(cuerpo.numeroPeriodos) < cronogramaFixture.numeroPeriodos ||
-      cuerpo.unidadTiempo !== cronogramaFixture.unidadTiempo;
-    if (pierde && cuerpo.confirmarPerdida !== true) {
+    // Reducir períodos borra avances y cambiar la unidad no, pero el backend pide
+    // confirmar los dos y solo enumera lo que se borra.
+    const reduce = Number(cuerpo.numeroPeriodos) < cronogramaFixture.numeroPeriodos;
+    const cambiaUnidad = cuerpo.unidadTiempo !== cronogramaFixture.unidadTiempo;
+    if ((reduce || cambiaUnidad) && cuerpo.confirmarPerdida !== true) {
       return errorCronograma(
         409,
         "configuracion-cronograma-requiere-confirmacion",
         "La reconfiguración requiere confirmación explícita antes de perder datos o cambiar la unidad de tiempo",
-        { perdidas: perdidasFixture },
+        { perdidas: reduce ? perdidasFixture : [] },
       );
     }
     return reconfigurado(cuerpo, 200);
