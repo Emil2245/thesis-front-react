@@ -582,6 +582,36 @@ describe("ExportPage — presupuesto/APUs", () => {
     );
   });
 
+  it("dice que el cronograma está desactualizado con palabras de la pantalla", async () => {
+    server.use(
+      http.get(`${API}/documentos/presupuesto/:id/preflight`, ({ params }) =>
+        HttpResponse.json({
+          presupuestoId: params.id,
+          version: 1,
+          documento: "presupuesto",
+          formato: "xlsx",
+          opciones: {},
+          exportable: true,
+          bloqueos: [],
+          warnings: [
+            {
+              codigo: "cronograma-desactualizado",
+              mensaje:
+                "El total o fingerprint del presupuesto cambió desde la última revisión explícita",
+              rubros: [],
+            },
+          ],
+        }),
+      ),
+    );
+    await setup({ exportable: true });
+    expect(await screen.findByText("Avisos de presupuesto")).toBeInTheDocument();
+    expect(
+      screen.getByText("El presupuesto cambió después de la última revisión del cronograma."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/fingerprint/)).not.toBeInTheDocument();
+  });
+
   it("descarga la versión histórica y elimina opciones incompatibles al cambiar formato", async () => {
     const peticiones = espiar();
     server.use(

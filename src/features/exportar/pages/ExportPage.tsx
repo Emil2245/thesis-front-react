@@ -249,7 +249,7 @@ function DocumentoPresupuestario({
             <AlertDescription className="min-w-0 [overflow-wrap:anywhere] mt-2 text-advertencia-texto">
               {preflight.warnings.map((warning) => (
                 <div key={warning.codigo}>
-                  <p>{warning.mensaje}</p>
+                  <p>{textoDeExportacion(warning.codigo, warning.mensaje)}</p>
                   <ListaRubros rubros={warning.rubros} />
                 </div>
               ))}
