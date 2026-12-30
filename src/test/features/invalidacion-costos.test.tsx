@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { qk } from "@/api/queryKeys";
 import { useApuEditor } from "@/features/apu-editor/hooks/useApuEditor";
 import {
+  useConfigurarCronograma,
   useCrearCronograma,
   useRevisarCronograma,
 } from "@/features/cronograma/hooks/useCronograma";
@@ -200,6 +201,15 @@ describe("lo que muestra costos se recarga cuando el servidor recalcula", () => 
     const pendientes = await anterioresTras(
       () => useRevisarCronograma(CRONOGRAMA_ID, PRESUPUESTO_V2),
       (m) => m.mutateAsync(),
+    );
+    expect(pendientes).not.toContain("previaCronograma");
+    expect(pendientes).not.toContain("previaDocumento");
+  });
+
+  it("cambiar el plazo del cronograma renueva la comprobación previa de las descargas", async () => {
+    const pendientes = await anterioresTras(
+      () => useConfigurarCronograma(CRONOGRAMA_ID, PRESUPUESTO_V2),
+      (m) => m.mutateAsync({ unidadTiempo: "MES", numeroPeriodos: 6 }),
     );
     expect(pendientes).not.toContain("previaCronograma");
     expect(pendientes).not.toContain("previaDocumento");
