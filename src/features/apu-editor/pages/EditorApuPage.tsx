@@ -7,6 +7,12 @@ export function EditorApuPage() {
   const proyectoId = useProyectoActivoId() ?? "";
   const { presupuestoId } = useVersionActiva();
   return (
-    <EditorApu apuId={apuId} proyectoId={proyectoId} presupuestoId={presupuestoId ?? undefined} />
+    // Con `key`, otro APU empieza sin los errores ni los borradores del anterior.
+    <EditorApu
+      key={apuId}
+      apuId={apuId}
+      proyectoId={proyectoId}
+      presupuestoId={presupuestoId ?? undefined}
+    />
   );
 }

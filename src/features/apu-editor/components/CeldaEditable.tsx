@@ -1,7 +1,8 @@
-import { useState, useRef, useCallback, useId } from "react";
+import { useState, useRef, useCallback, useId, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { AlertCircleIcon } from "lucide-react";
 
 /** Aspecto común de lo que se puede editar: un campo con borde. Lo calculado va sin él. */
@@ -24,8 +25,8 @@ interface CeldaEditableProps {
    *  validación del esquema o del servidor para ESTA celda. No se comparte con
    *  las celdas vecinas: editar cantidad no debe filtrar su mensaje a
    *  rendimiento/precioOverride. La celda lo anuncia como descripción accesible
-   *  (`aria-describedby` / `aria-errormessage`) y lo pinta con el icono
-   *  `AlertCircle` y `text-destructive`. */
+   *  (`aria-describedby` / `aria-errormessage`), la pinta con el icono
+   *  `AlertCircle` y `text-destructive`, y muestra el mensaje debajo. */
   mensajeError?: string;
 }
 
@@ -46,6 +47,7 @@ export function CeldaEditable({
   const [error, setError] = useState(false);
   /** Lo último que se escribió: si no se pudo guardar, se sigue viendo y se puede corregir. */
   const [escrito, setEscrito] = useState<string | null>(null);
+  const [motivoVisible, setMotivoVisible] = useState(true);
   const inputRef = useRef<HTMLInputElement>(null);
   // ID estable por celda: la descripción accesible vive en un nodo que debe
   // estar montado SIEMPRE que `tieneErrorExterno` lo apunte (WAI-ARIA).
@@ -70,6 +72,7 @@ export function CeldaEditable({
     setEditando(false);
     setPendiente(true);
     setEscrito(modificado ? editVal : null);
+    setMotivoVisible(true);
     setError(false);
     try {
       await onCommit(modificado ? editVal : (value ?? ""));
@@ -84,16 +87,36 @@ export function CeldaEditable({
     setEditando(false);
     setEscrito(null);
     setError(false);
-  }, []);
+    // Confirmar lo que ya está guardado no envía nada y borra el error de la celda.
+    if (tieneErrorExterno) void onCommit(value ?? "");
+  }, [tieneErrorExterno, onCommit, value]);
 
   // Nodo de descripción accesible. Se monta mientras haya mensaje para que el
   // `aria-describedby`/`aria-errormessage` del botón y del input apunten a un
   // elemento real, tanto en reposo como durante la edición.
-  const nodoMensaje = mensajeError ? (
-    <output id={descripcionId} className="sr-only">
-      {mensajeError}
-    </output>
-  ) : null;
+  // Con el motivo a la vista, ese elemento es el propio aviso.
+  const nodoMensaje =
+    mensajeError && !motivoVisible ? (
+      <output id={descripcionId} className="sr-only">
+        {mensajeError}
+      </output>
+    ) : null;
+
+  // El motivo flota sobre la tabla: sale al fallar, se quita con un clic o Escape
+  // y vuelve al pasar o enfocar la celda.
+  const conMotivo = (campo: ReactNode) => (
+    <Tooltip open={tieneErrorExterno && motivoVisible} onOpenChange={setMotivoVisible}>
+      <TooltipTrigger asChild>{campo}</TooltipTrigger>
+      <TooltipContent
+        id={descripcionId}
+        side="bottom"
+        onClick={() => setMotivoVisible(false)}
+        className="bg-destructive text-white [&_svg]:bg-destructive [&_svg]:fill-destructive"
+      >
+        <output>{mensajeError}</output>
+      </TooltipContent>
+    </Tooltip>
+  );
 
   if (!editable) {
     return (
@@ -122,25 +145,27 @@ export function CeldaEditable({
   if (editando) {
     return (
       <span className={cn("block w-full", className)}>
-        <Input
-          ref={inputRef}
-          value={editVal}
-          onChange={(e) => {
-            setEditVal(e.target.value);
-            setModificado(true);
-          }}
-          onBlur={confirmar}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") confirmar();
-            if (e.key === "Escape") cancelar();
-          }}
-          // El mensaje del servidor/esquema se sigue anunciando mientras se edita:
-          // la invalidez del valor previo no se "cura" sólo por entrar a corregir.
-          aria-invalid={tieneErrorExterno || undefined}
-          aria-describedby={tieneErrorExterno ? descripcionId : undefined}
-          aria-errormessage={tieneErrorExterno ? descripcionId : undefined}
-          className={cn(CAMPO_EDITABLE, "md:text-xs")}
-        />
+        {conMotivo(
+          <Input
+            ref={inputRef}
+            value={editVal}
+            onChange={(e) => {
+              setEditVal(e.target.value);
+              setModificado(true);
+            }}
+            onBlur={confirmar}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") confirmar();
+              if (e.key === "Escape") cancelar();
+            }}
+            // El mensaje del servidor/esquema se sigue anunciando mientras se edita:
+            // la invalidez del valor previo no se "cura" sólo por entrar a corregir.
+            aria-invalid={tieneErrorExterno || undefined}
+            aria-describedby={tieneErrorExterno ? descripcionId : undefined}
+            aria-errormessage={tieneErrorExterno ? descripcionId : undefined}
+            className={cn(CAMPO_EDITABLE, "md:text-xs")}
+          />,
+        )}
         {ayuda && <span className="block text-xs text-muted-foreground">{ayuda}</span>}
         {nodoMensaje}
       </span>
@@ -153,24 +178,26 @@ export function CeldaEditable({
   // dando la pista visual a usuarios sin lector de pantalla.
   return (
     <span className={cn("block w-full", className)}>
-      <button
-        type="button"
-        title={ayuda}
-        onClick={iniciarEdicion}
-        className={cn(
-          CAMPO_EDITABLE,
-          "block cursor-text transition-colors outline-none hover:border-ring focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
-          propio && "border-advertencia",
-          (error || tieneErrorExterno) && "border-destructive text-destructive",
-        )}
-        aria-label={`Editar valor ${displayValue}`}
-        aria-describedby={tieneErrorExterno ? descripcionId : undefined}
-      >
-        {(error || tieneErrorExterno) && (
-          <AlertCircleIcon className="mr-1 inline size-3 text-destructive" />
-        )}
-        {displayValue}
-      </button>
+      {conMotivo(
+        <button
+          type="button"
+          title={ayuda}
+          onClick={iniciarEdicion}
+          className={cn(
+            CAMPO_EDITABLE,
+            "block cursor-text transition-colors outline-none hover:border-ring focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
+            propio && "border-advertencia",
+            (error || tieneErrorExterno) && "border-destructive text-destructive",
+          )}
+          aria-label={`Editar valor ${displayValue}`}
+          aria-describedby={tieneErrorExterno ? descripcionId : undefined}
+        >
+          {(error || tieneErrorExterno) && (
+            <AlertCircleIcon className="mr-1 inline size-3 text-destructive" />
+          )}
+          {displayValue}
+        </button>,
+      )}
       {nodoMensaje}
     </span>
   );

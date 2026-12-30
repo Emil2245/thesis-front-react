@@ -437,7 +437,8 @@ export function useApuEditor(apuId: string, presupuestoId?: string): UseApuEdito
       porcentajeCiMutation.isPending ||
       porcentajeHmMutation.isPending ||
       especificacionMutation.isPending,
-    error: (editMutation.error ??
+    // El error de una celda se ve en ella; de estas ediciones, aquí solo va el de mover la fila.
+    error: ((editMutation.variables?.body.orden === undefined ? null : editMutation.error) ??
       agregarMutation.error ??
       eliminarMutation.error ??
       encabezadoMutation.error ??

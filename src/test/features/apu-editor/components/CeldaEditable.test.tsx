@@ -51,9 +51,7 @@ describe("CeldaEditable", () => {
   });
 
   // Triangulación: el error sigue marcado mientras se está editando, porque la
-  // invalidez del valor anterior no se "cura" sólo por abrir el input. Si el
-  // usuario corrige a medias y se va con Escape, el mensaje sigue siendo
-  // visible para no perder la pista.
+  // invalidez del valor anterior no se "cura" sólo por abrir el input.
   it("preserva aria-invalid mientras se edita un valor con error previo", async () => {
     const { user } = renderConProviders(
       <CeldaEditable value="abc" onCommit={vi.fn()} editable mensajeError="Debe ser mayor que 0" />,
@@ -152,5 +150,45 @@ describe("CeldaEditable", () => {
     await user.click(await screen.findByLabelText("Editar valor 12.75"));
     await user.type(screen.getByRole("textbox"), "{Escape}");
     expect(screen.getByLabelText("Editar valor 3.5")).toBeInTheDocument();
+  });
+
+  it("Escape olvida lo escrito y confirma lo guardado para borrar el error", async () => {
+    const onCommit = vi.fn(async () => {});
+    const { user } = renderConProviders(
+      <CeldaEditable value="3.5" onCommit={onCommit} editable mensajeError="Inténtalo de nuevo" />,
+    );
+
+    await user.click(screen.getByLabelText("Editar valor 3.5"));
+    await user.clear(screen.getByRole("textbox"));
+    await user.type(screen.getByRole("textbox"), "12.75{Enter}");
+    await user.click(await screen.findByLabelText("Editar valor 12.75"));
+    await user.type(screen.getByRole("textbox"), "{Escape}");
+
+    expect(screen.getByLabelText("Editar valor 3.5")).toBeInTheDocument();
+    expect(onCommit).toHaveBeenLastCalledWith("3.5");
+  });
+
+  it("al guardar bien muestra el valor del servidor, no lo escrito", async () => {
+    const { user } = renderConProviders(
+      <CeldaEditable value="3.5" onCommit={async () => {}} editable />,
+    );
+
+    await user.click(screen.getByLabelText("Editar valor 3.5"));
+    await user.clear(screen.getByRole("textbox"));
+    await user.type(screen.getByRole("textbox"), "3.50{Enter}");
+
+    expect(await screen.findByLabelText("Editar valor 3.5")).toBeInTheDocument();
+  });
+
+  it("el motivo del error se ve, se quita con Escape y vuelve al enfocar la celda", async () => {
+    const { user } = renderConProviders(
+      <CeldaEditable value="2" onCommit={vi.fn()} editable mensajeError="Debe ser mayor que 0" />,
+    );
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Debe ser mayor que 0");
+
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+    await user.tab();
+    expect(await screen.findByRole("tooltip")).toBeInTheDocument();
   });
 });

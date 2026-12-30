@@ -74,6 +74,7 @@ export function DialogoEditarApu({
         </DialogHeader>
         <div className="scrollbar-discreet min-h-0 flex-1 space-y-3 overflow-auto p-3 [&_.rounded-xl>div.border-b]:h-9 [&_.rounded-xl>div.border-b]:px-3 [&_table_th]:h-7">
           <EditorApu
+            key={apuId}
             compact
             apuId={apuId}
             proyectoId={proyectoId}
