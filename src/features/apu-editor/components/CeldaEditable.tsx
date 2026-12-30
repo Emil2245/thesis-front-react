@@ -240,7 +240,11 @@ export function CeldaEditable({
             }}
             onKeyDown={(e) => {
               conservarFoco.current = e.key === "Enter" || e.key === "Escape";
-              if (e.key === "Enter") confirmar();
+              if (e.key === "Enter") {
+                // Sin esto, el mismo Enter pulsaría el botón que recibe el foco y reabriría la celda.
+                e.preventDefault();
+                void confirmar();
+              }
               if (e.key === "Escape") cancelar();
               if (e.key === "Tab") alTabular(e);
             }}

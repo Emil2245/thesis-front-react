@@ -159,4 +159,28 @@ for (const [nombre, abrir] of PANTALLAS) {
     await expect(editor.getByRole("button", { name: "Acciones de Peón" })).toBeFocused();
     expect(guardados).toHaveLength(6);
   });
+
+  test(`Enter no vuelve a abrir la celda en ${nombre}`, async ({ page, isMobile }) => {
+    test.skip(isMobile, "Teclado de escritorio");
+    const guardados = await servir(page);
+    const editor = await abrir(page);
+    const equipo = editor.getByRole("row", { name: /Retroexcavadora/ });
+    const cantidad = equipo.getByRole("cell").nth(2);
+
+    await cantidad.getByRole("button").click();
+    // Sin cambios, y con un valor que no se admite.
+    for (const [escribir, valor] of [
+      ["", "1"],
+      ["0", "0"],
+    ]) {
+      await expect(cantidad.locator("input")).toBeFocused();
+      if (escribir) await page.keyboard.type(escribir);
+      await page.keyboard.press("Enter");
+      await page.waitForTimeout(100);
+      await expect(cantidad.getByRole("button")).toBeFocused();
+      await expect(cantidad.getByRole("button")).toHaveAccessibleName(`Editar valor ${valor}`);
+      await page.keyboard.press("Enter");
+    }
+    expect(guardados).toEqual([]);
+  });
 }
