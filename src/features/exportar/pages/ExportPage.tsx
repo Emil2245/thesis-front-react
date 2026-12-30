@@ -40,6 +40,9 @@ const FORMATOS: { valor: FormatoExportCronograma; etiqueta: string }[] = [
   { valor: "mspdi", etiqueta: "MS Project (.xml)" },
 ];
 
+const FALLO_DESCARGA = "No se pudo descargar el documento. Inténtalo de nuevo.";
+const FALLO_COMPROBACION = "No se pudo comprobar la exportación. Inténtalo de nuevo.";
+
 /** Feedback local identificado por el mismo contexto efectivo que el preflight. */
 function DocumentoPresupuestario({
   documento,
@@ -126,15 +129,13 @@ function DocumentoPresupuestario({
         setFeedback({
           identidad,
           actualizado,
-          ...(coincide
-            ? { preflight: recibido }
-            : { mensaje: "No se pudo descargar el documento. Inténtalo de nuevo." }),
+          ...(coincide ? { preflight: recibido } : { mensaje: FALLO_DESCARGA }),
         });
         await invalidar();
       } else {
         setFeedback({
           identidad,
-          mensaje: "No se pudo descargar el documento. Inténtalo de nuevo.",
+          mensaje: mensajeDeError(error, FALLO_DESCARGA),
         });
         if (error instanceof ApiError && error.status === 409) await invalidar();
       }
@@ -248,7 +249,7 @@ function DocumentoPresupuestario({
               Error al exportar {nombre}
             </AlertTitle>
             <AlertDescription className="min-w-0 [overflow-wrap:anywhere]">
-              {actual?.mensaje ?? "No se pudo comprobar la exportación. Inténtalo de nuevo."}
+              {actual?.mensaje ?? mensajeDeError(consulta.error, FALLO_COMPROBACION)}
             </AlertDescription>
           </Alert>
         )}
@@ -280,10 +281,11 @@ export function ExportPage() {
   // `null` es «no hay cronograma»; sus actividades dan nombre a las que el preflight señala por id.
   const { data: cronograma, isLoading: cronogramaLoading } = useCronograma(versionId);
   const sinCronograma = cronograma === null;
-  const { data: preflight, isLoading: preflightLoading } = usePreflightCronograma(
-    cronogramaLoading || sinCronograma ? "" : versionId,
-    formato,
-  );
+  const {
+    data: preflight,
+    isLoading: preflightLoading,
+    error: errorPreflight,
+  } = usePreflightCronograma(cronogramaLoading || sinCronograma ? "" : versionId, formato);
   const [descargandoCronograma, setDescargandoCronograma] = useState(false);
   const proyectoId = useProyectoActivoId();
   const { search } = useLocation();
@@ -451,6 +453,17 @@ export function ExportPage() {
                 Crear el cronograma
               </Link>
             </p>
+          )}
+
+          {/* No bloquea el botón: el servidor lo comprueba otra vez al descargar. */}
+          {errorPreflight && (
+            <Alert variant="destructive">
+              <AlertTriangle className="size-4" />
+              <AlertTitle>No se pudo comprobar el cronograma</AlertTitle>
+              <AlertDescription>
+                {mensajeDeError(errorPreflight, FALLO_COMPROBACION)}
+              </AlertDescription>
+            </Alert>
           )}
 
           {preflight && !preflight.exportable && (

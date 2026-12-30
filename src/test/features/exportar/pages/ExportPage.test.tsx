@@ -418,6 +418,30 @@ async function seleccionar(
 }
 
 describe("ExportPage — presupuesto/APUs", () => {
+  it.each([
+    [
+      "el motivo del servidor",
+      () =>
+        HttpResponse.json(
+          { codigo: "documentos-no-disponible", mensaje: "El servicio no está disponible" },
+          { status: 503 },
+        ),
+      "El servicio no está disponible",
+    ],
+    [
+      "el texto general si la respuesta no es del servidor de la aplicación",
+      () => new HttpResponse("<html>Bad gateway</html>", { status: 502 }),
+      "No se pudo descargar el documento. Inténtalo de nuevo.",
+    ],
+  ])("si falla la descarga, dice %s", async (_caso, responder, texto) => {
+    server.use(http.post(`${API}/documentos/presupuesto/:id/exportaciones`, responder));
+    const { user } = await setup();
+    const boton = screen.getByRole("button", { name: "Descargar presupuesto" });
+    await waitFor(() => expect(boton).toBeEnabled());
+    await user.click(boton);
+    expect(await screen.findByText(texto)).toBeInTheDocument();
+  });
+
   it("reintenta explícitamente con la misma clave y no navega ante error", async () => {
     const claves: string[] = [];
     const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
@@ -428,7 +452,10 @@ describe("ExportPage — presupuesto/APUs", () => {
           expect(await request.json()).toEqual({ formato: "xlsx" });
           claves.push(request.headers.get("Idempotency-Key") ?? "");
           if (claves.length === 1)
-            return HttpResponse.json({ codigo: "error", mensaje: "Error" }, { status: 500 });
+            return HttpResponse.json(
+              { codigo: "servidor", mensaje: "Error interno del servidor" },
+              { status: 500 },
+            );
           return HttpResponse.json({
             operationId: PRESUPUESTO,
             downloadUrl: `/api/v1/documentos/descargas/${"b".repeat(43)}`,
@@ -447,7 +474,7 @@ describe("ExportPage — presupuesto/APUs", () => {
     const boton = screen.getByRole("button", { name: "Descargar presupuesto" });
     await waitFor(() => expect(boton).toBeEnabled());
     await user.click(boton);
-    await screen.findByText("No se pudo descargar el documento. Inténtalo de nuevo.");
+    await screen.findByText("Error interno del servidor");
     expect(click).not.toHaveBeenCalled();
     await user.click(boton);
     await waitFor(() => expect(click).toHaveBeenCalledOnce());
@@ -777,6 +804,21 @@ describe("ExportPage — cronograma valorizado", () => {
 
   // Un warning avisa pero NO bloquea: tratarlo como bloqueo es el bug que este
   // test caza, y sin él no lo caza nadie.
+  it("si no se puede comprobar, dice por qué y deja intentar la descarga", async () => {
+    server.use(
+      http.get(`${API}/documentos/cronograma/:id/preflight`, () =>
+        HttpResponse.json(
+          { codigo: "servidor", mensaje: "Error interno del servidor" },
+          { status: 500 },
+        ),
+      ),
+    );
+    await setup();
+    const aviso = await screen.findByText("No se pudo comprobar el cronograma");
+    expect(aviso.closest("[role=alert]")).toHaveTextContent("Error interno del servidor");
+    expect(screen.getByRole("button", { name: "Descargar cronograma" })).toBeEnabled();
+  });
+
   it("un warning avisa sin deshabilitar la descarga", async () => {
     await setup({ exportable: true, preflight: preflightConWarningFixture });
 
