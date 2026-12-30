@@ -419,6 +419,33 @@ async function seleccionar(
 
 describe("ExportPage — presupuesto/APUs", () => {
   it.each([
+    ["presupuesto", "Descargar presupuesto"],
+    ["apus", "Descargar APUs"],
+    ["cronograma", "Descargar cronograma"],
+  ])("si falla la comprobación de %s, «Reintentar» la repite sin recargar", async (doc, nombre) => {
+    let intentos = 0;
+    server.use(
+      http.get(`${API}/documentos/${doc}/:id/preflight`, () => {
+        intentos += 1;
+        if (intentos > 1) return; // el resto lo responde la simulación normal
+        return HttpResponse.json(
+          { codigo: "servidor", mensaje: "Error interno del servidor" },
+          { status: 500 },
+        );
+      }),
+    );
+    const { user } = await setup();
+    await user.click(await screen.findByRole("button", { name: "Reintentar" }));
+
+    await waitFor(() =>
+      expect(screen.queryByText("Error interno del servidor")).not.toBeInTheDocument(),
+    );
+    await waitFor(() => expect(screen.getByRole("button", { name: nombre })).toBeEnabled());
+    expect(screen.queryByRole("button", { name: "Reintentar" })).not.toBeInTheDocument();
+    expect(intentos).toBe(2);
+  });
+
+  it.each([
     [
       "el motivo del servidor",
       () =>

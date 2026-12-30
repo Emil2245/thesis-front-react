@@ -43,6 +43,20 @@ const FORMATOS: { valor: FormatoExportCronograma; etiqueta: string }[] = [
 const FALLO_DESCARGA = "No se pudo descargar el documento. Inténtalo de nuevo.";
 const FALLO_COMPROBACION = "No se pudo comprobar la exportación. Inténtalo de nuevo.";
 
+function Reintentar({ repetir, repitiendo }: { repetir: () => unknown; repitiendo: boolean }) {
+  return (
+    <Button
+      size="sm"
+      variant="outline"
+      className="mt-2 flex text-foreground"
+      disabled={repitiendo}
+      onClick={() => void repetir()}
+    >
+      Reintentar
+    </Button>
+  );
+}
+
 /** Feedback local identificado por el mismo contexto efectivo que el preflight. */
 function DocumentoPresupuestario({
   documento,
@@ -250,6 +264,10 @@ function DocumentoPresupuestario({
             </AlertTitle>
             <AlertDescription className="min-w-0 [overflow-wrap:anywhere]">
               {actual?.mensaje ?? mensajeDeError(consulta.error, FALLO_COMPROBACION)}
+              {/* Sin comprobar no se puede descargar: se ofrece repetirlo sin recargar la página. */}
+              {consulta.isError && (
+                <Reintentar repetir={consulta.refetch} repitiendo={consulta.isFetching} />
+              )}
             </AlertDescription>
           </Alert>
         )}
@@ -285,6 +303,8 @@ export function ExportPage() {
     data: preflight,
     isLoading: preflightLoading,
     error: errorPreflight,
+    isFetching: comprobandoCronograma,
+    refetch: comprobarCronograma,
   } = usePreflightCronograma(cronogramaLoading || sinCronograma ? "" : versionId, formato);
   const [descargandoCronograma, setDescargandoCronograma] = useState(false);
   const proyectoId = useProyectoActivoId();
@@ -462,6 +482,7 @@ export function ExportPage() {
               <AlertTitle>No se pudo comprobar el cronograma</AlertTitle>
               <AlertDescription>
                 {mensajeDeError(errorPreflight, FALLO_COMPROBACION)}
+                <Reintentar repetir={comprobarCronograma} repitiendo={comprobandoCronograma} />
               </AlertDescription>
             </Alert>
           )}
