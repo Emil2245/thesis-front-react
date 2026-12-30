@@ -1,4 +1,10 @@
-import { keepPreviousData, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useQuery,
+  useMutation,
+  useMutationState,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { getValidado, postValidado, putValidado, del } from "@/api/request";
 import { qk } from "@/api/queryKeys";
 import { paginaDe, proyectoSchema } from "@/api/schemas";
@@ -53,9 +59,21 @@ export function useEditarProyecto(id: string) {
  * El `PUT` lleva el proyecto entero, así que antes se lee: con los datos de la lista se desharía lo
  * que se hubiera editado en otra pestaña.
  */
+const CAMBIAR_ESTADO = ["cambiar-estado-proyecto"];
+
+/** El estado que tiene el proyecto o, si se está guardando otro, el último que se pidió. */
+export function useEstadoPedido({ id, estado }: Pick<ProyectoResponse, "id" | "estado">) {
+  const pedidos = useMutationState({
+    filters: { mutationKey: CAMBIAR_ESTADO, status: "pending" },
+    select: (m) => m.state.variables as Pick<ProyectoResponse, "id" | "estado">,
+  });
+  return pedidos.findLast((p) => p.id === id)?.estado ?? estado;
+}
+
 export function useCambiarEstado() {
   const qc = useQueryClient();
   return useMutation({
+    mutationKey: CAMBIAR_ESTADO,
     // Dos cambios seguidos se envían en orden.
     scope: { id: "estado-proyecto" },
     mutationFn: async ({ id, estado }: Pick<ProyectoResponse, "id" | "estado">) => {

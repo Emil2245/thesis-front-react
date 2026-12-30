@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { screen, waitFor } from "@testing-library/react";
 import { Route, Routes } from "react-router-dom";
 import type { ProyectoResponse } from "@/api/contract";
@@ -72,6 +72,37 @@ describe("estado del proyecto", () => {
       await screen.findByRole("button", { name: "Estado: Finalizado. Cambiar" }),
     ).toBeInTheDocument();
     expect(toast.success).toHaveBeenCalledWith("Estado cambiado a «Finalizado»");
+  });
+
+  it("si se cambia de idea mientras se guarda, queda lo último que se eligió", async () => {
+    const proyectos = structuredClone(proyectosFixture);
+    servidor(proyectos);
+    const recibidos: string[] = [];
+    server.use(
+      http.put(`${API}/proyectos/:id`, async ({ request, params }) => {
+        const { estado } = (await request.json()) as ProyectoResponse;
+        recibidos.push(estado);
+        // El primero tarda: sin orden, el segundo terminaría antes y quedaría «Finalizado».
+        if (estado === "FINALIZADO") await delay(300);
+        const proyecto = proyectos.find((p) => p.id === params.id)!;
+        proyecto.estado = estado;
+        return HttpResponse.json(proyecto);
+      }),
+    );
+    const { user } = abrir(`/proyectos/${PROYECTO_1}`);
+
+    await user.click(await screen.findByRole("button", { name: "Estado: En proceso. Cambiar" }));
+    await user.click(await screen.findByRole("menuitemradio", { name: "Finalizado" }));
+    await user.click(await screen.findByRole("button", { name: "Estado: En proceso. Cambiar" }));
+    expect(await screen.findByRole("menuitemradio", { name: "Finalizado" })).toBeChecked();
+    await user.click(screen.getByRole("menuitemradio", { name: "En proceso" }));
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(2));
+    expect(recibidos).toEqual(["FINALIZADO", "EN_PROCESO"]);
+    expect(proyectos.find((p) => p.id === PROYECTO_1)?.estado).toBe("EN_PROCESO");
+    expect(
+      await screen.findByRole("button", { name: "Estado: En proceso. Cambiar" }),
+    ).toBeInTheDocument();
   });
 
   it("al cambiarlo en la lista filtrada, el proyecto sale de ella", async () => {

@@ -11,20 +11,21 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ESTADOS_PROYECTO, useCambiarEstado } from "../hooks/useProyectos";
+import { ESTADOS_PROYECTO, useCambiarEstado, useEstadoPedido } from "../hooks/useProyectos";
 
 type Proyecto = Pick<ProyectoResponse, "id" | "nombreProyecto" | "estado">;
 
 /** Los tres estados, dentro del menú de un proyecto. */
 export function OpcionesEstado({ proyecto }: { proyecto: Proyecto }) {
   const cambiar = useCambiarEstado();
+  const actual = useEstadoPedido(proyecto);
   return (
     <DropdownMenuRadioGroup
       aria-label="Estado"
-      value={proyecto.estado}
+      value={actual}
       onValueChange={(valor) => {
         const estado = valor as ProyectoResponse["estado"];
-        if (estado !== proyecto.estado) cambiar.mutate({ id: proyecto.id, estado });
+        if (estado !== actual) cambiar.mutate({ id: proyecto.id, estado });
       }}
     >
       <DropdownMenuLabel>Estado</DropdownMenuLabel>

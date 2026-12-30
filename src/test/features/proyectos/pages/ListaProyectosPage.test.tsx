@@ -184,7 +184,7 @@ describe("ListaProyectosPage", () => {
     expect(screen.getByText("Escuela Milagro")).toBeInTheDocument();
   });
 
-  it("el pie usa el total del servidor, no el de la página", async () => {
+  it("el encabezado y el pie usan el total del servidor, no el de la página", async () => {
     server.use(
       http.get(`${API}/proyectos`, () =>
         HttpResponse.json({
@@ -209,5 +209,6 @@ describe("ListaProyectosPage", () => {
         elemento?.tagName === "SPAN" && elemento.textContent === "Mostrando 3 de 42 proyectos",
     );
     expect(pie).toBeInTheDocument();
+    expect(screen.getByText("42 proyectos")).toBeInTheDocument();
   });
 });
