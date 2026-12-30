@@ -438,11 +438,10 @@ export function TablaInsumos({
         />
       )}
 
-      <AsistenteImportCsv
-        abierto={importAbierto}
-        onClose={() => setImportAbierto(false)}
-        destino={destino}
-      />
+      {/* Se monta al abrirlo: así no enseña el archivo ni el resultado de la vez anterior. */}
+      {importAbierto && (
+        <AsistenteImportCsv abierto onClose={() => setImportAbierto(false)} destino={destino} />
+      )}
 
       {proyectoId && (
         <DialogoCopiarBase

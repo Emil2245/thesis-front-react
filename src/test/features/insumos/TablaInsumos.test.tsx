@@ -7,7 +7,7 @@ import { http, HttpResponse } from "msw";
 import { pagina } from "@/test/handlers";
 import { useSesionStore } from "@/features/auth/sesion";
 import { usuarioFixture } from "@/test/fixtures/auth";
-import { insumosFixture } from "@/test/fixtures/insumos";
+import { importResultadoConErroresFixture, insumosFixture } from "@/test/fixtures/insumos";
 
 const API = "*/api/v1";
 
@@ -100,5 +100,32 @@ describe("TablaInsumos", () => {
       await screen.findByText("No se encontraron insumos con esos filtros."),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Copiar una base" })).not.toBeInTheDocument();
+  });
+
+  it("al volver a abrir la importación empieza de cero", async () => {
+    server.use(
+      http.post(`${API}/proyectos/:id/insumos/importar`, () =>
+        HttpResponse.json(importResultadoConErroresFixture),
+      ),
+    );
+    const { user } = renderConProviders(
+      <TablaInsumos proyectoId={"01927f4e-1a2b-7c3d-8e4f-000000000001"} />,
+    );
+    await screen.findByText("Cemento Portland Tipo I");
+
+    await user.click(screen.getByRole("button", { name: /Importar CSV/ }));
+    await user.upload(
+      screen.getByLabelText(/Archivo CSV/i),
+      new File(["codigo,tipo,descripcion,unidad,precio\nM-1,MATERIAL,Cal,kg,1"], "insumos.csv", {
+        type: "text/csv",
+      }),
+    );
+    await user.click(await screen.findByRole("button", { name: "Importar" }));
+    expect(await screen.findByText(/Fila 3/)).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: /Importar CSV/ }));
+
+    expect(await screen.findByText(/Paso 1 de 2/)).toBeInTheDocument();
+    expect(screen.queryByText(/Fila 3/)).not.toBeInTheDocument();
   });
 });
