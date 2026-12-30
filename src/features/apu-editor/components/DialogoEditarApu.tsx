@@ -59,6 +59,12 @@ export function DialogoEditarApu({
       }}
     >
       <DialogContent
+        onEscapeKeyDown={(event) => {
+          // En una celda, Escape cancela esa edición; no cierra el diálogo.
+          if (event.target instanceof Element && event.target.closest("[data-celda-en-edicion]")) {
+            event.preventDefault();
+          }
+        }}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           onRestaurarFoco?.();

@@ -154,6 +154,28 @@ describe("PestanaApu", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
+  it("Escape en una celda cancela la edición sin cerrar el diálogo; fuera de ella, lo cierra", async () => {
+    const guardar = vi.fn();
+    server.use(
+      http.patch("*/api/v1/apus/:id/detalles/:detalleId", () => {
+        guardar();
+        return HttpResponse.json(apuDetalleFixture);
+      }),
+    );
+    const { user } = renderApu();
+    await user.click(await screen.findByRole("button", { name: "Editar APU completo" }));
+    const dialog = await screen.findByRole("dialog", { name: "Editar APU" });
+    const row = await within(dialog).findByRole("row", { name: /Retroexcavadora/ });
+    await user.click(within(row).getByRole("button", { name: "Editar valor 1" }));
+    await user.type(within(row).getByRole("textbox"), "9");
+    await user.keyboard("{Escape}");
+    expect(screen.getByRole("dialog", { name: "Editar APU" })).toBe(dialog);
+    expect(within(row).getByRole("button", { name: "Editar valor 1" })).toBeInTheDocument();
+    expect(guardar).not.toHaveBeenCalled();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
   it("protects an unsaved header draft on close", async () => {
     const { user } = renderApu();
     await user.click(await screen.findByRole("button", { name: "Editar APU completo" }));

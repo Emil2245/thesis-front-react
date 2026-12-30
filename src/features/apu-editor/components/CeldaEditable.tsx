@@ -148,6 +148,7 @@ export function CeldaEditable({
         {conMotivo(
           <Input
             ref={inputRef}
+            data-celda-en-edicion
             value={editVal}
             onChange={(e) => {
               setEditVal(e.target.value);
