@@ -266,13 +266,12 @@ export function useApuEditor(apuId: string, presupuestoId?: string): UseApuEdito
       // Vacío en el precio significa «heredar». El precio se compara antes de
       // validar: el importado puede traer más de 2 decimales y dejarlo como está
       // no es un error ni debe crear un precio propio en la fila.
+      // Los tres se comparan como número: «3.50» y «3.5» son la misma cantidad.
       const guardado = campo === "precioOverride" ? detalle.precioEfectivo : detalle[campo];
       const sinCambio =
-        campo === "precioOverride"
-          ? valor === ""
-            ? detalle.precioHeredado
-            : parsedVal !== null && guardado !== null && Number(parsedVal) === guardado
-          : parsedVal !== null && parsedVal === parsearEntradaDecimal(String(guardado ?? ""));
+        campo === "precioOverride" && valor === ""
+          ? detalle.precioHeredado
+          : parsedVal !== null && guardado != null && Number(parsedVal) === guardado;
 
       if (sinCambio) {
         // El usuario reingresó el mismo valor que ya tenía la fila: no hay PATCH

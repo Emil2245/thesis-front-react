@@ -712,6 +712,39 @@ describe("useApuEditor", () => {
     expect(filaOk?.estado).toBe("estable");
   });
 
+  it("escribir la misma cantidad o el mismo rendimiento de otra forma no los envía", async () => {
+    const apu = structuredClone(apuDetalleFixture);
+    const fila = apu.secciones[0].detalles[0];
+    Object.assign(fila, { cantidad: 3.5, rendimiento: 0.123456 });
+    const cuerpos: unknown[] = [];
+    server.use(
+      http.get(`${API}/apus/:id`, () => HttpResponse.json(apu)),
+      http.patch(`${API}/apus/:id/detalles/:did`, async ({ request }) => {
+        const cuerpo = (await request.json()) as Record<string, string>;
+        cuerpos.push(cuerpo);
+        for (const [campo, valor] of Object.entries(cuerpo)) {
+          Object.assign(fila, { [campo]: Number(valor) });
+        }
+        return HttpResponse.json(apu);
+      }),
+    );
+    const { wrapper } = crearConFixture(structuredClone(apu));
+    const { result } = renderHook(() => useApuEditor(APU_ID, PRESUPUESTO_ID), { wrapper });
+    const editar = (campo: "cantidad" | "rendimiento", valor: string) =>
+      act(() => result.current.editarCelda(fila.id, campo, valor));
+
+    await editar("cantidad", "3.50");
+    await editar("cantidad", "3,5");
+    await editar("rendimiento", "0.1234560");
+    expect(cuerpos).toEqual([]);
+
+    // La última de las seis cifras sí es un cambio, y repetirlo ya no.
+    await editar("rendimiento", "0.123457");
+    await editar("cantidad", "3.500001");
+    await editar("cantidad", "3.5000010");
+    expect(cuerpos).toEqual([{ rendimiento: "0.123457" }, { cantidad: "3.500001" }]);
+  });
+
   describe("precio importado con más de 2 decimales", () => {
     const detalleId = apuDetalleFixture.secciones[0].detalles[0].id;
 
