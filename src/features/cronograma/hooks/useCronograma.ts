@@ -129,6 +129,10 @@ export function useRevisarCronograma(cronogramaId: string, presupuestoId: string
     onSuccess: (data) => {
       qc.setQueryData(qk.cronograma(presupuestoId), data);
       void qc.invalidateQueries({ queryKey: qk.cronogramaVistas(cronogramaId) });
+      // La comprobación previa de las descargas avisaba de que estaba desactualizado.
+      for (const previa of ["export-cronograma", "documentos"]) {
+        void qc.invalidateQueries({ queryKey: [...qk.presupuesto(presupuestoId), previa] });
+      }
       toast.success("Cronograma revisado");
     },
     onError: (error) => notificarError(error, "Error al revisar cronograma"),
