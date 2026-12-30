@@ -241,4 +241,55 @@ describe("CeldaEditable", () => {
       expect(await screen.findByLabelText("Editar valor 1")).toHaveFocus();
     }
   });
+
+  describe("mientras se guarda el valor anterior", () => {
+    async function guardarYReabrir() {
+      let fallar = () => {};
+      const onCommit = vi
+        .fn<(v: string) => Promise<void>>(async () => {})
+        .mockReturnValueOnce(new Promise((_, rechazar) => (fallar = () => rechazar(new Error()))));
+      const celda = (mensajeError?: string) => (
+        <CeldaEditable value="1" onCommit={onCommit} editable mensajeError={mensajeError} />
+      );
+      const { user, rerender } = renderConProviders(celda());
+      await user.click(screen.getByLabelText("Editar valor 1"));
+      await user.clear(screen.getByRole("textbox"));
+      await user.keyboard("5{Enter}");
+      await user.click(screen.getByLabelText("Editar valor 5"));
+      const fallarCon = (mensaje: string) =>
+        act(async () => {
+          fallar();
+          rerender(celda(mensaje));
+        });
+      return { user, onCommit, fallarCon };
+    }
+
+    it("si falla, no se pierde el campo ni lo que se está escribiendo", async () => {
+      const { user, onCommit, fallarCon } = await guardarYReabrir();
+      const campo = screen.getByRole("textbox");
+      await user.clear(campo);
+      await user.keyboard("12");
+      await fallarCon("Inténtalo de nuevo");
+      expect(campo).toHaveFocus();
+      await user.keyboard("5{Enter}");
+      await waitFor(() => expect(onCommit.mock.calls).toEqual([["5"], ["125"]]));
+    });
+
+    it("salir sin tocar nada no lo envía dos veces", async () => {
+      const { user, onCommit } = await guardarYReabrir();
+      await user.keyboard("{Enter}");
+      expect(screen.getByLabelText("Editar valor 5")).toBeInTheDocument();
+      expect(onCommit).toHaveBeenCalledTimes(1);
+    });
+
+    it("Escape deja el que se está guardando y, si falla, se puede reintentar", async () => {
+      const { user, onCommit, fallarCon } = await guardarYReabrir();
+      await user.keyboard("9{Escape}");
+      expect(screen.getByLabelText("Editar valor 5")).toBeInTheDocument();
+      await fallarCon("Inténtalo de nuevo");
+      await user.click(screen.getByLabelText("Editar valor 5"));
+      await user.keyboard("{Enter}");
+      await waitFor(() => expect(onCommit.mock.calls).toEqual([["5"], ["5"]]));
+    });
+  });
 });

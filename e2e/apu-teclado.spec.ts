@@ -104,13 +104,10 @@ for (const [nombre, abrir] of PANTALLAS) {
     // La cantidad del Albañil, en otra sección; se deja a medio escribir mientras se guarda.
     await page.keyboard.type("7");
     await expect(celda(albanil, 2).locator("input")).toBeFocused();
-    await expect(equipo.getByRole("button", { name: "Editar valor 0.5" })).toBeVisible();
-    expect(guardados).toEqual([
-      { cantidad: "3" },
-      { precioOverride: "50.25" },
-      { rendimiento: "0.5" },
-    ]);
-    await page.waitForTimeout(300); // la relectura posterior al guardado
+    await expect
+      .poll(() => guardados)
+      .toEqual([{ cantidad: "3" }, { precioOverride: "50.25" }, { rendimiento: "0.5" }]);
+    await page.waitForTimeout(DEMORA + 300); // el último guardado y la relectura posterior
     await expect(celda(albanil, 2).locator("input")).toBeFocused();
     await expect(campo).toHaveValue("7");
     for (const valor of ["3", "50.25", "0.5"]) {
@@ -119,7 +116,7 @@ for (const [nombre, abrir] of PANTALLAS) {
       ).toBeVisible();
     }
 
-    // Atrás, y otra vez adelante a la celda que aún se guarda: se abre al terminar.
+    // Atrás, y otra vez adelante a la celda que aún se guarda.
     await page.keyboard.press("Shift+Tab");
     await expect(celda(equipo, 5).locator("input")).toBeFocused();
     await page.keyboard.press("Tab");
@@ -142,7 +139,7 @@ for (const [nombre, abrir] of PANTALLAS) {
     await page.keyboard.press("Enter");
     await expect(cantidadAlbanil).toHaveAccessibleName("Editar valor 8");
     await expect(cantidadAlbanil).toBeFocused();
-    expect(guardados).toHaveLength(5);
+    await expect.poll(() => guardados).toHaveLength(5);
 
     // Pero no vuelve si, mientras se guarda, se pasa a otra celda.
     await page.keyboard.press("Enter");
@@ -150,14 +147,51 @@ for (const [nombre, abrir] of PANTALLAS) {
     await page.keyboard.press("Enter");
     await celda(peon, 2).getByRole("button").click();
     await expect(cantidadAlbanil).toHaveAccessibleName("Editar valor 9");
+    await expect.poll(() => guardados).toHaveLength(6);
+    await page.waitForTimeout(DEMORA + 300);
     await expect(celda(peon, 2).locator("input")).toBeFocused();
-    expect(guardados).toHaveLength(6);
 
     // De la última celda se sale al control siguiente, no al diálogo.
     await celda(peon, 5).getByRole("button").click();
     await page.keyboard.press("Tab");
     await expect(editor.getByRole("button", { name: "Acciones de Peón" })).toBeFocused();
     expect(guardados).toHaveLength(6);
+  });
+
+  test(`lo que se escribe mientras se guarda no se pierde en ${nombre}`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "Teclado de escritorio");
+    const guardados = await servir(page);
+    const editor = await abrir(page);
+    const equipo = editor.getByRole("row", { name: /Retroexcavadora/ });
+    const cantidad = equipo.getByRole("cell").nth(2);
+
+    // Se corrige la misma celda a la vez que se guarda, y se sigue tecleando cuando ya terminó.
+    await cantidad.getByRole("button").click();
+    await page.keyboard.press("ControlOrMeta+A");
+    await page.keyboard.type("3");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.type("12345", { delay: DEMORA / 3 });
+    await expect(cantidad.locator("input")).toBeFocused();
+    await expect(cantidad.locator("input")).toHaveValue("12345");
+    await page.keyboard.press("Tab");
+    await expect.poll(() => guardados).toEqual([{ cantidad: "3" }, { cantidad: "12345" }]);
+
+    // Volver al valor que había mientras se guarda otro también es un cambio.
+    await page.waitForTimeout(DEMORA * 2);
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.type("8");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.type("12345");
+    await page.keyboard.press("Enter");
+    await expect.poll(() => guardados.slice(2)).toEqual([{ cantidad: "8" }, { cantidad: "12345" }]);
+    await page.waitForTimeout(DEMORA * 2);
+    await expect(cantidad.getByRole("button")).toHaveAccessibleName("Editar valor 12345");
+    await expect(cantidad.getByRole("button")).toBeFocused();
   });
 
   test(`Enter no vuelve a abrir la celda en ${nombre}`, async ({ page, isMobile }) => {

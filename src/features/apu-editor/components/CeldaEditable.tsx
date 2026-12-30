@@ -64,13 +64,13 @@ export function CeldaEditable({
   const [escrito, setEscrito] = useState<string | null>(null);
   const [motivoVisible, setMotivoVisible] = useState(true);
   const inputRef = useRef<HTMLInputElement>(null);
-  const guardandoRef = useRef<HTMLSpanElement>(null);
   const botonRef = useRef<HTMLButtonElement>(null);
   const seleccionarTodo = useRef(false);
   const saleDeLaRejilla = useRef(false);
-  const reabrir = useRef(false);
   /** Se terminó con Enter o Escape: el foco sigue en la celda. */
   const conservarFoco = useRef(false);
+  /** Los guardados de la celda van en orden: el valor nuevo se compara con el que dejó el anterior. */
+  const ultimoGuardado = useRef<Promise<void>>(Promise.resolve());
   // ID estable por celda: la descripción accesible vive en un nodo que debe
   // estar montado SIEMPRE que `tieneErrorExterno` lo apunte (WAI-ARIA).
   // Renderizarlo sólo fuera de edición dejaba un id huérfano al abrir el input.
@@ -81,60 +81,49 @@ export function CeldaEditable({
   const displayValue = (sinGuardar ?? texto ?? value) || "—";
 
   const iniciarEdicion = useCallback(() => {
-    if (!editable || pendiente) return;
+    if (!editable) return;
     saleDeLaRejilla.current = false;
     setEditVal(sinGuardar ?? texto ?? value ?? "");
     setModificado(sinGuardar !== null);
     setEditando(true);
     setError(false);
-  }, [editable, pendiente, sinGuardar, texto, value]);
+  }, [editable, sinGuardar, texto, value]);
 
   // Antes de que el navegador siga: si el foco se quedara un momento sin dueño, el diálogo del APU
   // se lo llevaría.
   useLayoutEffect(() => {
-    if (!editando) return;
-    conservarFoco.current = false;
-    inputRef.current?.focus();
-    if (seleccionarTodo.current) inputRef.current?.select();
-  }, [editando]);
-
-  useLayoutEffect(() => {
-    if (pendiente && conservarFoco.current) guardandoRef.current?.focus();
-  }, [pendiente]);
-
-  useLayoutEffect(() => {
-    if (editando || pendiente) return;
-    if (conservarFoco.current) {
-      conservarFoco.current = false;
+    if (editando) {
+      inputRef.current?.focus();
+      if (seleccionarTodo.current) inputRef.current?.select();
+    } else if (conservarFoco.current) {
       botonRef.current?.focus();
     }
-    // Se volvió con Mayús+Tab a una celda que aún se guardaba: se abre al terminar.
-    if (!reabrir.current) return;
-    reabrir.current = false;
-    seleccionarTodo.current = true;
-    iniciarEdicion();
-  }, [editando, pendiente, iniciarEdicion]);
+    conservarFoco.current = false;
+  }, [editando]);
 
+  // Mientras se guarda, la celda se puede volver a abrir y cambiar.
   const confirmar = useCallback(async () => {
-    if (!editando || pendiente) return;
+    if (!editando) return;
     setEditando(false);
+    // Es lo que ya se está guardando.
+    if (pendiente && editVal === escrito) return;
     setPendiente(true);
     setEscrito(modificado ? editVal : null);
     setMotivoVisible(true);
     setError(false);
-    try {
-      await onCommit(modificado ? editVal : (value ?? ""));
-    } catch {
-      setError(true);
-    } finally {
-      // Si mientras tanto se fue a otra celda, el foco no vuelve.
-      const sigueAqui =
-        guardandoRef.current !== null && guardandoRef.current === document.activeElement;
-      reabrir.current = sigueAqui && !conservarFoco.current;
-      conservarFoco.current &&= sigueAqui;
-      setPendiente(false);
-    }
-  }, [editando, pendiente, modificado, editVal, value, onCommit]);
+    let fallo = false;
+    const guardado = ultimoGuardado.current
+      .then(() => onCommit(modificado ? editVal : (value ?? "")))
+      .catch(() => {
+        fallo = true;
+      });
+    ultimoGuardado.current = guardado;
+    await guardado;
+    // Si después se envió otro valor, el estado de la celda es el de ese.
+    if (ultimoGuardado.current !== guardado) return;
+    setError(fallo);
+    setPendiente(false);
+  }, [editando, pendiente, modificado, editVal, escrito, value, onCommit]);
 
   // Tab guarda, porque la celda pierde el foco, y abre la siguiente celda sin pasar por los botones
   // de la fila. En la primera y la última sigue el orden normal de la página.
@@ -149,11 +138,13 @@ export function CeldaEditable({
 
   const cancelar = useCallback(() => {
     setEditando(false);
+    // Lo que ya se envió sigue su curso.
+    if (pendiente) return;
     setEscrito(null);
     setError(false);
     // Confirmar lo que ya está guardado no envía nada y borra el error de la celda.
     if (tieneErrorExterno) void onCommit(value ?? "");
-  }, [tieneErrorExterno, onCommit, value]);
+  }, [pendiente, tieneErrorExterno, onCommit, value]);
 
   // Nodo de descripción accesible. Se monta mientras haya mensaje para que el
   // `aria-describedby`/`aria-errormessage` del botón y del input apunten a un
@@ -168,54 +159,33 @@ export function CeldaEditable({
 
   // El motivo flota sobre la tabla: sale al fallar, se quita con un clic o Escape
   // y vuelve al pasar o enfocar la celda. No es un `Tooltip` porque abrir otro lo cerraría.
-  const conMotivo = (campo: ReactNode) =>
-    mensajeError ? (
-      <Popover open={motivoVisible} onOpenChange={setMotivoVisible}>
-        <PopoverAnchor
-          asChild
-          onFocus={() => setMotivoVisible(true)}
-          onPointerEnter={() => setMotivoVisible(true)}
-        >
-          {campo}
-        </PopoverAnchor>
-        <PopoverContent
-          id={descripcionId}
-          role="tooltip"
-          onOpenAutoFocus={(event) => event.preventDefault()}
-          onCloseAutoFocus={(event) => event.preventDefault()}
-          onFocusOutside={(event) => event.preventDefault()}
-          className="pointer-events-none w-fit max-w-xs bg-destructive px-3 py-1.5 text-xs text-white"
-        >
-          <output>{mensajeError}</output>
-        </PopoverContent>
-      </Popover>
-    ) : (
-      campo
-    );
+  // Envuelve la celda aunque no haya motivo: si no, al llegar uno se perdería el campo en edición.
+  const conMotivo = (campo: ReactNode) => (
+    <Popover open={tieneErrorExterno && motivoVisible} onOpenChange={setMotivoVisible}>
+      <PopoverAnchor
+        asChild
+        onFocus={() => setMotivoVisible(true)}
+        onPointerEnter={() => setMotivoVisible(true)}
+      >
+        {campo}
+      </PopoverAnchor>
+      <PopoverContent
+        id={descripcionId}
+        role="tooltip"
+        onOpenAutoFocus={(event) => event.preventDefault()}
+        onCloseAutoFocus={(event) => event.preventDefault()}
+        onFocusOutside={(event) => event.preventDefault()}
+        className="pointer-events-none w-fit max-w-xs bg-destructive px-3 py-1.5 text-xs text-white"
+      >
+        <output>{mensajeError}</output>
+      </PopoverContent>
+    </Popover>
+  );
 
   if (!editable) {
     return (
       <span className={cn("block", className)} title="Celda protegida">
         {displayValue}
-      </span>
-    );
-  }
-
-  if (pendiente) {
-    return (
-      <span
-        ref={guardandoRef}
-        data-celda
-        tabIndex={-1}
-        className={cn(
-          CAMPO_EDITABLE,
-          "flex items-center justify-end gap-1 text-muted-foreground italic",
-          className,
-        )}
-      >
-        {displayValue}
-        <Spinner className="size-3" />
-        {nodoMensaje}
       </span>
     );
   }
@@ -283,6 +253,7 @@ export function CeldaEditable({
             CAMPO_EDITABLE,
             "block cursor-text transition-colors outline-none hover:border-ring focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
             propio && "border-advertencia",
+            pendiente && "text-muted-foreground italic",
             (error || tieneErrorExterno) && "border-destructive text-destructive",
           )}
           aria-label={`Editar valor ${displayValue}`}
@@ -292,6 +263,7 @@ export function CeldaEditable({
             <AlertCircleIcon className="mr-1 inline size-3 text-destructive" />
           )}
           {displayValue}
+          {pendiente && <Spinner className="ml-1 inline size-3" />}
         </button>,
       )}
       {nodoMensaje}
