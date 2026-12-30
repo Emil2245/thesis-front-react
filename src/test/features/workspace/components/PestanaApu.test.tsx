@@ -4,6 +4,7 @@ import { http, HttpResponse } from "msw";
 import { Route, Routes } from "react-router-dom";
 import { PestanaApu } from "@/features/workspace/components/PestanaApu";
 import { apuDetalleFixture } from "@/test/fixtures/apu";
+import { parametrosCiFixture } from "@/test/fixtures/proyectos";
 import { renderConProviders } from "@/test/render";
 import { server } from "@/test/server";
 
@@ -174,6 +175,23 @@ describe("PestanaApu", () => {
     expect(guardar).not.toHaveBeenCalled();
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it("Escape en un porcentaje cancela su edición sin cerrar el diálogo", async () => {
+    server.use(
+      http.get("*/api/v1/proyectos/:id/ci", () =>
+        HttpResponse.json({ ...parametrosCiFixture, ciIndividualHabilitado: true }),
+      ),
+    );
+    const { user } = renderApu();
+    await user.click(await screen.findByRole("button", { name: "Editar APU completo" }));
+    const dialog = await screen.findByRole("dialog", { name: "Editar APU" });
+    for (const nombre of ["porcentaje de herramienta menor", "porcentaje de indirectos"]) {
+      await user.click(await within(dialog).findByRole("button", { name: `Editar ${nombre}` }));
+      await user.type(within(dialog).getByRole("textbox"), "9{Escape}");
+      expect(screen.getByRole("dialog", { name: "Editar APU" })).toBe(dialog);
+      expect(within(dialog).queryByRole("textbox")).not.toBeInTheDocument();
+    }
   });
 
   it("protects an unsaved header draft on close", async () => {

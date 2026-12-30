@@ -115,6 +115,7 @@ function PorcentajeEditable({
               className="h-7 w-20 text-right text-xs"
               type="text"
               inputMode="decimal"
+              data-celda-en-edicion
               aria-label={etiqueta}
               value={texto}
               onChange={(e) => setTexto(e.target.value)}

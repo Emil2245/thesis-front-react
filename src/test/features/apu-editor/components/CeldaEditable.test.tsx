@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { renderConProviders } from "@/test/render";
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import { CeldaEditable } from "@/features/apu-editor/components/CeldaEditable";
 
 describe("CeldaEditable", () => {
@@ -190,5 +190,24 @@ describe("CeldaEditable", () => {
     expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
     await user.tab();
     expect(await screen.findByRole("tooltip")).toBeInTheDocument();
+  });
+
+  it("enfocar otras celdas, con o sin error, no cierra el motivo de esta", async () => {
+    const { user } = renderConProviders(
+      <>
+        <CeldaEditable value="1" onCommit={vi.fn()} editable mensajeError="Debe ser mayor que 0" />
+        <CeldaEditable value="2" onCommit={vi.fn()} editable />
+        <CeldaEditable value="3" onCommit={vi.fn()} editable mensajeError="Inténtalo de nuevo" />
+      </>,
+    );
+    act(() => screen.getByLabelText("Editar valor 1").focus());
+    for (const valor of ["2", "3"]) {
+      await user.tab();
+      expect(screen.getByLabelText(`Editar valor ${valor}`)).toHaveFocus();
+    }
+    expect(screen.getAllByRole("tooltip").map((t) => t.textContent)).toEqual([
+      "Debe ser mayor que 0",
+      "Inténtalo de nuevo",
+    ]);
   });
 });

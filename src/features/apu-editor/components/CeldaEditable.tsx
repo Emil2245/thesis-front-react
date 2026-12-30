@@ -2,7 +2,7 @@ import { useState, useRef, useCallback, useId, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import { AlertCircleIcon } from "lucide-react";
 
 /** Aspecto común de lo que se puede editar: un campo con borde. Lo calculado va sin él. */
@@ -103,20 +103,31 @@ export function CeldaEditable({
     ) : null;
 
   // El motivo flota sobre la tabla: sale al fallar, se quita con un clic o Escape
-  // y vuelve al pasar o enfocar la celda.
-  const conMotivo = (campo: ReactNode) => (
-    <Tooltip open={tieneErrorExterno && motivoVisible} onOpenChange={setMotivoVisible}>
-      <TooltipTrigger asChild>{campo}</TooltipTrigger>
-      <TooltipContent
-        id={descripcionId}
-        side="bottom"
-        onClick={() => setMotivoVisible(false)}
-        className="bg-destructive text-white [&_svg]:bg-destructive [&_svg]:fill-destructive"
-      >
-        <output>{mensajeError}</output>
-      </TooltipContent>
-    </Tooltip>
-  );
+  // y vuelve al pasar o enfocar la celda. No es un `Tooltip` porque abrir otro lo cerraría.
+  const conMotivo = (campo: ReactNode) =>
+    mensajeError ? (
+      <Popover open={motivoVisible} onOpenChange={setMotivoVisible}>
+        <PopoverAnchor
+          asChild
+          onFocus={() => setMotivoVisible(true)}
+          onPointerEnter={() => setMotivoVisible(true)}
+        >
+          {campo}
+        </PopoverAnchor>
+        <PopoverContent
+          id={descripcionId}
+          role="tooltip"
+          onOpenAutoFocus={(event) => event.preventDefault()}
+          onCloseAutoFocus={(event) => event.preventDefault()}
+          onFocusOutside={(event) => event.preventDefault()}
+          className="pointer-events-none w-fit max-w-xs bg-destructive px-3 py-1.5 text-xs text-white"
+        >
+          <output>{mensajeError}</output>
+        </PopoverContent>
+      </Popover>
+    ) : (
+      campo
+    );
 
   if (!editable) {
     return (
