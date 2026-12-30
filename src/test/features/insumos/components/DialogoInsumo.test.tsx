@@ -3,7 +3,11 @@ import { renderConProviders } from "@/test/render";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { DialogoInsumo } from "@/features/insumos/components/DialogoInsumo";
-import { destinoProyecto } from "@/features/insumos/destino";
+import {
+  destinoBaseCentral,
+  destinoBasePersonal,
+  destinoProyecto,
+} from "@/features/insumos/destino";
 import { insumosFixture } from "@/test/fixtures/insumos";
 import { server } from "@/test/server";
 import { http, HttpResponse } from "msw";
@@ -77,22 +81,119 @@ describe("DialogoInsumo", () => {
     });
   });
 
-  it("on edit, codigo is disabled", async () => {
-    renderConProviders(
-      <DialogoInsumo
-        abierto={true}
-        onClose={onClose}
-        destino={destinoProyecto("01927f4e-1a2b-7c3d-8e4f-000000000001")}
-        insumo={insumosFixture[0]}
-      />,
-    );
+  // Plan 066 del backend: el código se cambia siempre; el tipo, solo si nada usa el insumo.
+  describe("al editar", () => {
+    const PROYECTO = "01927f4e-1a2b-7c3d-8e4f-000000000001";
+    const material = insumosFixture[0];
+    const uso = { apuId: "a", codigo: "A-1", descripcion: "APU", bloque: "O", override: false };
 
-    await waitFor(() => {
-      expect(screen.getByText("Editar insumo")).toBeInTheDocument();
+    function abrir({
+      insumo = material,
+      usos = [] as unknown[],
+      destino = destinoProyecto(PROYECTO),
+    } = {}) {
+      const cuerpos: Record<string, unknown>[] = [];
+      server.use(
+        http.get(`${API}/proyectos/:id/insumos/:iid/usos`, () => HttpResponse.json(usos)),
+        http.put(`*${destino.ruta}/:iid`, async ({ request }) => {
+          cuerpos.push((await request.json()) as Record<string, unknown>);
+          return HttpResponse.json(insumo);
+        }),
+      );
+      const { user } = renderConProviders(
+        <DialogoInsumo abierto={true} onClose={onClose} destino={destino} insumo={insumo} />,
+      );
+      const elegirTipo = async (nombre: string) => {
+        await waitFor(() => expect(screen.getByLabelText("Tipo")).toBeEnabled());
+        await user.click(screen.getByLabelText("Tipo"));
+        await user.click(await screen.findByRole("option", { name: nombre }));
+      };
+      const guardar = () => user.click(screen.getByRole("button", { name: "Guardar cambios" }));
+      return { user, cuerpos, elegirTipo, guardar };
+    }
+
+    it("el código se cambia, con un aviso solo mientras es otro", async () => {
+      const { user, cuerpos, guardar } = abrir({ usos: [uso] });
+      const codigo = await screen.findByLabelText("Código");
+      expect(codigo).not.toHaveAccessibleDescription();
+
+      await user.type(codigo, "-B");
+      expect(codigo).toHaveAccessibleDescription(
+        "Si después importas un CSV con el código anterior (M-001), se creará otro insumo.",
+      );
+      await user.type(codigo, "{Backspace}{Backspace}");
+      expect(codigo).not.toHaveAccessibleDescription();
+
+      await user.type(codigo, "-B");
+      await guardar();
+      await waitFor(() => expect(cuerpos).toHaveLength(1));
+      expect(cuerpos[0]).toEqual({
+        codigo: "M-001-B",
+        descripcion: material.descripcion,
+        unidad: "kg",
+        precioUnitario: 12.5,
+      });
     });
 
-    const codigoInput = screen.getByLabelText(/Código/i);
-    expect(codigoInput).toBeDisabled();
+    it("en uso, el tipo queda fijo y se dice qué hacer", async () => {
+      abrir({ usos: [uso] });
+      expect(await screen.findByText(/Crea otro insumo con el tipo correcto/)).toBeInTheDocument();
+      expect(screen.getByLabelText("Tipo")).toBeDisabled();
+      expect(screen.getByLabelText("Tipo")).toHaveAccessibleDescription(/mientras un APU lo use/);
+    });
+
+    it("sin uso, al pasar a mano de obra la unidad queda en h", async () => {
+      const { cuerpos, elegirTipo, guardar } = abrir();
+      await elegirTipo("Mano de obra");
+      expect(screen.getByLabelText("Unidad")).toBeDisabled();
+      expect(screen.getByLabelText("Unidad")).toHaveAccessibleDescription(/siempre por hora/);
+      await guardar();
+      await waitFor(() => expect(cuerpos).toHaveLength(1));
+      expect(cuerpos[0]).toMatchObject({ tipo: "MANO_OBRA", unidad: "h" });
+      expect(cuerpos[0]).not.toHaveProperty("codigo");
+    });
+
+    it("de mano de obra a material hay que elegir la unidad", async () => {
+      const { user, cuerpos, elegirTipo, guardar } = abrir({
+        insumo: { ...material, tipo: "MANO_OBRA", unidad: "h" },
+      });
+      await elegirTipo("Material");
+      expect(screen.getByLabelText("Unidad")).toHaveValue("");
+      await guardar();
+      expect(await screen.findByText("La unidad es obligatoria")).toBeInTheDocument();
+      expect(cuerpos).toHaveLength(0);
+
+      await user.type(screen.getByLabelText("Unidad"), "saco");
+      await guardar();
+      await waitFor(() => expect(cuerpos).toHaveLength(1));
+      expect(cuerpos[0]).toMatchObject({ tipo: "MATERIAL", unidad: "saco" });
+    });
+
+    it("volver al tipo que tenía recupera su unidad y no lo envía", async () => {
+      const { cuerpos, elegirTipo, guardar } = abrir();
+      await elegirTipo("Equipo");
+      await elegirTipo("Material");
+      expect(screen.getByLabelText("Unidad")).toHaveValue("kg");
+      await guardar();
+      await waitFor(() => expect(cuerpos).toHaveLength(1));
+      expect(cuerpos[0]).not.toHaveProperty("tipo");
+    });
+
+    // Aquí no hay `/usos`: lo comprueba el servidor al guardar.
+    it.each([
+      ["central", destinoBaseCentral("01927f4e-1a2b-7c3d-8e4f-0000000000b1")],
+      ["personal", destinoBasePersonal("01927f4e-1a2b-7c3d-8e4f-0000000000b2")],
+    ])("en una base %s, el motivo del rechazo queda junto al tipo", async (_nombre, destino) => {
+      const { elegirTipo, guardar } = abrir({ destino });
+      const mensaje =
+        "No se puede cambiar el tipo: el insumo se usa en 3 plantillas de APU. Crea otro insumo con el tipo correcto";
+      server.use(http.put(`*${destino.ruta}/:iid`, () => problema(409, "insumo-en-uso", mensaje)));
+      await elegirTipo("Transporte");
+      await guardar();
+      expect(await screen.findByRole("alert")).toHaveTextContent(mensaje);
+      await elegirTipo("Material");
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
   });
 
   it.each([
@@ -100,7 +201,7 @@ describe("DialogoInsumo", () => {
     ["TRANSPORTE", true],
     ["MANO_OBRA", false],
     ["EQUIPO", false],
-  ])("al editar %s explica cada campo que no se cambia", async (tipo, unidadEditable) => {
+  ])("al editar %s explica la unidad", async (tipo, unidadEditable) => {
     const { user } = renderConProviders(
       <DialogoInsumo
         abierto={true}
@@ -110,11 +211,7 @@ describe("DialogoInsumo", () => {
       />,
     );
 
-    expect(await screen.findByLabelText("Código")).toHaveAccessibleDescription(/no se cambia/);
-    expect(screen.getByLabelText("Tipo")).toBeDisabled();
-    expect(screen.getByLabelText("Tipo")).toHaveAccessibleDescription(/crea otro insumo/);
-
-    const unidad = screen.getByLabelText("Unidad");
+    const unidad = await screen.findByLabelText("Unidad");
     if (unidadEditable) {
       expect(unidad).toHaveAccessibleDescription(/no convierte el precio ni las cantidades/);
       await user.clear(unidad);

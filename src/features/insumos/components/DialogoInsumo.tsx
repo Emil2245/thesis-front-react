@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { insumoSchema, type InsumoFormData } from "../schemas";
 import { useCrearInsumo, useEditarInsumo } from "../hooks/useInsumoMutaciones";
+import { useInsumoUsos } from "../hooks/useInsumoUsos";
 import { AvisoUsoInsumo } from "./AvisoUsoInsumo";
 import { ComboboxUnidad } from "./ComboboxUnidad";
 import { Button } from "@/components/ui/button";
@@ -24,6 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { ApiError } from "@/api/problem";
 import { notificarError } from "@/lib/manejoErrores";
 import type { InsumoResponse } from "@/api/contract";
 import type { DestinoInsumos } from "../destino";
@@ -42,6 +44,8 @@ const TIPOS = [
   { value: "EQUIPO", label: "Equipo" },
   { value: "TRANSPORTE", label: "Transporte" },
 ] as const;
+
+const esPorHora = (tipo: string) => tipo === "MANO_OBRA" || tipo === "EQUIPO";
 
 export function DialogoInsumo({
   abierto,
@@ -79,7 +83,25 @@ export function DialogoInsumo({
   });
 
   const tipo = form.watch("tipo");
-  const porHora = tipo === "MANO_OBRA" || tipo === "EQUIPO";
+  const porHora = esPorHora(tipo);
+  const codigoCambiado = !!insumo && form.watch("codigo") !== insumo.codigo;
+
+  // El tipo decide cómo se calcula la fila del APU. En una base personal o central, y si aquí no
+  // se pudo saber, lo comprueba el servidor al guardar.
+  const usos = useInsumoUsos(destino.proyectoId ?? "", insumo?.id ?? "", {
+    habilitado: abierto && !!insumo && !!destino.proyectoId,
+  });
+  const enUso = (usos.data?.length ?? 0) > 0;
+  const tipoBloqueado = enUso || usos.isLoading;
+
+  const cambiarTipo = (nuevo: InsumoFormData["tipo"]) => {
+    // La «h» era obligada: para material o transporte hay que elegir la unidad.
+    if (porHora && !esPorHora(nuevo)) {
+      form.setValue("unidad", insumo && !esPorHora(insumo.tipo) ? insumo.unidad : "");
+    }
+    form.setValue("tipo", nuevo);
+    form.clearErrors("tipo");
+  };
 
   useEffect(() => {
     setPrecioEditado(false);
@@ -103,7 +125,7 @@ export function DialogoInsumo({
   }, [insumo, abierto, form]);
 
   useEffect(() => {
-    if (tipo === "MANO_OBRA" || tipo === "EQUIPO") {
+    if (esPorHora(tipo)) {
       form.setValue("unidad", "h");
     }
   }, [tipo, form]);
@@ -117,6 +139,8 @@ export function DialogoInsumo({
         await editar.mutateAsync({
           id: insumo.id,
           body: {
+            ...(data.codigo !== insumo.codigo && { codigo: data.codigo }),
+            ...(data.tipo !== insumo.tipo && { tipo: data.tipo }),
             descripcion: data.descripcion,
             unidad: data.unidad,
             precioUnitario: Number(precio),
@@ -135,6 +159,11 @@ export function DialogoInsumo({
       }
       onClose();
     } catch (err) {
+      // Dice quién lo usa y qué hacer: se queda junto al campo hasta que se corrija.
+      if (err instanceof ApiError && err.is("insumo-en-uso")) {
+        form.setError("tipo", { message: err.problem.mensaje });
+        return;
+      }
       // Sin `errores[]` en el cuerpo no hay a qué campo apuntar: se muestra el
       // mensaje del backend (p. ej. el de `codigo-duplicado`) tal cual.
       notificarError(err, "Error al guardar el insumo");
@@ -162,12 +191,14 @@ export function DialogoInsumo({
             <Input
               id="di-codigo"
               {...form.register("codigo")}
-              disabled={esEditar}
-              aria-describedby={esEditar ? "di-codigo-ayuda" : undefined}
+              aria-describedby={codigoCambiado ? "di-codigo-ayuda" : undefined}
             />
-            {esEditar && (
+            {codigoCambiado && (
               <FieldDescription id="di-codigo-ayuda">
-                Identifica al insumo al importar; no se cambia.
+                <output>
+                  Si después importas un CSV con el código anterior ({insumo.codigo}), se creará
+                  otro insumo.
+                </output>
               </FieldDescription>
             )}
             <FieldError>{form.formState.errors.codigo?.message}</FieldError>
@@ -183,10 +214,10 @@ export function DialogoInsumo({
             <Label htmlFor="di-tipo">Tipo</Label>
             <Select
               value={tipo}
-              onValueChange={(v) => form.setValue("tipo", v as InsumoFormData["tipo"])}
-              disabled={esEditar}
+              onValueChange={(v) => cambiarTipo(v as InsumoFormData["tipo"])}
+              disabled={tipoBloqueado}
             >
-              <SelectTrigger id="di-tipo" aria-describedby={esEditar ? "di-tipo-ayuda" : undefined}>
+              <SelectTrigger id="di-tipo" aria-describedby={enUso ? "di-tipo-ayuda" : undefined}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -197,11 +228,13 @@ export function DialogoInsumo({
                 ))}
               </SelectContent>
             </Select>
-            {esEditar && (
+            {enUso && (
               <FieldDescription id="di-tipo-ayuda">
-                Fija su bloque y cálculo en el APU. Para otro, crea otro insumo.
+                No se cambia mientras un APU lo use. Crea otro insumo con el tipo correcto y
+                reemplázalo en sus APU.
               </FieldDescription>
             )}
+            <FieldError>{form.formState.errors.tipo?.message}</FieldError>
           </Field>
 
           <Field>

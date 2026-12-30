@@ -305,7 +305,10 @@ export interface InsumoCrearRequest {
   precioUnitario: number;
 }
 
+/** Sin `codigo` o sin `tipo`, ese dato no cambia. El tipo solo cambia si nada usa el insumo (409 `insumo-en-uso`). */
 export interface InsumoEditarRequest {
+  codigo?: string;
+  tipo?: TipoInsumo;
   descripcion: string;
   unidad: string;
   precioUnitario: number;

@@ -653,7 +653,7 @@ export const handlers = [
   http.put(
     `${API}/proyectos/:id/insumos/:iid`,
     async ({ request }) =>
-      (await soloCampos(request, "descripcion", "unidad", "precioUnitario")) ??
+      (await soloCampos(request, "codigo", "tipo", "descripcion", "unidad", "precioUnitario")) ??
       HttpResponse.json(insumosFixture[0]),
   ),
   http.delete(`${API}/proyectos/:id/insumos/:iid`, ({ params }) => {
@@ -717,7 +717,7 @@ export const handlers = [
   http.put(
     `${API}/bases-personales/:id/insumos/:iid`,
     async ({ request }) =>
-      (await soloCampos(request, "descripcion", "unidad", "precioUnitario")) ??
+      (await soloCampos(request, "codigo", "tipo", "descripcion", "unidad", "precioUnitario")) ??
       HttpResponse.json(insumosFixture[0]),
   ),
   http.delete(
@@ -1302,7 +1302,7 @@ export const handlers = [
   http.put(
     `${API}/admin/bases-centrales/:id/insumos/:iid`,
     async ({ request }) =>
-      (await soloCampos(request, "descripcion", "unidad", "precioUnitario")) ??
+      (await soloCampos(request, "codigo", "tipo", "descripcion", "unidad", "precioUnitario")) ??
       HttpResponse.json(insumosFixture[0]),
   ),
   http.delete(

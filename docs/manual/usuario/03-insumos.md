@@ -90,15 +90,21 @@ crear, editar o importar más.
    ![Diálogo relleno para un material](../img/03-insumos/03-insumo-material.png)
 
 4. Para editar uno existente, pulsa **Editar** en el menú **⋯** de su fila. El diálogo abre con
-   los mismos campos, pero **Código** y **Tipo** quedan bloqueados: no se pueden cambiar después
-   de crear el insumo.
+   los mismos campos.
+
+   - **Código**: se puede cambiar siempre y no altera ningún cálculo. Si después importas un CSV con
+     el código anterior, se creará otro insumo; el diálogo lo avisa al cambiarlo.
+   - **Tipo**: solo se puede cambiar si ningún APU usa el insumo, contando todas las versiones del
+     proyecto. Si está en uso, crea otro con el tipo correcto y reemplázalo en esos APU. En una base
+     tuya o del sistema, tampoco se puede si lo usa una plantilla de APU. Al pasar a **Mano de obra**
+     o **Equipo** la unidad queda en **h**; al pasar a **Material** o **Transporte**, elige la unidad.
 
    > Cambiar el precio de un insumo se propaga de inmediato a todos los APUs que lo heredan —los
    > que no tienen su propio precio manual. Es el mecanismo con el que se ajustan costos. Antes de
    > guardar, el diálogo dice en cuántos APU se usa y en cuántos se aplicará, contando todas las
    > versiones del proyecto.
 
-   > Si cambias la **descripción** o la **unidad** de un insumo que venía de una base del sistema,
+   > Si cambias el **tipo**, la **descripción** o la **unidad** de un insumo que venía de una base del sistema,
    > pasa a ser otro insumo, solo tuyo. Una plantilla puede entonces traer el del sistema aparte,
    > como si no lo tuvieras.
 
@@ -116,6 +122,8 @@ crear, editar o importar más.
   otro.
 - _"No se puede eliminar el insumo: está referenciado en N parte(s) de APU"_ → el insumo está en
   uso y el sistema bloquea el borrado. Para ver **en cuáles** está, usa **Ver uso** (§3.6).
+- _"No se puede cambiar el tipo: el insumo se usa en…"_ → lo usa algún APU o plantilla. Deja el tipo
+  que tenía o crea otro insumo.
 
 **Al terminar:** el insumo queda creado, editado o eliminado en el catálogo del proyecto. Si
 cambiaste un precio, los APUs que lo usan recalculan de inmediato.

@@ -31,7 +31,7 @@ export interface Problem {
  * privado `AuthService.error(status, codigo, mensaje)`.
  *
  * `insumo-en-uso` no existía en `c337950`; hoy es el 409 de borrar un insumo
- * referenciado (`InsumoCrudService.eliminar`). `csv-invalido` sigue sin existir.
+ * referenciado o de cambiarle el tipo (`InsumoCrudService`). `csv-invalido` sigue sin existir.
  *
  * `export-bloqueado` cayó con ellos contra `c337950` y **volvió** en `5673615`
  * (plan 031 del backend). Desde la etapa 05 lo emite
