@@ -45,6 +45,15 @@ const TIPOS = [
   { value: "TRANSPORTE", label: "Transporte" },
 ] as const;
 
+/** El backend responde a un código repetido con el mismo `validacion` de cualquier otro dato. */
+const esCodigoRepetido = (err: ApiError) =>
+  err.is("codigo-duplicado") ||
+  (err.is("validacion") && err.problem.mensaje.startsWith("Código duplicado"));
+
+/** Lo que describe a un campo; sin nada, el atributo sobra. */
+const descritoPor = (...ids: (string | false | undefined)[]) =>
+  ids.filter(Boolean).join(" ") || undefined;
+
 const esPorHora = (tipo: string) => tipo === "MANO_OBRA" || tipo === "EQUIPO";
 
 export function DialogoInsumo({
@@ -84,7 +93,9 @@ export function DialogoInsumo({
 
   const tipo = form.watch("tipo");
   const porHora = esPorHora(tipo);
-  const codigoCambiado = !!insumo && form.watch("codigo") !== insumo.codigo;
+  const errores = form.formState.errors;
+  const codigo = form.watch("codigo").trim();
+  const codigoCambiado = !!insumo && codigo !== "" && codigo !== insumo.codigo.trim();
 
   // El tipo decide cómo se calcula la fila del APU. En una base personal o central, y si aquí no
   // se pudo saber, lo comprueba el servidor al guardar.
@@ -92,15 +103,18 @@ export function DialogoInsumo({
     habilitado: abierto && !!insumo && !!destino.proyectoId,
   });
   const enUso = (usos.data?.length ?? 0) > 0;
-  const tipoBloqueado = enUso || usos.isLoading;
+  const tipoFijo = enUso || usos.isLoading;
+  const [tiposAbiertos, setTiposAbiertos] = useState(false);
 
   const cambiarTipo = (nuevo: InsumoFormData["tipo"]) => {
+    // Cerrado, el selector también cambia al escribir la inicial de una opción.
+    if (tipoFijo) return;
     // La «h» era obligada: para material o transporte hay que elegir la unidad.
     if (porHora && !esPorHora(nuevo)) {
       form.setValue("unidad", insumo && !esPorHora(insumo.tipo) ? insumo.unidad : "");
     }
     form.setValue("tipo", nuevo);
-    form.clearErrors("tipo");
+    form.clearErrors(["tipo", "unidad"]);
   };
 
   useEffect(() => {
@@ -130,6 +144,14 @@ export function DialogoInsumo({
     }
   }, [tipo, form]);
 
+  // Se supo que está en uso cuando ya se había elegido otro tipo: fijo, tiene que ser el suyo.
+  useEffect(() => {
+    if (!enUso || !insumo || tipo === insumo.tipo) return;
+    form.setValue("tipo", insumo.tipo as InsumoFormData["tipo"]);
+    form.setValue("unidad", insumo.unidad);
+    form.clearErrors("unidad");
+  }, [enUso, insumo, tipo, form]);
+
   const handleSubmit = form.handleSubmit(async (data) => {
     const precio = parsearEntradaDecimal(data.precioUnitario);
     if (!precio) return;
@@ -139,7 +161,7 @@ export function DialogoInsumo({
         await editar.mutateAsync({
           id: insumo.id,
           body: {
-            ...(data.codigo !== insumo.codigo && { codigo: data.codigo }),
+            ...(data.codigo !== insumo.codigo.trim() && { codigo: data.codigo }),
             ...(data.tipo !== insumo.tipo && { tipo: data.tipo }),
             descripcion: data.descripcion,
             unidad: data.unidad,
@@ -162,10 +184,16 @@ export function DialogoInsumo({
       // Dice quién lo usa y qué hacer: se queda junto al campo hasta que se corrija.
       if (err instanceof ApiError && err.is("insumo-en-uso")) {
         form.setError("tipo", { message: err.problem.mensaje });
+        document.getElementById("di-tipo")?.focus();
+        if (destino.proyectoId) void usos.refetch();
+        return;
+      }
+      if (err instanceof ApiError && esCodigoRepetido(err)) {
+        form.setError("codigo", { message: err.problem.mensaje }, { shouldFocus: true });
         return;
       }
       // Sin `errores[]` en el cuerpo no hay a qué campo apuntar: se muestra el
-      // mensaje del backend (p. ej. el de `codigo-duplicado`) tal cual.
+      // mensaje del backend tal cual.
       notificarError(err, "Error al guardar el insumo");
     }
   });
@@ -191,7 +219,11 @@ export function DialogoInsumo({
             <Input
               id="di-codigo"
               {...form.register("codigo")}
-              aria-describedby={codigoCambiado ? "di-codigo-ayuda" : undefined}
+              aria-invalid={!!errores.codigo}
+              aria-describedby={descritoPor(
+                errores.codigo && "di-codigo-error",
+                codigoCambiado && "di-codigo-ayuda",
+              )}
             />
             {codigoCambiado && (
               <FieldDescription id="di-codigo-ayuda">
@@ -201,13 +233,13 @@ export function DialogoInsumo({
                 </output>
               </FieldDescription>
             )}
-            <FieldError>{form.formState.errors.codigo?.message}</FieldError>
+            <FieldError id="di-codigo-error">{errores.codigo?.message}</FieldError>
           </Field>
 
           <Field>
             <Label htmlFor="di-descripcion">Descripción</Label>
             <Input id="di-descripcion" {...form.register("descripcion")} />
-            <FieldError>{form.formState.errors.descripcion?.message}</FieldError>
+            <FieldError>{errores.descripcion?.message}</FieldError>
           </Field>
 
           <Field>
@@ -215,9 +247,19 @@ export function DialogoInsumo({
             <Select
               value={tipo}
               onValueChange={(v) => cambiarTipo(v as InsumoFormData["tipo"])}
-              disabled={tipoBloqueado}
+              open={tiposAbiertos && !tipoFijo}
+              onOpenChange={(abrir) => setTiposAbiertos(abrir && !tipoFijo)}
             >
-              <SelectTrigger id="di-tipo" aria-describedby={enUso ? "di-tipo-ayuda" : undefined}>
+              {/* Fijo, pero no `disabled`: perdería el foco y con él la explicación. */}
+              <SelectTrigger
+                id="di-tipo"
+                className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+                aria-disabled={tipoFijo}
+                aria-invalid={!!errores.tipo}
+                aria-describedby={descritoPor(
+                  errores.tipo ? "di-tipo-error" : enUso && "di-tipo-ayuda",
+                )}
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -228,13 +270,13 @@ export function DialogoInsumo({
                 ))}
               </SelectContent>
             </Select>
-            {enUso && (
+            {enUso && !errores.tipo && (
               <FieldDescription id="di-tipo-ayuda">
                 No se cambia mientras un APU lo use. Crea otro insumo con el tipo correcto y
                 reemplázalo en sus APU.
               </FieldDescription>
             )}
-            <FieldError>{form.formState.errors.tipo?.message}</FieldError>
+            <FieldError id="di-tipo-error">{errores.tipo?.message}</FieldError>
           </Field>
 
           <Field>
@@ -245,7 +287,10 @@ export function DialogoInsumo({
               <ComboboxUnidad
                 id="di-unidad"
                 value={form.watch("unidad")}
-                onChange={(v) => form.setValue("unidad", v)}
+                onChange={(v) => {
+                  form.setValue("unidad", v);
+                  form.clearErrors("unidad");
+                }}
                 aria-describedby={esEditar ? "di-unidad-ayuda" : undefined}
               />
             )}
@@ -256,7 +301,7 @@ export function DialogoInsumo({
                   : "Cambiarla no convierte el precio ni las cantidades."}
               </FieldDescription>
             )}
-            <FieldError>{form.formState.errors.unidad?.message}</FieldError>
+            <FieldError>{errores.unidad?.message}</FieldError>
           </Field>
 
           <Field>
@@ -283,7 +328,7 @@ export function DialogoInsumo({
               )}
             />
             {ayudaPrecio && <FieldDescription id="di-precio-ayuda">{ayudaPrecio}</FieldDescription>}
-            <FieldError>{form.formState.errors.precioUnitario?.message}</FieldError>
+            <FieldError>{errores.precioUnitario?.message}</FieldError>
           </Field>
 
           {insumo && destino.proyectoId && (

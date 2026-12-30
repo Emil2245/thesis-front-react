@@ -115,6 +115,7 @@ crear, editar o importar más.
 
 - _"El código es obligatorio"_ / _"La descripción es obligatoria"_ / _"La unidad es
   obligatoria"_ → falta ese campo.
+- _"Máximo 50 caracteres"_ → el código es demasiado largo.
 - _"Ingresa un número válido"_ → el precio no es un número.
 - _"El precio debe ser mayor que 0"_ → el precio es cero o negativo.
 - _"Máximo 2 decimales"_ → el precio tiene más de dos decimales.

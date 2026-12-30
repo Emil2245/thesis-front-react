@@ -20,7 +20,7 @@ const precioPositivo = (guardado?: number) =>
     }, MENSAJE_DECIMALES_PRECIO);
 
 const base = {
-  codigo: z.string().min(1, "El código es obligatorio"),
+  codigo: z.string().trim().min(1, "El código es obligatorio").max(50, "Máximo 50 caracteres"),
   descripcion: z.string().min(1, "La descripción es obligatoria"),
 };
 
