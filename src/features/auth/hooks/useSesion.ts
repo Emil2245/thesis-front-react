@@ -4,7 +4,12 @@ import type { TokenResponse } from "@/api/contract";
 import { ApiError } from "@/api/problem";
 import { queryClient } from "@/api/queryClient";
 import { postValidado } from "@/api/request";
-import { setAccessToken, setOnSesionExpirada, setRefrescador } from "@/api/client";
+import {
+  setAccessToken,
+  setOnCuentaDesactivada,
+  setOnSesionExpirada,
+  setRefrescador,
+} from "@/api/client";
 import { tokenSchema } from "@/api/schemas";
 import {
   CLAVE_REFRESH,
@@ -101,6 +106,12 @@ export function useBootstrapSesion() {
     setRefrescador(async () => (await refrescarUnaVez())?.accessToken ?? null);
 
     setOnSesionExpirada(() => terminar(null));
+    setOnCuentaDesactivada(() => {
+      // Core ya anuló el token de esta sesión: no se deja guardado.
+      const { refreshToken } = useSesionStore.getState();
+      useSesionStore.setState({ cuentaDesactivada: true });
+      terminar(refreshToken);
+    });
 
     // `storage` sólo llega a las otras pestañas: si el token compartido
     // desaparece es que una cerró la sesión.

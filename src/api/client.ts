@@ -47,6 +47,11 @@ http.interceptors.request.use((config) => {
   return config;
 });
 
+let onCuentaDesactivada: (() => void) | null = null;
+export const setOnCuentaDesactivada = (f: typeof onCuentaDesactivada) => {
+  onCuentaDesactivada = f;
+};
+
 // El backend pagina con { items, total }; el contrato interno usa { contenido, totalElementos }.
 const normalizarPaginado = (data: unknown): unknown => {
   if (data !== null && typeof data === "object" && "items" in data && !("contenido" in data)) {
@@ -89,6 +94,19 @@ http.interceptors.response.use(
     // del contrato —`is()` daría false contra un código inventado— y cae a uno
     // sintético del cliente.
     const cuerpo = errorPayloadSchema.safeParse(datos);
-    throw new ApiError(cuerpo.success ? cuerpo.data : problemDesconocido(status), status);
+    const fallo = new ApiError(cuerpo.success ? cuerpo.data : problemDesconocido(status), status);
+    // Dieron de baja la cuenta: se cierra la sesión. Solo si la petición llevaba el token vigente:
+    // al cerrarla deja de haberlo, y así ni las demás peticiones que fallen a la vez ni una
+    // respuesta tardía de otra cuenta la cierran otra vez.
+    if (
+      status === 403 &&
+      fallo.is("cuenta-desactivada") &&
+      !original?.url?.includes("/auth/") &&
+      accessToken &&
+      original?.headers.Authorization === `Bearer ${accessToken}`
+    ) {
+      onCuentaDesactivada?.();
+    }
+    throw fallo;
   },
 );

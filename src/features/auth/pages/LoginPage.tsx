@@ -12,6 +12,7 @@ import { Field } from "@/components/ui/field";
 import { ApiError } from "@/api/problem";
 import { mensajeDeError } from "@/lib/manejoErrores";
 import { loginSchema } from "../schemas";
+import { useSesionStore } from "../sesion";
 import { useLogin } from "../hooks/useAuthMutaciones";
 
 export function LoginPage() {
@@ -22,7 +23,9 @@ export function LoginPage() {
   const login = useLogin();
   const [errorGeneral, setErrorGeneral] = useState("");
   const [emailNoVerificado, setEmailNoVerificado] = useState(false);
-  const [cuentaDesactivada, setCuentaDesactivada] = useState(false);
+  const [cuentaDesactivada, setCuentaDesactivada] = useState(
+    () => useSesionStore.getState().cuentaDesactivada,
+  );
 
   async function onSubmit(data: { email: string; password: string; recordarSesion: boolean }) {
     setErrorGeneral("");
@@ -68,7 +71,7 @@ export function LoginPage() {
               </p>
             ) : null}
             {cuentaDesactivada ? (
-              <p className="text-sm text-peligro">
+              <p role="alert" className="text-sm text-peligro">
                 Tu cuenta ha sido desactivada. Contacta al administrador.
               </p>
             ) : null}
