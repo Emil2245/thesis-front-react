@@ -66,7 +66,7 @@ export function crearParametrosSchema(r: RangosValidacion = RANGOS_DEFAULT) {
       mostrarSubtotalesPie: z.boolean(),
       mostrarNombreProyectoHeader: z.boolean(),
       enumerarApus: z.boolean(),
-      mensajeFooter: z.string().max(200).optional(),
+      mensajeFooter: z.string().max(200, "Máximo 200 caracteres").optional(),
       modoCodigoRubro: z.enum(["AUTOGENERADO", "MANUAL"]),
     })
     .transform((v) => ({

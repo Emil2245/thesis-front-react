@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -23,7 +23,7 @@ import { CargandoTabla } from "@/components/comunes/CargandoTabla";
 import { EncabezadoPagina } from "@/components/comunes/EncabezadoPagina";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Field, FieldError } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError } from "@/components/ui/field";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -70,10 +70,13 @@ function ParametroSwitch({
   checked: boolean;
   onCheckedChange: (v: boolean) => void;
 }) {
+  const id = useId();
   return (
     <div className="flex items-center gap-2">
-      <Switch checked={checked} onCheckedChange={onCheckedChange} />
-      <Label className="text-sm">{label}</Label>
+      <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} />
+      <Label htmlFor={id} className="text-sm">
+        {label}
+      </Label>
     </div>
   );
 }
@@ -488,6 +491,20 @@ export function ParametrosPage() {
               checked={form.watch("enumerarApus")}
               onCheckedChange={(v) => form.setValue("enumerarApus", v, { shouldDirty: true })}
             />
+            <Field className="col-span-2">
+              <Label htmlFor="mensaje-footer">Mensaje al pie</Label>
+              <Input
+                id="mensaje-footer"
+                aria-describedby="mensaje-footer-ayuda"
+                aria-invalid={!!form.formState.errors.mensajeFooter}
+                {...form.register("mensajeFooter")}
+              />
+              <FieldDescription id="mensaje-footer-ayuda">
+                Sale al final de cada APU y del presupuesto exportados. Déjalo vacío para no
+                ponerlo.
+              </FieldDescription>
+              <FieldError>{form.formState.errors.mensajeFooter?.message}</FieldError>
+            </Field>
           </CardContent>
         </Card>
 

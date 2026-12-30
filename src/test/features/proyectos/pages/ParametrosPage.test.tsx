@@ -231,6 +231,60 @@ describe("ParametrosPage", () => {
     });
   });
 
+  it("los interruptores de Presentación tienen nombre y cambian al pulsar su texto", async () => {
+    const { user } = renderConProviders(
+      <Routes>
+        <Route path="/proyectos/:id/parametros" element={<ParametrosPage />} />
+      </Routes>,
+      { ruta: "/proyectos/01927f4e-1a2b-7c3d-8e4f-000000000001/parametros" },
+    );
+    await screen.findByDisplayValue("5");
+    for (const nombre of [
+      "Mostrar secciones vacías",
+      "Sufijos de sección activos",
+      "Subtotales por sección",
+      "Subtotales al pie",
+      "Nombre del proyecto en header",
+      "Enumerar APUs",
+    ]) {
+      const interruptor = screen.getByRole("switch", { name: nombre });
+      const antes = interruptor.getAttribute("aria-checked");
+      await user.click(screen.getByText(nombre));
+      expect(interruptor).toHaveAttribute("aria-checked", antes === "true" ? "false" : "true");
+    }
+  });
+
+  it("permite cambiar o vaciar el mensaje al pie, de 200 caracteres como máximo", async () => {
+    const enviados: unknown[] = [];
+    const guardado = { ...parametrosFixture, mensajeFooter: "Este precio no incluye IVA" };
+    server.use(
+      http.get(`${API}/proyectos/:id/parametros`, () => HttpResponse.json(guardado)),
+      http.put(`${API}/proyectos/:id/parametros`, async ({ request }) => {
+        enviados.push(((await request.json()) as Record<string, unknown>).mensajeFooter);
+        return HttpResponse.json(guardado);
+      }),
+    );
+    const { user } = renderConProviders(
+      <Routes>
+        <Route path="/proyectos/:id/parametros" element={<ParametrosPage />} />
+      </Routes>,
+      { ruta: "/proyectos/01927f4e-1a2b-7c3d-8e4f-000000000001/parametros" },
+    );
+    const campo = await screen.findByLabelText("Mensaje al pie");
+    await waitFor(() => expect(campo).toHaveValue("Este precio no incluye IVA"));
+    const guardar = screen.getByRole("button", { name: /guardar parámetros/i });
+
+    await user.clear(campo);
+    await user.paste("a".repeat(201));
+    await user.click(guardar);
+    expect(await screen.findByText("Máximo 200 caracteres")).toBeInTheDocument();
+    expect(enviados).toEqual([]);
+
+    await user.clear(campo);
+    await user.click(guardar);
+    await waitFor(() => expect(enviados).toEqual([""]));
+  });
+
   // Los campos de porcentaje son de texto, no `type="number"`: ese input delega
   // el separador decimal al locale del NAVEGADOR y en un Chrome en español
   // pinta «7,5» donde el requisito es punto. jsdom no reproduce esa
