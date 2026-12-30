@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { renderHook, waitFor } from "@testing-library/react";
-import { QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider, useQueries } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 
@@ -15,6 +15,7 @@ import {
 } from "@/test/fixtures/insumos";
 import { http as apiClient } from "@/api/client";
 import { ApiError } from "@/api/problem";
+import { qk } from "@/api/queryKeys";
 import { useInsumos } from "@/features/insumos/hooks/useInsumos";
 import {
   useCrearInsumo,
@@ -200,6 +201,51 @@ describe("invalida la familia de bases centrales", () => {
     });
 
     expect(cliente.getQueryState(lookupKey)?.isInvalidated).toBe(true);
+  });
+});
+
+// Cambiar un insumo cambia la descripción, la unidad y el precio en los APU que lo usan.
+describe("editar un insumo o importar un CSV refresca los APU en pantalla", () => {
+  const APU = "018f8a40-0000-7000-8000-000000000001";
+  const PRESUPUESTO = "0198c1a0-0000-7000-8000-000000000011";
+
+  it.each(["editar", "importar"])("%s", async (accion) => {
+    const cliente = crearQueryClient();
+    const leer = vi.fn(async () => "datos");
+    const claves = [
+      qk.apu(APU), // editor del APU
+      qk.apuCalculo(APU),
+      qk.apuWorkspace(PRESUPUESTO, APU), // pestañas del workspace
+      qk.apus(PRESUPUESTO), // lista de APU
+      qk.presupuesto(PRESUPUESTO),
+    ];
+    const post = vi
+      .spyOn(apiClient, "post")
+      .mockResolvedValue({ data: importResultadoFixture } as never);
+    const { result } = renderHook(
+      () => {
+        useQueries({ queries: claves.map((queryKey) => ({ queryKey, queryFn: leer })) });
+        const destino = destinoProyecto(PROYECTO_ID);
+        return { editar: useEditarInsumo(destino), importar: useImportarCsv(destino) };
+      },
+      {
+        wrapper: ({ children }) => (
+          <QueryClientProvider client={cliente}>{children}</QueryClientProvider>
+        ),
+      },
+    );
+    await waitFor(() => expect(leer).toHaveBeenCalledTimes(claves.length));
+
+    if (accion === "editar") {
+      await result.current.editar.mutateAsync({
+        id: INSUMO_ID,
+        body: { descripcion: "Cemento gris", unidad: "kg", precioUnitario: 8 },
+      });
+    } else {
+      await result.current.importar.mutateAsync({ formData: new FormData() });
+    }
+    await waitFor(() => expect(leer).toHaveBeenCalledTimes(claves.length * 2));
+    post.mockRestore();
   });
 });
 
