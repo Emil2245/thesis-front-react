@@ -3,11 +3,12 @@ import { renderHook, act, waitFor } from "@testing-library/react";
 import { crearQueryClient } from "@/test/render";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
-import { useApuEditor } from "@/features/apu-editor/hooks/useApuEditor";
+import { useApuEditor, type UseApuEditor } from "@/features/apu-editor/hooks/useApuEditor";
 import { apuDetalleFixture, apuConHmFixture } from "@/test/fixtures/apu";
 import { qk } from "@/api/queryKeys";
 import { server } from "@/test/server";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
+import { espiar } from "@/test/espia";
 import type { ApuResponse } from "@/api/contract";
 
 const API = "*/api/v1";
@@ -63,6 +64,38 @@ describe("useApuEditor", () => {
     const { result } = renderHook(() => useApuEditor(APU_ID, PRESUPUESTO_ID), { wrapper });
     const fila = result.current.secciones[0].filas[0];
     expect(fila.heredado).toBe(true);
+  });
+
+  // Cada respuesta trae el APU entero: una atrasada taparía en pantalla el cambio siguiente.
+  it.each<[string, (e: UseApuEditor, otraFila: string) => Promise<void>]>([
+    ["agregar una fila", (e) => e.agregarFila({ seccionTipo: "MATERIAL", insumoId: INSUMO_ID })],
+    ["eliminar una fila", (e, otraFila) => e.eliminarFila(otraFila)],
+    ["editar el encabezado", (e) => e.editarEncabezado({ descripcion: "Otra" })],
+    ["cambiar el % de indirectos", (e) => e.editarPorcentajeCi("0.2")],
+    ["cambiar el % de herramienta menor", (e) => e.editarPorcentajeHm("0.05")],
+    ["guardar la especificación técnica", (e) => e.guardarEspecificacionTecnica("Texto")],
+  ])("%s espera a que termine de guardarse la celda anterior", async (_caso, operar) => {
+    const { wrapper } = crearConFixture();
+    const { result } = renderHook(() => useApuEditor(APU_ID, PRESUPUESTO_ID), { wrapper });
+    const [fila, otra] = apuDetalleFixture.secciones.flatMap((s) => s.detalles);
+    const peticiones = espiar();
+    const cambios = () => peticiones.filter((p) => p.metodo !== "GET");
+    let antesDeResponder = 0;
+    server.use(
+      http.patch(`${API}/apus/:id/detalles/:did`, async () => {
+        await delay(60);
+        antesDeResponder = cambios().length;
+        return HttpResponse.json(apuDetalleFixture);
+      }),
+    );
+
+    await act(async () => {
+      const celda = result.current.editarCelda(fila.id, "cantidad", "77");
+      await Promise.all([celda, operar(result.current, otra.id)]);
+    });
+
+    expect(antesDeResponder).toBe(1);
+    expect(cambios()).toHaveLength(2);
   });
 
   it("editarCelda with 'abc' performs no request and marks cell error", async () => {

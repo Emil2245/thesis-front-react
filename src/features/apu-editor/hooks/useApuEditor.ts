@@ -170,28 +170,33 @@ export function useApuEditor(apuId: string, presupuestoId?: string): UseApuEdito
     void qc.invalidateQueries({ queryKey: ["cronograma"] });
   };
 
+  // Con Tab se encadenan ediciones. Cada respuesta trae el APU entero: todos sus cambios van de uno en
+  // uno para que una respuesta atrasada no pise en pantalla el siguiente.
+  const enOrden = { id: `apu-${apuId}` };
+
   const editMutation = useMutation({
-    // Con Tab se encadenan ediciones. Cada respuesta trae el APU entero: van de una en una para que
-    // la de una celda no pise en pantalla el cambio de la siguiente.
-    scope: { id: `apu-${apuId}` },
+    scope: enOrden,
     mutationFn: ({ detalleId, body }: { detalleId: string; body: ApuDetallePatchRequest }) =>
       patchValidado(`/apus/${apuId}/detalles/${detalleId}`, apuSchema, body),
     onSuccess: refrescar,
   });
 
   const agregarMutation = useMutation({
+    scope: enOrden,
     mutationFn: (body: ApuDetalleCrearRequest) =>
       postValidado(`/apus/${apuId}/detalles`, apuSchema, body),
     onSuccess: refrescar,
   });
 
   const eliminarMutation = useMutation({
+    scope: enOrden,
     mutationFn: (detalleId: string) =>
       delValidado(`/apus/${apuId}/detalles/${detalleId}`, apuSchema),
     onSuccess: refrescar,
   });
 
   const encabezadoMutation = useMutation({
+    scope: enOrden,
     mutationFn: (body: ApuPatchRequest) => patchValidado(`/apus/${apuId}`, apuSchema, body),
     onSuccess: refrescar,
   });
@@ -202,6 +207,7 @@ export function useApuEditor(apuId: string, presupuestoId?: string): UseApuEdito
   // pone el `Content-Type` solo y sin él no serializa el `null`: hay que
   // pedirlo a mano (plan 062 §1).
   const porcentajeCiMutation = useMutation({
+    scope: enOrden,
     mutationFn: (valor: Decimal | null) =>
       patchValidado(`/apus/${apuId}/porcentaje-indirecto`, apuSchema, valor, {
         headers: { "Content-Type": "application/json" },
@@ -210,6 +216,7 @@ export function useApuEditor(apuId: string, presupuestoId?: string): UseApuEdito
   });
 
   const porcentajeHmMutation = useMutation({
+    scope: enOrden,
     mutationFn: (valor: Decimal | null) =>
       patchValidado(`/apus/${apuId}/porcentaje-herramienta-menor`, apuSchema, valor, {
         headers: { "Content-Type": "application/json" },
@@ -409,6 +416,7 @@ export function useApuEditor(apuId: string, presupuestoId?: string): UseApuEdito
   );
 
   const especificacionMutation = useMutation({
+    scope: enOrden,
     mutationFn: (texto: string) =>
       putValidado(`/apus/${apuId}/especificacion-tecnica`, apuSchema, { texto }),
     onSuccess: (response, texto) => {
