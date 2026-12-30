@@ -45,6 +45,7 @@ async function servir(page: Page, ruta: string) {
     [`/presupuestos/${PRESUPUESTO_V2}`]: presupuestoFixture,
     [`/apus/${APU_1}`]: apuDetalleFixture,
     "/config/perfiles-redondeo": perfilesRedondeoFixture,
+    "/proyectos-ejemplo": [],
   };
   await page.route(`${API}/**`, (route) => {
     const camino = new URL(route.request().url()).pathname.replace("/api/v1", "");
@@ -55,7 +56,7 @@ async function servir(page: Page, ruta: string) {
     return route.abort();
   });
   await page.addInitScript(() => localStorage.setItem("apu.refresh", "rt-test"));
-  await page.goto(ruta, { waitUntil: "networkidle" });
+  await page.goto(ruta);
   return () => intentos;
 }
 
@@ -133,7 +134,10 @@ for (const viewport of TAMANOS) {
 
     test("no tapan el pie de «Crear proyecto» y cerrarlos no lo cierra", async ({ page }) => {
       const intentos = await servir(page, "/proyectos");
-      await page.getByRole("button", { name: "Nuevo proyecto" }).click();
+      const nuevo = page.getByRole("button", { name: "Nuevo proyecto" });
+      // La primera carga espera a que el servidor de desarrollo compile la página.
+      await expect(nuevo).toBeVisible({ timeout: 20_000 });
+      await nuevo.click();
       await page.getByLabel("Nombre del proyecto").fill("Puente");
       await page.getByLabel("Entidad contratante").fill("GAD");
       await page.getByLabel("Duración").fill("6");
