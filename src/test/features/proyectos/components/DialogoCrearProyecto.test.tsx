@@ -105,7 +105,8 @@ describe("DialogoEditarProyecto", () => {
 
     await user.click(await screen.findByLabelText("Fecha de inicio"));
     await user.click(screen.getByRole("button", { name: "Quitar fecha" }));
-    expect(screen.queryByRole("button", { name: "Quitar fecha" })).not.toBeInTheDocument();
+    // Se cierra el calendario, no solo se va el botón.
+    expect(screen.queryByRole("button", { name: "Mes siguiente" })).not.toBeInTheDocument();
     expect(screen.getByLabelText("Fecha de inicio")).toHaveTextContent("Elegir fecha");
     await user.click(screen.getByRole("button", { name: "Guardar cambios" }));
 
@@ -116,6 +117,7 @@ describe("DialogoEditarProyecto", () => {
     const { user } = abrir(); // 15 de enero de 2026
 
     await user.click(await screen.findByLabelText("Fecha de inicio"));
+    expect(screen.getByRole("button", { name: /15 de enero.*seleccionado/ })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Mes siguiente" }));
     await user.click(screen.getByRole("button", { name: "febrero 2026" }));
     await user.click(screen.getByRole("button", { name: "febrero 2026" }));

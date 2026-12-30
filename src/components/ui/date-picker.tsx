@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { addMonths, format, getMonth, getYear, parseISO, setMonth, setYear, subMonths } from "date-fns"
-import { es } from "date-fns/locale"
+// El de date-fns más «Hoy» y «seleccionado», que lee un lector de pantalla.
+import { es } from "react-day-picker/locale"
 import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
