@@ -25,7 +25,7 @@ export function FilaRubro({ rubro, regla, nivel, onEliminar, onCantidadChange }:
       <Dot className="size-4 shrink-0 text-muted-foreground" />
       <span className="min-w-[4rem] font-mono text-xs text-muted-foreground">{rubro.item}</span>
       <span className="w-20 text-xs font-mono text-muted-foreground truncate">{rubro.codigo}</span>
-      <span className="flex-1 truncate">{rubro.descripcion}</span>
+      <span className="w-0 min-w-40 flex-1 truncate">{rubro.descripcion}</span>
       <span className="w-16 text-xs text-right text-muted-foreground">{rubro.unidad}</span>
       <div className="w-24">
         <Input

@@ -100,8 +100,15 @@ export function ArbolPresupuesto({
   };
 
   return (
-    <div className="border rounded-lg overflow-hidden">
-      {presupuesto.capitulos.map((c) => renderCapitulo(c, 0))}
+    // Si las filas no caben a lo ancho se desplaza de lado. `shrink-0`: con desplazamiento propio, la
+    // página lo encogería y cortaría las últimas filas.
+    <div
+      data-testid="arbol-presupuesto"
+      className="scrollbar-discreet shrink-0 overflow-x-auto rounded-lg border"
+    >
+      <div className="w-max min-w-full">
+        {presupuesto.capitulos.map((c) => renderCapitulo(c, 0))}
+      </div>
     </div>
   );
 }
