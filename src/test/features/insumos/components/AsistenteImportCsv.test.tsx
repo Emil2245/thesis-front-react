@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderConProviders } from "@/test/render";
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AsistenteImportCsv } from "@/features/insumos/components/AsistenteImportCsv";
 import { useImportarCsv } from "@/features/insumos/hooks/useImportCsv";
@@ -70,6 +70,28 @@ describe("AsistenteImportCsv", () => {
     expect(tabla).toHaveTextContent("Equipo");
     expect(tabla).toHaveTextContent("Transporte");
     expect(tabla).toHaveTextContent("Material");
+  });
+
+  it("acepta el CSV de Excel en español: punto y coma, coma decimal y marca inicial", async () => {
+    renderConProviders(
+      <AsistenteImportCsv
+        abierto={true}
+        onClose={() => {}}
+        destino={destinoProyecto("01927f4e-1a2b-7c3d-8e4f-000000000001")}
+      />,
+    );
+    expect(screen.getByText(/separados por comas o por punto y coma/i)).toBeInTheDocument();
+    const contenido =
+      "\uFEFFcodigo;tipo;descripcion;unidad;precio\r\n" +
+      "M-9;MATERIAL;Pintura, látex;gl;10,5\r\nEQ-1;EQUIPO;Grúa;h;9,25";
+    await userEvent.upload(
+      screen.getByLabelText(/Archivo CSV/i),
+      new File([contenido], "insumos.csv", { type: "text/csv" }),
+    );
+    const tabla = await screen.findByRole("table", { name: "Vista previa" });
+    expect(screen.getByText("2 filas detectadas")).toBeInTheDocument();
+    expect(within(tabla).getByRole("row", { name: "M-9 Pintura, látex Material" })).toBeVisible();
+    expect(within(tabla).getByRole("row", { name: "EQ-1 Grúa Equipo" })).toBeVisible();
   });
 
   it("el resultado muestra creados, actualizados, sin cambios y errores", async () => {
