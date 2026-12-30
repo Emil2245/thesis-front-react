@@ -69,6 +69,9 @@ describe("CronogramaPage", () => {
     await waitFor(() => {
       expect(screen.getByText(/no hay cronograma/i)).toBeInTheDocument();
     });
+    expect(
+      screen.getByText(/se reparte por igual en todo el plazo; después ajustas los meses/i),
+    ).toBeInTheDocument();
   });
 
   it("al crear el cronograma propone el plazo y la unidad del proyecto", async () => {
@@ -123,15 +126,15 @@ describe("CronogramaPage", () => {
 
   it("abre diálogo de reconfiguración", async () => {
     const { user } = await setupCronogramaPage();
-    await user.click(screen.getByRole("button", { name: /reconfigurar/i }));
+    await user.click(screen.getByRole("button", { name: "Cambiar plazo" }));
     await waitFor(() => {
-      expect(screen.getByText("Reconfigurar cronograma")).toBeInTheDocument();
+      expect(screen.getByRole("dialog", { name: "Cambiar plazo" })).toBeInTheDocument();
     });
   });
 
   it("cierra el diálogo al cancelar", async () => {
     const { user } = await setupCronogramaPage();
-    await user.click(screen.getByRole("button", { name: /reconfigurar/i }));
+    await user.click(screen.getByRole("button", { name: "Cambiar plazo" }));
     await user.click(screen.getByRole("button", { name: /cancelar/i }));
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -140,16 +143,17 @@ describe("CronogramaPage", () => {
 
   it("reconfigura el cronograma desde el diálogo", async () => {
     const { user } = await setupCronogramaPage();
-    await user.click(screen.getByRole("button", { name: /reconfigurar/i }));
-    await user.click(screen.getByRole("button", { name: /reconfigurar/i }));
+    await user.click(screen.getByRole("button", { name: "Cambiar plazo" }));
+    await user.click(screen.getByRole("button", { name: "Cambiar plazo" }));
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
   });
 
-  it("no muestra BadgeDesactualizado cuando está actualizado", async () => {
+  it("al día no muestra el aviso ni ofrece marcarlo como revisado", async () => {
     await setupCronogramaPage();
     expect(screen.queryByText("Desactualizado")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /revis/i })).not.toBeInTheDocument();
   });
 
   it("muestra 'Crear cronograma' cuando no existe uno", async () => {
@@ -181,12 +185,12 @@ describe("CronogramaPage", () => {
   it("el 409 de reconfiguración abre el diálogo con las pérdidas del backend", async () => {
     const { user } = await setupCronogramaPage();
 
-    await user.click(screen.getByRole("button", { name: /reconfigurar/i }));
+    await user.click(screen.getByRole("button", { name: "Cambiar plazo" }));
     const periodos = screen.getByLabelText("Número de períodos");
     await user.clear(periodos);
     await user.type(periodos, "2");
     await user.click(
-      within(screen.getByRole("dialog")).getByRole("button", { name: /^reconfigurar$/i }),
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Cambiar plazo" }),
     );
 
     await waitFor(() => expect(screen.getByText(/se borrarán/i)).toBeInTheDocument());
@@ -215,13 +219,13 @@ describe("CronogramaPage", () => {
     });
   });
 
-  it("muestra BadgeDesactualizado cuando desactualizado es true", async () => {
+  it("si el presupuesto cambió, dice qué hacer y se quita al marcarlo como revisado", async () => {
     server.use(
       http.get(`${API}/presupuestos/:id/cronograma`, () =>
         HttpResponse.json(cronogramaDesactualizadoFixture),
       ),
     );
-    renderConProviders(
+    const { user } = renderConProviders(
       <Routes>
         <Route path="/proyectos/:id/cronograma" element={<CronogramaPage />} />
       </Routes>,
@@ -231,8 +235,16 @@ describe("CronogramaPage", () => {
     );
     await waitFor(() => {
       expect(screen.getByText("Desactualizado")).toBeInTheDocument();
-      expect(screen.getByText(/la vista está desactualizada/i)).toBeInTheDocument();
+      expect(
+        screen.getByText(/presupuesto cambió.*ya están al día; comprueba que los meses/i),
+      ).toBeInTheDocument();
     });
+
+    await user.click(screen.getByRole("button", { name: "Marcar como revisado" }));
+
+    await waitFor(() => expect(screen.queryByText("Desactualizado")).not.toBeInTheDocument());
+    expect(screen.queryByText(/presupuesto cambió/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /revis/i })).not.toBeInTheDocument();
   });
 
   it("muestra tres vistas y deja Gantt seleccionado por defecto", async () => {
@@ -392,7 +404,7 @@ describe("CronogramaPage", () => {
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent(/no se pudieron cargar/i),
     );
-    expect(screen.getByRole("button", { name: /reconfigurar/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cambiar plazo" })).toBeInTheDocument();
   });
 
   it("cada gesto del Gantt guarda y pide las vistas una sola vez", async () => {

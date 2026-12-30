@@ -62,7 +62,7 @@ export function CronogramaPage() {
   const configCrono = useConfigurarCronograma(cronogramaId, versionId, (perdidas) => {
     if (ultimaConfig) setReduccion({ body: ultimaConfig, perdidas });
   });
-  const { mutate: revisar } = useRevisarCronograma(cronogramaId, versionId);
+  const { mutate: revisar, isPending: revisando } = useRevisarCronograma(cronogramaId, versionId);
 
   useEffect(() => {
     if (vistaParam === null || esVistaCronograma(vistaParam)) return;
@@ -120,6 +120,8 @@ export function CronogramaPage() {
     cronograma?.unidadTiempo ?? (proyecto?.plazoUnidad === "SEMANA" ? "SEMANA" : "MES");
   const periodosInicial = cronograma?.numeroPeriodos ?? proyecto?.plazoEjecucion;
 
+  const losPeriodos = unidadInicial === "SEMANA" ? "las semanas" : "los meses";
+
   const desactualizado =
     cronograma?.desactualizado === true || vistas.data?.gantt.cronograma.desactualizado === true;
 
@@ -141,22 +143,19 @@ export function CronogramaPage() {
           </>
         }
         acciones={
-          <>
-            {cronograma && (
-              <Button variant="outline" onClick={() => revisar()}>
-                Revisar
-              </Button>
-            )}
-            <Button onClick={() => setConfigDialog(true)} disabled={!versionId}>
-              {cronograma ? "Reconfigurar" : "Crear cronograma"}
-            </Button>
-          </>
+          <Button onClick={() => setConfigDialog(true)} disabled={!versionId}>
+            {cronograma ? "Cambiar plazo" : "Crear cronograma"}
+          </Button>
         }
       />
 
       {!cronograma && (
         <div className="py-16 text-center text-muted-foreground">
-          No hay cronograma para esta versión del presupuesto.
+          <p>No hay cronograma para esta versión del presupuesto.</p>
+          <p className="text-sm">
+            Al crearlo, cada rubro se reparte por igual en todo el plazo; después ajustas{" "}
+            {losPeriodos} de cada uno.
+          </p>
         </div>
       )}
 
@@ -165,11 +164,16 @@ export function CronogramaPage() {
           <section aria-label="Estado de las vistas del cronograma" className="space-y-2">
             {vistas.isLoading && <output>Cargando vistas del cronograma…</output>}
             {vistas.isFetching && !vistas.isLoading && <output>Actualizando vistas…</output>}
-            {desactualizado && !vistas.isError && (
-              <output className="text-sm text-muted-foreground">
-                La vista está desactualizada respecto del presupuesto; se muestran los valores
-                entregados por el servidor.
-              </output>
+            {desactualizado && (
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <output className="text-sm text-muted-foreground">
+                  El presupuesto cambió. Los pesos y los montos ya están al día; comprueba que{" "}
+                  {losPeriodos} de cada rubro siguen siendo correctos.
+                </output>
+                <Button variant="outline" size="sm" disabled={revisando} onClick={() => revisar()}>
+                  Marcar como revisado
+                </Button>
+              </div>
             )}
             {vistas.isError && <p role="alert">No se pudieron cargar las vistas del cronograma.</p>}
             {!vistas.isLoading && !vistas.isError && vistas.data === null && (

@@ -54,9 +54,7 @@ export function DialogoConfigurarCronograma({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>
-            {modo === "crear" ? "Crear cronograma" : "Reconfigurar cronograma"}
-          </DialogTitle>
+          <DialogTitle>{modo === "crear" ? "Crear cronograma" : "Cambiar plazo"}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4 py-4">
           <div className="space-y-2">
@@ -106,7 +104,7 @@ export function DialogoConfigurarCronograma({
           </Button>
           {/* El PUT es un reemplazo completo: siempre van los dos campos. */}
           <Button onClick={() => onConfirm(unidad, n)} disabled={periodos === "" || fueraDeRango}>
-            {modo === "crear" ? "Crear" : "Reconfigurar"}
+            {modo === "crear" ? "Crear" : "Cambiar plazo"}
           </Button>
         </DialogFooter>
       </DialogContent>

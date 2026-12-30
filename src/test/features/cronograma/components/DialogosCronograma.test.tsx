@@ -70,7 +70,7 @@ describe("DialogoConfigurarCronograma", () => {
     await user.type(periodos, "121");
 
     expect(screen.getByText(/1 y 120/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /reconfigurar/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Cambiar plazo" })).toBeDisabled();
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
@@ -89,14 +89,14 @@ describe("DialogoConfigurarCronograma", () => {
     await user.type(periodos, "200");
 
     expect(screen.queryByText(/1 y 520/)).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /reconfigurar/i })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Cambiar plazo" })).toBeEnabled();
   });
 
   it("manda siempre unidad y períodos: el PUT es un reemplazo completo", async () => {
     const onConfirm = vi.fn();
     const { user } = configurar({ onConfirm });
 
-    await user.click(screen.getByRole("button", { name: /reconfigurar/i }));
+    await user.click(screen.getByRole("button", { name: "Cambiar plazo" }));
 
     expect(onConfirm).toHaveBeenCalledWith("MES", 4);
   });
