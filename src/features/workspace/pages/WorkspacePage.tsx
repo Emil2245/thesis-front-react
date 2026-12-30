@@ -64,7 +64,8 @@ export function WorkspacePage() {
   const tienePresupuesto = Boolean(activa && presupuestoQuery.data);
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+    // Ocupa todo el alto, también el espacio que `main` deja para los avisos.
+    <div className="-mb-22 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
       <WorkspaceSplit
         left={
           <TarjetaTabla

@@ -37,7 +37,7 @@ export function DialogoEditarProyecto({
 
   return (
     <Dialog open={abierto} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col sm:max-w-2xl">
+      <DialogContent className="flex flex-col sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Editar proyecto</DialogTitle>
         </DialogHeader>

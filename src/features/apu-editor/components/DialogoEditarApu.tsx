@@ -70,7 +70,7 @@ export function DialogoEditarApu({
           onRestaurarFoco?.();
         }}
         showCloseButton={false}
-        className="flex h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-none flex-col gap-0 overflow-hidden p-0 sm:max-w-[960px]"
+        className="flex h-dvh w-[calc(100vw-2rem)] max-w-none flex-col gap-0 overflow-hidden p-0 sm:max-w-[960px]"
       >
         <DialogHeader className="shrink-0 border-b px-4 py-2.5">
           <DialogTitle className="text-base">Editar APU</DialogTitle>

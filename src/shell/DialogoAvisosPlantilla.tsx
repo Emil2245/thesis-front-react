@@ -46,7 +46,7 @@ export function DialogoAvisosPlantilla() {
 
   return (
     <Dialog open={abierto} onOpenChange={(abrir) => !abrir && cerrarAvisosPlantilla()}>
-      <DialogContent className="max-h-[85svh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Insumos de las plantillas</DialogTitle>
           <DialogDescription>Los que no entraron tal como están en la base.</DialogDescription>
