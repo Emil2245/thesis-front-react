@@ -130,14 +130,33 @@ for (const [nombre, abrir] of PANTALLAS) {
     // Escape deja la celda como estaba y no cierra nada.
     await page.keyboard.type("9");
     await page.keyboard.press("Escape");
-    await expect(albanil.getByRole("button", { name: "Editar valor 7" })).toBeVisible();
+    const cantidadAlbanil = celda(albanil, 2).getByRole("button");
+    await expect(cantidadAlbanil).toHaveAccessibleName("Editar valor 7");
+    await expect(cantidadAlbanil).toBeFocused();
     await expect(editor).toBeVisible();
     expect(guardados).toHaveLength(4);
+
+    // Enter guarda y el foco se queda en la celda: con Enter se vuelve a abrir.
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("8");
+    await page.keyboard.press("Enter");
+    await expect(cantidadAlbanil).toHaveAccessibleName("Editar valor 8");
+    await expect(cantidadAlbanil).toBeFocused();
+    expect(guardados).toHaveLength(5);
+
+    // Pero no vuelve si, mientras se guarda, se pasa a otra celda.
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("9");
+    await page.keyboard.press("Enter");
+    await celda(peon, 2).getByRole("button").click();
+    await expect(cantidadAlbanil).toHaveAccessibleName("Editar valor 9");
+    await expect(celda(peon, 2).locator("input")).toBeFocused();
+    expect(guardados).toHaveLength(6);
 
     // De la última celda se sale al control siguiente, no al diálogo.
     await celda(peon, 5).getByRole("button").click();
     await page.keyboard.press("Tab");
     await expect(editor.getByRole("button", { name: "Acciones de Peón" })).toBeFocused();
-    expect(guardados).toHaveLength(4);
+    expect(guardados).toHaveLength(6);
   });
 }

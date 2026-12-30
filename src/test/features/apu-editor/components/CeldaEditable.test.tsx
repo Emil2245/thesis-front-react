@@ -230,4 +230,15 @@ describe("CeldaEditable", () => {
     await user.tab({ shift: true });
     expect(await screen.findByDisplayValue("1")).toHaveFocus();
   });
+
+  it("tras Enter o Escape el foco se queda en la celda", async () => {
+    const { user } = renderConProviders(
+      <CeldaEditable value="1" onCommit={vi.fn(async () => {})} editable />,
+    );
+    for (const tecla of ["{Enter}", "{Escape}"]) {
+      await user.click(screen.getByLabelText("Editar valor 1"));
+      await user.keyboard(tecla);
+      expect(await screen.findByLabelText("Editar valor 1")).toHaveFocus();
+    }
+  });
 });

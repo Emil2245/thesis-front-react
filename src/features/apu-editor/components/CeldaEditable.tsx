@@ -65,9 +65,12 @@ export function CeldaEditable({
   const [motivoVisible, setMotivoVisible] = useState(true);
   const inputRef = useRef<HTMLInputElement>(null);
   const guardandoRef = useRef<HTMLSpanElement>(null);
+  const botonRef = useRef<HTMLButtonElement>(null);
   const seleccionarTodo = useRef(false);
   const saleDeLaRejilla = useRef(false);
   const reabrir = useRef(false);
+  /** Se terminó con Enter o Escape: el foco sigue en la celda. */
+  const conservarFoco = useRef(false);
   // ID estable por celda: la descripción accesible vive en un nodo que debe
   // estar montado SIEMPRE que `tieneErrorExterno` lo apunte (WAI-ARIA).
   // Renderizarlo sólo fuera de edición dejaba un id huérfano al abrir el input.
@@ -90,17 +93,27 @@ export function CeldaEditable({
   // se lo llevaría.
   useLayoutEffect(() => {
     if (!editando) return;
+    conservarFoco.current = false;
     inputRef.current?.focus();
     if (seleccionarTodo.current) inputRef.current?.select();
   }, [editando]);
 
-  // Se volvió con Mayús+Tab a una celda que aún se guardaba: se abre al terminar.
   useLayoutEffect(() => {
-    if (pendiente || !reabrir.current) return;
+    if (pendiente && conservarFoco.current) guardandoRef.current?.focus();
+  }, [pendiente]);
+
+  useLayoutEffect(() => {
+    if (editando || pendiente) return;
+    if (conservarFoco.current) {
+      conservarFoco.current = false;
+      botonRef.current?.focus();
+    }
+    // Se volvió con Mayús+Tab a una celda que aún se guardaba: se abre al terminar.
+    if (!reabrir.current) return;
     reabrir.current = false;
     seleccionarTodo.current = true;
     iniciarEdicion();
-  }, [pendiente, iniciarEdicion]);
+  }, [editando, pendiente, iniciarEdicion]);
 
   const confirmar = useCallback(async () => {
     if (!editando || pendiente) return;
@@ -114,8 +127,11 @@ export function CeldaEditable({
     } catch {
       setError(true);
     } finally {
-      reabrir.current =
+      // Si mientras tanto se fue a otra celda, el foco no vuelve.
+      const sigueAqui =
         guardandoRef.current !== null && guardandoRef.current === document.activeElement;
+      reabrir.current = sigueAqui && !conservarFoco.current;
+      conservarFoco.current &&= sigueAqui;
       setPendiente(false);
     }
   }, [editando, pendiente, modificado, editVal, value, onCommit]);
@@ -223,6 +239,7 @@ export function CeldaEditable({
               else void confirmar();
             }}
             onKeyDown={(e) => {
+              conservarFoco.current = e.key === "Enter" || e.key === "Escape";
               if (e.key === "Enter") confirmar();
               if (e.key === "Escape") cancelar();
               if (e.key === "Tab") alTabular(e);
@@ -249,6 +266,7 @@ export function CeldaEditable({
     <span className={cn("block w-full", className)}>
       {conMotivo(
         <button
+          ref={botonRef}
           type="button"
           data-celda
           title={ayuda}
