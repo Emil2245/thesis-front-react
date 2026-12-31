@@ -170,7 +170,11 @@ export function TablaInsumos({
           return (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon-sm">
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={`Acciones de ${insumo.descripcion}`}
+                >
                   <MoreHorizontalIcon />
                 </Button>
               </DropdownMenuTrigger>

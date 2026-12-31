@@ -65,7 +65,9 @@ describe("TablaInsumos", () => {
 
     const filas = screen.getAllByRole("row");
     const fila = filas.find((row) => row.textContent?.includes("Cemento Portland Tipo I"))!;
-    await user.click(within(fila).getByRole("button"));
+    await user.click(
+      within(fila).getByRole("button", { name: "Acciones de Cemento Portland Tipo I" }),
+    );
 
     const verUso = await screen.findByRole("menuitem", { name: /ver uso/i });
     expect(verUso).not.toHaveAttribute("aria-disabled");
