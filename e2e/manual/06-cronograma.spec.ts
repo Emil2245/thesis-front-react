@@ -185,7 +185,7 @@ test("02-crear", async ({ page }, testInfo) => {
   await page.getByRole("button", { name: "Crear cronograma" }).click();
   const dialogo = page.getByRole("dialog");
   await expect(dialogo.getByRole("heading", { name: "Crear cronograma" })).toBeVisible();
-  await expect(dialogo.getByLabel("Número de períodos")).toHaveValue("4");
+  await expect(dialogo.getByLabel("Número de períodos")).toHaveValue("8");
   await capturar(dialogo, "02-crear", testInfo);
 });
 

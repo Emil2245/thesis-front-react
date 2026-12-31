@@ -103,7 +103,42 @@ export interface ProyectoResponse {
   plazoEjecucion?: number;
   plazoUnidad?: string;
   tieneLogo?: boolean;
+  /** Ejemplo que cualquiera puede copiar; solo lo marca un SUPER_ADMIN en un proyecto suyo. */
+  disponibleParaCopiar?: boolean;
   updatedAt?: string;
+}
+
+/** `GET /proyectos-ejemplo`: la ficha es lo único del original que ve quien no es su dueño. */
+export interface ProyectoEjemploResponse {
+  id: string;
+  nombreProyecto: string;
+  codigo: string | null;
+  descripcion: string | null;
+  totalGeneral: Decimal;
+  numeroApus: number;
+  numeroVersiones: number;
+  duracion: number | null;
+  duracionUnidad: "SEMANA" | "MES" | null;
+}
+
+/** `ESTRUCTURA`: la versión vigente, con las cantidades de obra en cero y sin cronograma. */
+export type ContenidoCopia = "TODO" | "ESTRUCTURA";
+
+/**
+ * Cuerpo de `POST /proyectos-ejemplo/{id}/copias` y `POST /proyectos/{id}/copias`: va siempre. Sin
+ * `nombre`, la copia lleva el del original; sin `contenido`, es `TODO`.
+ */
+export interface CopiarProyectoRequest {
+  nombre?: string;
+  contenido?: ContenidoCopia;
+}
+
+/** Los dos números hablan de la base central: al duplicar un proyecto propio son 0. */
+export interface CopiaProyectoResponse {
+  proyecto: ProyectoResponse;
+  preciosActualizados: number;
+  /** Insumos que conservan el precio del ejemplo porque no están en la base central. */
+  insumosSinBaseCentral: number;
 }
 
 // Asimetría real del backend, no error del frontend: `plazoUnidad` es `String`
@@ -125,44 +160,14 @@ export interface ProyectoEditarRequest {
   codigo?: string;
   descripcion?: string;
   anio?: number;
-  fechaInicio?: string;
+  /** Sin el campo no se toca; con `null` se borra. */
+  fechaInicio?: string | null;
   plazoEjecucion?: number;
   plazoUnidad?: string;
   direccionInstitucional: string;
   subdireccionInstitucional?: string;
-}
-
-export type TipoPlantilla = "SISTEMA" | "PERSONAL";
-
-export interface PlantillaProyectoResponse {
-  id: string;
-  nombre: string;
-  // Plan 044 del backend (V013): SISTEMA la gestiona SUPER_ADMIN y el usuario
-  // sólo la lee y la aplica; PERSONAL es del dueño.
-  tipo: TipoPlantilla;
-  descripcion?: string;
-  // JsonNode opaco: el backend no fija su forma, así que aquí es `unknown` y lo
-  // estrecha quien lo consuma. Inventarle una interfaz sería un contrato imaginario.
-  snapshotEstructura: unknown;
-  fechaCreacion: string;
-}
-
-/** Cuerpo de POST /proyectos/{proyectoId}/guardar-plantilla. `proyectoId` va en
- *  la ruta, nunca en el cuerpo, y el snapshot lo construye el backend. */
-export interface PlantillaProyectoCrearRequest {
-  nombre: string;
-  descripcion?: string;
-}
-
-export interface ProyectoDesdePlantillaRequest {
-  nombre: string;
-}
-
-/** POST /proyectos/desde-plantilla/{plantillaId}: 201 sin advertencias, 200 con
- *  ellas, y en ambos casos el proyecto viene envuelto. */
-export interface ProyectoDesdePlantillaResponse {
-  proyecto: ProyectoResponse;
-  advertencias?: AdvertenciaPlantillaResponse[];
+  /** Sin el campo no se toca. */
+  estado?: ProyectoResponse["estado"];
 }
 
 export interface FirmanteResponse {
@@ -180,6 +185,36 @@ export interface FirmanteCrearRequest {
   orden: number;
 }
 
+/** Decimales de cada paso del cálculo; `null` = sin redondear, si no de 2 a 5. */
+export interface ReglaRedondeo {
+  costoHora: number | null;
+  costoFila: number | null;
+  subtotales: number | null;
+  costoDirecto: number | null;
+  costoIndirecto: number | null;
+  /** El único paso que siempre se redondea. */
+  precioUnitario: number;
+  renglon: number | null;
+  /** Un 5 exacto al final: hacia arriba o al par. */
+  empates: "HALF_UP" | "HALF_EVEN";
+}
+
+export type CodigoPerfilRedondeo =
+  | "CADA_COSTO_A_2"
+  | "COSTO_HORA_Y_CADA_COSTO_A_2"
+  | "FILAS_A_4"
+  | "SOLO_PRECIO_FINAL"
+  | "ESCALONADO_4_3_2"
+  | "PRECIO_A_5";
+
+/** GET /config/perfiles-redondeo */
+export interface PerfilRedondeoResponse {
+  codigo: CodigoPerfilRedondeo;
+  nombre: string;
+  porDefecto: boolean;
+  reglaRedondeo: ReglaRedondeo;
+}
+
 export interface ParametrosProyectoResponse {
   proyectoId?: string;
   porcentajeHerramientaMenor: number;
@@ -194,6 +229,9 @@ export interface ParametrosProyectoResponse {
   enumerarApus: boolean;
   mensajeFooter?: string | null;
   modoCodigoRubro: "AUTOGENERADO" | "MANUAL";
+  reglaRedondeo: ReglaRedondeo;
+  /** Solo lectura: el backend lo deduce de la regla. */
+  perfilRedondeo: CodigoPerfilRedondeo | "PERSONALIZADO";
 }
 
 export interface ParametrosProyectoEditarRequest {
@@ -210,6 +248,8 @@ export interface ParametrosProyectoEditarRequest {
   enumerarApus?: boolean;
   mensajeFooter?: string;
   modoCodigoRubro?: "AUTOGENERADO" | "MANUAL";
+  /** Si se omite, el backend conserva la guardada; si se envía, van los ocho campos. */
+  reglaRedondeo?: ReglaRedondeo;
 }
 
 export type PoliticaOverridesCi = "PRESERVAR" | "RESTABLECER";
@@ -251,8 +291,9 @@ export interface InsumoResponse {
   descripcion: string;
   unidad: string;
   precioUnitario: number;
+  /** Desde cuándo rige el precio: solo cambia si cambia el precio. */
   fechaActualizacion: string;
-  /** «> 3 meses sin actualizar» (RNF-08): lo calcula el backend, no se deriva aquí. */
+  /** Precio de hace más de 90 días (RNF-08): lo calcula el backend, no se deriva aquí. */
   desactualizado: boolean;
 }
 
@@ -264,7 +305,10 @@ export interface InsumoCrearRequest {
   precioUnitario: number;
 }
 
+/** Sin `codigo` o sin `tipo`, ese dato no cambia. El tipo solo cambia si nada usa el insumo (409 `insumo-en-uso`). */
 export interface InsumoEditarRequest {
+  codigo?: string;
+  tipo?: TipoInsumo;
   descripcion: string;
   unidad: string;
   precioUnitario: number;
@@ -295,6 +339,8 @@ export interface InsumoBusquedaResponse {
   // pero eso es un parámetro de búsqueda, no el valor que vuelve.
   fuente: "CENTRAL" | "PROYECTO";
   baseNombre: string | null;
+  /** Solo en insumos centrales, si el proyecto ya tiene ese mismo insumo (tipo, descripción y unidad). */
+  enProyecto?: { precioUnitario: number; unidad: string };
 }
 
 export interface ImportResultadoResponse {
@@ -313,7 +359,18 @@ export interface CopiarBaseRequest {
 
 export interface CopiaBaseResultadoResponse {
   copiados: number;
+  /** Códigos, en la base, de los que el proyecto ya tenía. */
   omitidos: string[];
+  /** Los que entraron con otro código, porque el suyo es de otro insumo del proyecto. */
+  copiadosConOtroCodigo: InsumoConOtroCodigo[];
+  /** Los omitidos que el proyecto tiene con otro código. */
+  omitidosConOtroCodigo: InsumoConOtroCodigo[];
+}
+
+export interface InsumoConOtroCodigo {
+  codigoBase: string;
+  codigoProyecto: string;
+  descripcion: string;
 }
 
 export interface BaseInsumosResponse {
@@ -370,10 +427,15 @@ export interface ApuResponse {
   unidad: string;
   costoDirecto: number;
   costoTotal: number;
+  /** Costo total con los decimales de la regla de redondeo del proyecto. */
+  precioUnitario: number;
   /** Override del APU; ausente cuando hereda del proyecto. */
   porcentajeIndirecto?: number;
   /** Ausente cuando ni el APU ni el proyecto tienen un %CI configurado. */
   porcentajeIndirectoEfectivo?: number;
+  /** % de herramienta menor propio del APU; ausente cuando hereda el del proyecto. */
+  porcentajeHerramientaMenor?: number;
+  porcentajeHerramientaMenorEfectivo?: number;
   costoIndirecto: number;
   secciones: Array<{
     tipo: SeccionTipo;
@@ -406,6 +468,8 @@ export interface ApuResumenResponse {
   unidad: string;
   costoDirecto: number;
   costoTotal: number;
+  /** Costo total con los decimales de la regla de redondeo del proyecto. */
+  precioUnitario: number;
   vinculado: boolean;
 }
 
@@ -418,7 +482,8 @@ export interface ApuCrearRequest {
 
 // El record del backend es ApuPatchRequest(codigo, descripcion, unidad): no
 // añadir campos aquí. El %CI se edita con PATCH /apus/{id}/porcentaje-indirecto
-// y un decimal crudo como body (plan 054 §2).
+// y el de herramienta menor con PATCH /apus/{id}/porcentaje-herramienta-menor, los dos con un
+// decimal crudo como body (plan 054 §2).
 export interface ApuPatchRequest {
   codigo?: string;
   descripcion?: string;
@@ -433,7 +498,11 @@ export interface ApuDetalleCrearRequest {
   insumoId: string;
   cantidad: Decimal;
   rendimiento?: Decimal;
+  usarPrecio?: UsarPrecio;
 }
+
+/** Qué precio usa la fila si el proyecto ya tiene ese insumo con otro; sin él, el backend responde 409. */
+export type UsarPrecio = "PROYECTO" | "ELEGIDO";
 
 export interface ApuDetallePatchRequest {
   cantidad?: Decimal;
@@ -478,7 +547,14 @@ export interface ApuCalculoResponse {
   parametros: { hm: number; ciDefault: number | null; ciAplicado: number };
   secciones: ApuCalculoSeccion[];
   // No existe `cdAjustado`: un contract test del backend lo custodia.
-  resumen: { cd: number; ci: number; ct: number };
+  resumen: { cd: number; ci: number; ct: number; pu: number };
+}
+
+/** De qué documento publicado sale una plantilla del sistema (plan 062 del backend). Las demás no lo traen. */
+export interface OrigenPlantilla {
+  proyecto: string;
+  proceso: string;
+  apu: string;
 }
 
 export interface PlantillaApuResumenResponse {
@@ -487,14 +563,25 @@ export interface PlantillaApuResumenResponse {
   tipo: "SISTEMA" | "PERSONAL";
   descripcionRubro?: string;
   unidad?: string;
+  origen?: OrigenPlantilla;
   createdAt: string;
   updatedAt: string;
 }
 
 export interface AdvertenciaPlantillaResponse {
   insumoCodigo: string;
+  /**
+   * Sin precio: `no-existe-en-base-proyecto` y `codigo-de-otro-insumo`. Con precio:
+   * `insumo-con-codigo-derivado` e `insumo-con-otro-precio`.
+   */
   motivo: string;
   mensaje: string;
+  // Solo con `insumo-con-otro-precio`: el proyecto ya tenía el insumo y conserva su precio.
+  insumoDescripcion?: string;
+  insumoUnidad?: string;
+  codigoProyecto?: string;
+  precioProyecto?: number;
+  precioReferencia?: number;
 }
 
 export interface PlantillaApuCrearRequest {
@@ -515,6 +602,9 @@ export interface PlantillaApuDetalleResponse extends PlantillaApuResumenResponse
 export interface SnapshotPlantillaApuLinea {
   esHerramientaMenor?: boolean;
   insumoCodigo?: string;
+  /** Las plantillas guardadas antes del plan 053 del backend no los traen. */
+  insumoDescripcion?: string;
+  insumoUnidad?: string;
   cantidad?: Decimal | number;
   rendimiento?: Decimal | number;
 }
@@ -590,6 +680,7 @@ export interface PlantillaApuAdminResponse {
   tipo: "SISTEMA";
   usuarioId: number | null;
   descripcionRubro: string | null;
+  origen?: OrigenPlantilla;
   fechaCreacion: string;
 }
 
@@ -602,30 +693,6 @@ export interface PlantillaApuAdminResponse {
 export interface PlantillaApuAdminEditarRequest {
   nombre?: string;
   descripcionRubro?: string;
-}
-
-/**
- * `/admin/plantillas-proyecto` (plan 044 del backend). Mismo molde que
- * `/admin/plantillas-apu`, con `desdeProyectoId` y `descripcion`. La respuesta
- * no trae snapshot: el detalle sale de `GET /plantillas-proyecto/{id}`.
- */
-export interface PlantillaProyectoSistemaCrearRequest {
-  desdeProyectoId: string;
-  nombre: string;
-  descripcion?: string;
-}
-
-export interface PlantillaProyectoAdminResponse {
-  id: string;
-  nombre: string;
-  tipo: "SISTEMA";
-  descripcion: string | null;
-  fechaCreacion: string;
-}
-
-export interface PlantillaProyectoAdminEditarRequest {
-  nombre?: string;
-  descripcion?: string;
 }
 
 // ————— Presupuesto y versiones (§11) —————
@@ -702,7 +769,7 @@ export interface RubroPatchRequest {
 export interface ResumenComponentesResponse {
   /** Costo directo por componente (sin CI). */
   porComponente: Record<string, Decimal>;
-  /** CI y neto del truncamiento: `Σ porComponente + costoIndirecto == totalGeneral`. */
+  /** Costos indirectos: `Σ porComponente + costoIndirecto == totalGeneral`. */
   costoIndirecto: Decimal;
   totalGeneral: Decimal;
   ivaReferencial: Decimal;
@@ -749,7 +816,7 @@ export interface ValidacionPresupuestoResponse {
 // anterior a los planes de backend 026–030.
 //
 // Dos escalas conviven aquí: el dinero va a 6 decimales
-// (`totalGeneral`, `precioTotal`, …) y todo lo que es porcentaje o avance a 4
+// (`totalGeneral`, `precioTotal`, …) y todo lo que es porcentaje o avance a 8
 // (`pesoPonderado`, `avancePorPeriodo`, `desviacion`, `avanceFinal`).
 export type UnidadTiempo = "SEMANA" | "MES";
 
@@ -772,7 +839,7 @@ export interface ActividadCronogramaResponse {
   cantidad: Decimal;
   precioUnitario: Decimal;
   precioTotal: Decimal;
-  /** Porcentaje escala 4: 75,6757 se manda como `"75.6757"`, no como `0.756757`. */
+  /** Puntos de porcentaje, escala 8: 75,6757 se manda como `"75.67570000"`, no como `0.756757`. */
   pesoPonderado: Decimal;
   /**
    * Disperso: sólo los períodos asignados, con la clave 1-based como string.
@@ -780,7 +847,7 @@ export interface ActividadCronogramaResponse {
    */
   avancePorPeriodo: Record<string, Decimal>;
   segmentos: SegmentoResponse[];
-  /** `pesoPonderado − Σ avancePorPeriodo`, escala 4. */
+  /** `pesoPonderado − Σ avancePorPeriodo`, escala 8. */
   desviacion: Decimal;
 }
 
@@ -794,7 +861,7 @@ export interface CronogramaResponse {
   fechaRevision: string | null;
   estadoDistribucion: EstadoDistribucion;
   desactualizado: boolean;
-  /** Σ de todos los avances, escala 4. */
+  /** Σ de todos los avances, escala 8. */
   avanceFinal: Decimal;
   actividades: ActividadCronogramaResponse[];
   /** Array **denso** de largo `numeroPeriodos`: la posición 0 es el período 1. */

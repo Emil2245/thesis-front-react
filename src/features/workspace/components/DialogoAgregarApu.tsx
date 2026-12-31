@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useState, type RefObject } from "react";
-import { toast } from "sonner";
+import { useMemo, useState, type RefObject } from "react";
 
-import type { CapituloResponse, Page, PlantillaApuResumenResponse } from "@/api/contract";
+import type { CapituloResponse, PlantillaApuResumenResponse } from "@/api/contract";
 import { ApiError } from "@/api/problem";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,15 +13,15 @@ import {
 } from "@/components/ui/dialog";
 import { DialogoCapitulo } from "@/features/presupuesto/components/DialogoCapitulo";
 import { useCapituloMutaciones } from "@/features/presupuesto/hooks/useCapituloMutaciones";
-import {
-  usePlantillaDetalle,
-  useBusquedaPlantillas,
-} from "@/features/apu-editor/hooks/usePlantillas";
+import { useBuscadorPlantillas } from "@/features/apu-editor/hooks/useBuscadorPlantillas";
+import { usePlantillaDetalle } from "@/features/apu-editor/hooks/usePlantillas";
 import { useAgregarDesdePlantillas } from "@/features/presupuesto/hooks/useRubroMutaciones";
+import { avisarPlantillas } from "@/lib/avisarPlantillas";
 import { BuscadorFiltrosPlantillas } from "./agregar-apu/BuscadorFiltrosPlantillas";
 import { DetallePlantilla } from "./agregar-apu/DetallePlantilla";
 import { FormularioApuManualCompleto } from "./agregar-apu/FormularioApuManualCompleto";
 import { ListaPlantillas } from "./agregar-apu/ListaPlantillas";
+import { PlantillasElegidas } from "./agregar-apu/PlantillasElegidas";
 import { CAPITULO_AL_FINAL, aplanarCapitulos } from "./agregar-apu/capitulos";
 import { SelectorCapitulo } from "./agregar-apu/SelectorCapitulo";
 
@@ -35,17 +34,6 @@ interface DialogoAgregarApuProps {
   defaultCapituloId?: string;
   onCrearManualmente?: () => void;
   returnFocusRef?: RefObject<HTMLButtonElement | null>;
-}
-
-function useValorDebounced<T>(valor: T, esperaMs: number): T {
-  const [debounced, setDebounced] = useState(valor);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => setDebounced(valor), esperaMs);
-    return () => window.clearTimeout(timer);
-  }, [esperaMs, valor]);
-
-  return debounced;
 }
 
 function ordenarSeleccionVisual(
@@ -100,67 +88,23 @@ export function DialogoAgregarApu({
       ? defaultCapituloId
       : CAPITULO_AL_FINAL;
   const [capituloId, setCapituloId] = useState(capituloInicial);
-  const [busqueda, setBusqueda] = useState("");
-  const busquedaDebounced = useValorDebounced(busqueda.trim(), 300);
-  const [incluirSistema, setIncluirSistema] = useState(true);
-  const [incluirPersonal, setIncluirPersonal] = useState(true);
-  const [page, setPage] = useState(0);
+  const buscador = useBuscadorPlantillas();
   const [activa, setActiva] = useState<PlantillaApuResumenResponse | null>(null);
   const [seleccionadas, setSeleccionadas] = useState<PlantillaApuResumenResponse[]>([]);
   const [errorAgregar, setErrorAgregar] = useState<string | null>(null);
   const [modo, setModo] = useState<"plantillas" | "manual">("plantillas");
   const [crearCapituloAbierto, setCrearCapituloAbierto] = useState(false);
-  const [paginaAnterior, setPaginaAnterior] = useState<
-    Page<PlantillaApuResumenResponse> | undefined
-  >(undefined);
 
-  const tipos = useMemo(() => {
-    const fuentes: Array<"SISTEMA" | "PERSONAL"> = [];
-    if (incluirSistema) fuentes.push("SISTEMA");
-    if (incluirPersonal) fuentes.push("PERSONAL");
-    return fuentes;
-  }, [incluirPersonal, incluirSistema]);
-
-  const busquedaQuery = useBusquedaPlantillas({
-    q: busquedaDebounced || undefined,
-    tipos,
-    page,
-    size: 20,
-  });
   const detalleQuery = usePlantillaDetalle(activa?.id ?? null);
   const agregar = useAgregarDesdePlantillas(presupuestoId);
   const { crear: crearCapitulo } = useCapituloMutaciones(presupuestoId);
-  const paginaMostrada = busquedaQuery.data ?? paginaAnterior;
-  const plantillas = paginaMostrada?.contenido ?? [];
   const seleccionadasIds = useMemo(
     () => new Set(seleccionadas.map((plantilla) => plantilla.id)),
     [seleccionadas],
   );
 
-  const conservarPaginaActual = () => {
-    if (busquedaQuery.data) setPaginaAnterior(busquedaQuery.data);
-  };
-
-  const cambiarBusqueda = (valor: string) => {
-    conservarPaginaActual();
-    setBusqueda(valor);
-    setPage(0);
-  };
-
-  const cambiarFuente = (fuente: "SISTEMA" | "PERSONAL", activo: boolean) => {
-    conservarPaginaActual();
-    if (fuente === "SISTEMA") setIncluirSistema(activo);
-    else setIncluirPersonal(activo);
-    setPage(0);
-  };
-
-  const cambiarPagina = (siguiente: number) => {
-    conservarPaginaActual();
-    setPage(siguiente);
-  };
-
   const seleccionar = (id: string, checked: boolean, ordenVisual: string[]) => {
-    const plantilla = plantillas.find((item) => item.id === id);
+    const plantilla = buscador.plantillas.find((item) => item.id === id);
     if (!plantilla) return;
     setSeleccionadas((actuales) => {
       const sinActual = actuales.filter((item) => item.id !== id);
@@ -170,9 +114,6 @@ export function DialogoAgregarApu({
   };
 
   const agregarPlantillas = async () => {
-    const elegidas = seleccionadas.length > 0 ? seleccionadas : activa ? [activa] : [];
-    if (elegidas.length === 0) return;
-
     const plantillaIds = elegidas.map((plantilla) => plantilla.id);
     setErrorAgregar(null);
     try {
@@ -180,17 +121,11 @@ export function DialogoAgregarApu({
         ...(capituloId === CAPITULO_AL_FINAL ? {} : { capituloId }),
         plantillaIds,
       });
-      response.resultados.forEach((resultado) => {
-        if (resultado.advertencias.length === 0) return;
-        const mensajes = resultado.advertencias
-          .map((advertencia) => `${advertencia.insumoCodigo} — ${advertencia.mensaje}`)
-          .join("; ");
-        toast.warning(`${resultado.plantillaNombre}: ${mensajes}`);
-      });
-      toast.success(
+      avisarPlantillas(
         plantillaIds.length === 1
           ? "Plantilla agregada al presupuesto"
           : "Plantillas agregadas al presupuesto",
+        response.resultados,
       );
       onOpenChange(false);
     } catch (error) {
@@ -216,10 +151,8 @@ export function DialogoAgregarApu({
     }
   };
 
-  const ocultarResultados =
-    tipos.length > 0 &&
-    (busqueda !== busquedaDebounced || (busquedaQuery.isFetching && !busquedaQuery.data));
-  const puedeAgregar = seleccionadas.length > 0 || activa !== null;
+  const sinCapitulos = opcionesCapitulo.length === 0;
+  const elegidas = seleccionadas.length > 0 ? seleccionadas : activa ? [activa] : [];
 
   return (
     <Dialog
@@ -231,8 +164,8 @@ export function DialogoAgregarApu({
       <DialogContent
         className={
           modo === "plantillas"
-            ? "max-h-[calc(100vh-2rem)] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden sm:max-w-4xl"
-            : "max-h-[calc(100vh-2rem)] grid-rows-[auto_minmax(0,1fr)] overflow-hidden sm:max-w-4xl"
+            ? "grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden sm:max-w-4xl"
+            : "grid-rows-[auto_minmax(0,1fr)] overflow-hidden sm:max-w-4xl"
         }
         onCloseAutoFocus={(event) => {
           if (!returnFocusRef?.current) return;
@@ -263,14 +196,7 @@ export function DialogoAgregarApu({
           <>
             <div className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)_auto] gap-4 overflow-hidden py-1">
               <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(15rem,0.7fr)] md:items-end">
-                <BuscadorFiltrosPlantillas
-                  busqueda={busqueda}
-                  onBusquedaChange={cambiarBusqueda}
-                  sistema={incluirSistema}
-                  onSistemaChange={(activo) => cambiarFuente("SISTEMA", activo)}
-                  personal={incluirPersonal}
-                  onPersonalChange={(activo) => cambiarFuente("PERSONAL", activo)}
-                />
+                <BuscadorFiltrosPlantillas buscador={buscador} />
                 <SelectorCapitulo
                   opciones={opcionesCapitulo}
                   value={capituloId}
@@ -281,22 +207,13 @@ export function DialogoAgregarApu({
 
               <div className="grid min-h-0 gap-4 overflow-hidden md:grid-cols-2">
                 <ListaPlantillas
-                  plantillas={plantillas}
+                  buscador={buscador}
                   activaId={activa?.id ?? null}
-                  seleccionadas={seleccionadasIds}
-                  onActivar={(id) => {
-                    const plantilla = plantillas.find((item) => item.id === id);
-                    if (plantilla) setActiva(plantilla);
+                  onActivar={(plantilla) => {
+                    setActiva(plantilla);
                     setErrorAgregar(null);
                   }}
-                  onSeleccionar={seleccionar}
-                  cargando={busquedaQuery.isFetching}
-                  ocultarResultados={ocultarResultados}
-                  error={busquedaQuery.isError}
-                  sinFuentes={tipos.length === 0}
-                  page={page}
-                  totalPaginas={paginaMostrada?.totalPaginas ?? 0}
-                  onPageChange={cambiarPagina}
+                  seleccion={{ ids: seleccionadasIds, onCambiar: seleccionar }}
                 />
                 <DetallePlantilla
                   detalle={detalleQuery.data}
@@ -305,6 +222,15 @@ export function DialogoAgregarApu({
                   hayActiva={activa !== null}
                 />
               </div>
+
+              <PlantillasElegidas
+                elegidas={seleccionadas}
+                activa={activa}
+                sinCapitulos={sinCapitulos}
+                onQuitar={(id) =>
+                  setSeleccionadas((actuales) => actuales.filter((item) => item.id !== id))
+                }
+              />
 
               {errorAgregar ? (
                 <p
@@ -325,7 +251,7 @@ export function DialogoAgregarApu({
                   onCrearManualmente?.();
                   setModo("manual");
                 }}
-                disabled={agregar.isPending}
+                disabled={sinCapitulos || agregar.isPending}
               >
                 Crear manualmente
               </Button>
@@ -341,7 +267,7 @@ export function DialogoAgregarApu({
                 <Button
                   type="button"
                   onClick={agregarPlantillas}
-                  disabled={!puedeAgregar || agregar.isPending}
+                  disabled={sinCapitulos || elegidas.length === 0 || agregar.isPending}
                   aria-label="Agregar plantillas"
                 >
                   {agregar.isPending ? "Agregando…" : "Agregar"}

@@ -23,6 +23,11 @@ El total del APU se arma así: **Costo Directo** (la suma de los cuatro bloques 
 costos por hora de la mano de obra y del equipo **no se calculan aquí**: entran ya hechos en el
 catálogo de insumos (§3).
 
+El **precio unitario** del rubro en el presupuesto es el Costo Total redondeado. Con la regla inicial,
+el costo de cada fila, la Herramienta Menor y el Costo Indirecto se redondean a **2 decimales**, y el
+Costo Total y el precio unitario son el mismo número. Cada proyecto puede elegir otra regla (§2.4);
+si con ella los dos números son distintos, el APU muestra ambos.
+
 ---
 
 ## 4.1 Ver y buscar los APUs de la versión <!-- P-19 · S-20 -->
@@ -40,8 +45,8 @@ catálogo de insumos (§3).
 
    ![La lista de APUs de la versión](../img/04-apu/01-lista.png)
 
-   La tabla muestra **Código**, **Descripción**, **Unidad**, **CD** (costo directo) y **CT**
-   (costo total). Un icono de enlace junto al **CT** indica que el APU ya está vinculado a un ítem
+   La tabla muestra **Código**, **Descripción**, **Unidad**, **CD** (costo directo) y
+   **Precio unitario**. Un icono de enlace junto al precio indica que el APU ya está vinculado a un ítem
    del presupuesto.
 
 2. Escribe en **Buscar por código o descripción…** para filtrar la lista.
@@ -96,15 +101,24 @@ eliminar cualquiera.
    | Descripción | Sí                | Texto                                                                                                                                                  |
    | Unidad      | Sí                | Texto, por ejemplo **m3**, **m2**, **u**                                                                                                               |
 
-3. **Desde plantilla.** Cambia a la pestaña **Desde plantilla** y elige una de la lista (cada una
-   dice si es del **Sistema** o **Personal**). La **Descripción** y la **Unidad** se rellenan con
-   las de la plantilla y puedes cambiarlas. Aparece el aviso _"Los valores son referenciales y
-   deben revisarse"_.
+3. **Desde plantilla.** Cambia a la pestaña **Desde plantilla**, busca la que necesitas y púlsala.
+   La **Descripción** y la **Unidad** se rellenan con las de la plantilla y puedes cambiarlas.
+   Aparece el aviso _"Los valores son referenciales y deben revisarse"_. Si vuelves a **Desde cero**,
+   el APU se crea vacío, sin la plantilla.
 
    ![Diálogo Nuevo APU, desde plantilla](../img/04-apu/04-nuevo-apu-plantilla.png)
 
-   La plantilla trae los insumos, las cantidades y los rendimientos, **no los precios**: estos se
-   toman de la base de insumos de tu proyecto (§3).
+   - El sistema trae cientos de plantillas, sacadas de los APUs de obras publicadas. Cada una dice
+     de qué obra sale, por ejemplo **Cubiertas UPEC**. Fíjate en ese dato si dos se llaman igual:
+     no llevan los mismos insumos.
+   - Basta el comienzo de cada palabra: _"excav"_ encuentra _"excavación"_ y _"110"_, _"110mm"_. Si
+     escribes varias, el nombre debe tenerlas todas. Con un guion delante la excluyes:
+     _"hormigón -losa"_.
+   - Para ver solo las tuyas, desmarca **Sistema**.
+
+   La plantilla trae los insumos, las cantidades y los rendimientos, **no los precios**. Si tu
+   proyecto ya tiene un insumo, se usa con el precio que le pusiste; si no lo tiene, se copia de la
+   base de insumos (§3).
 
 4. Pulsa **Crear APU**. Se abre el editor del APU nuevo (§4.3).
 
@@ -113,12 +127,22 @@ eliminar cualquiera.
 > plantillas** (una o varias a la vez, con búsqueda y la casilla **Incluir plantillas del
 > sistema**). Ahí además eliges el **Capítulo de destino**; por defecto va **Al final (última
 > hoja)**. El APU que se crea desde ahí queda ya vinculado a un ítem del presupuesto.
+>
+> Las plantillas que marcas quedan anotadas debajo de la lista, aunque cambies la búsqueda; la **X**
+> quita una. Entran con **cantidad 1**: pon la real en **Presupuesto** (§5.2). Si el presupuesto no
+> tiene capítulos, crea uno antes (§5.1).
 
 **Si algo sale mal**
 
 - _"El código ya existe"_ → otro APU de la misma versión usa ese código; escribe otro.
-- _"Plantilla aplicada con N advertencia(s)"_ → la plantilla se aplicó, pero el aviso detalla
-  los puntos a revisar. Revísalos en el editor.
+- _"Insumos: 2 sin precio · 1 con otro precio · 3 con otro código"_ → la plantilla se aplicó. El aviso
+  se cierra solo; **Ver detalle** abre la lista:
+  - **Sin precio**: esas filas quedaron en cero. Complétalas en el editor.
+  - **Con otro precio**: se usó el de tu proyecto, y ves también el de la base de insumos. Si
+    prefieres otro, edita el insumo en tu proyecto (§3.2); cambia en todos los APUs que lo usan.
+  - **Con otro código**: no tienes que hacer nada. En tu proyecto ese código ya era de otro insumo, y
+    el de la plantilla entró con un número añadido, por ejemplo _REV-C (2)_.
+- _"No hay plantillas con «…»"_ → prueba con otras palabras o con menos.
 - _"Error al crear APU"_, con el motivo que da el servidor → corrige lo que indica y repite.
 
 **Al terminar:** el APU existe en la versión, con sus cuatro bloques y la fila de Herramienta
@@ -141,6 +165,8 @@ Menor, y entras directamente a editarlo.
 
    ![El editor de APU](../img/04-apu/05-editor.png)
 
+   **Lo que se puede cambiar está dentro de un campo con borde**; lo demás es calculado.
+
 2. Para cambiar el encabezado, pulsa **Editar encabezado**, modifica **Código**, **Descripción** o
    **Unidad** y pulsa **Guardar** (o **Cancelar**).
 
@@ -158,28 +184,36 @@ Menor, y entras directamente a editarlo.
 
    ![Selector de insumo, en Combinada](../img/04-apu/07-selector-combinada.png)
 
-   La fila entra con el precio del insumo y la etiqueta **Heredado** (§4.4).
+   La fila entra con el precio del insumo (§4.4). Si tu proyecto ya
+   tiene ese mismo insumo con otro precio, el sistema te pregunta cuál usar. Si el código ya es de
+   otro insumo, o está en otra unidad, el que elegiste se agrega con un código como _EQ-0001 (2)_.
 
-4. Para cambiar una cantidad o un rendimiento, pulsa el valor en la fila, escribe el nuevo y
+4. Para cambiar un valor, pulsa su campo en la fila, escribe el nuevo y
    confirma con **Enter** o saliendo del campo. **Esc** cancela. El sistema recalcula el APU en
    cuanto guardas.
 
-   | Columna     | Bloques                | Qué se escribe                                               | Si es inválido           |
-   | ----------- | ---------------------- | ------------------------------------------------------------ | ------------------------ |
-   | Cantidad    | los cuatro             | Número mayor que 0; admite fracciones (por ejemplo 0.10)     | _"Debe ser mayor que 0"_ |
-   | Rendimiento | Equipo, Mano de obra   | Número mayor que 0. Lo escribes tú; el sistema no lo calcula | _"Debe ser mayor que 0"_ |
-   | Precio      | Materiales, Transporte | Ver §4.4                                                     | Ver §4.4                 |
+   | Columna     | Bloques              | Qué se escribe                                               | Si es inválido           |
+   | ----------- | -------------------- | ------------------------------------------------------------ | ------------------------ |
+   | Cantidad    | los cuatro           | Número mayor que 0; admite fracciones (por ejemplo 0.10)     | _"Debe ser mayor que 0"_ |
+   | Rendimiento | Equipo, Mano de obra | Número mayor que 0. Lo escribes tú; el sistema no lo calcula | _"Debe ser mayor que 0"_ |
+   | Tarifa/hr   | Equipo               | Ver §4.4                                                     | Ver §4.4                 |
+   | Jornal/hr   | Mano de obra         | Ver §4.4                                                     | Ver §4.4                 |
+   | Precio      | Materiales           | Ver §4.4                                                     | Ver §4.4                 |
+   | Tarifa      | Transporte           | Ver §4.4                                                     | Ver §4.4                 |
 
-   Los valores calculados (**Costo/hora**, **Costo**) no se escriben: salen de los anteriores.
+   Los valores calculados (**Costo hora**, **Costo**) no se escriben: salen de los anteriores.
 
-5. Para reordenar las filas de un bloque, usa las flechas **Subir fila** y **Bajar fila**, arrastra
-   la fila por el asa de la izquierda, o pulsa el botón derecho sobre ella.
+5. Para reordenar las filas de un bloque, arrastra la fila por el asa de la izquierda, o usa **Subir
+   fila** y **Bajar fila** en su menú **⋯**. El botón derecho sobre la fila abre el mismo menú.
 
-6. Para quitar una fila, pulsa el icono de papelera (**Eliminar fila**). Se elimina al instante.
+6. Para quitar una fila, pulsa **Eliminar fila** en su menú **⋯**. Se elimina al instante.
 
 > **La fila de Herramienta Menor.** Aparece sola en el bloque Equipo, vale _%HM × Subtotal de Mano
 > de obra_ y se recalcula cuando cambia la mano de obra. No tiene cantidad, rendimiento ni precio
 > editables y no se puede eliminar; **sí puedes moverla** de lugar dentro del bloque.
+>
+> El porcentaje es el del proyecto. Si un APU necesita otro, cámbialo en el pie del editor, en
+> **% Herramienta menor**; deja el campo vacío para volver a usar el del proyecto.
 
 **Si algo sale mal**
 
@@ -201,25 +235,23 @@ Menor, y entras directamente a editarlo.
 
 **Antes de empezar**
 
-- Tener un APU abierto con al menos una fila de Materiales o Transporte (§4.3).
+- Tener un APU abierto con al menos una fila de insumo (§4.3).
 
-Cada fila de **Materiales** y **Transporte** muestra su **Precio** y una etiqueta que dice de dónde
-viene:
+El precio de una fila (tarifa, jornal o precio, según el bloque) puede venir de dos sitios:
 
-| Etiqueta     | Significado                                                                                                         |
-| ------------ | ------------------------------------------------------------------------------------------------------------------- |
-| **Heredado** | La fila usa el precio actual del insumo en la base del proyecto. Si el insumo cambia (§3.2), la fila cambia con él. |
-| **Manual**   | Escribiste un precio propio solo para esta fila. El insumo no cambia.                                               |
+| Origen       | Cómo se ve en el editor                   | Significado                                                                                                         |
+| ------------ | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| **Heredado** | Campo con borde gris                      | La fila usa el precio actual del insumo en la base del proyecto. Si el insumo cambia (§3.2), la fila cambia con él. |
+| **Manual**   | Campo con borde amarillo y una flecha (↺) | Escribiste un precio propio solo para esta fila. El insumo no cambia.                                               |
 
 **Pasos**
 
-1. Pulsa el **Precio** de la fila, escribe el valor y confirma. La etiqueta pasa a **Manual**.
+1. Pulsa el precio de la fila, escribe el valor y confirma. El borde pasa a amarillo.
 
    El precio admite como máximo **2 decimales**. Si el insumo se importó con más, la celda lo
    muestra recortado; si no lo tocas, se conserva el exacto.
 
-2. Para volver al precio del insumo, pulsa **Restaurar** junto a la etiqueta **Manual**. La fila
-   vuelve a **Heredado**.
+2. Para volver al precio del insumo, pulsa la flecha **↺** que está junto al campo.
 
    Dejar el precio vacío y confirmar también restaura la herencia.
 
@@ -231,7 +263,8 @@ viene:
 **Al terminar:** la fila usa el precio que elegiste, o vuelve a seguir al insumo.
 
 > **Para bajar costos de toda la obra** no hace falta tocar fila por fila: edita el precio del
-> insumo en **Insumos** (§3.2) y todas las filas **Heredado** lo toman de inmediato.
+> insumo en **Insumos** (§3.2), o con el lápiz de la pestaña **Insumos** del **Workspace** (§4.9), y
+> todas las filas con el precio heredado lo toman de inmediato.
 
 ---
 
@@ -247,8 +280,8 @@ _Permitir CI individual por APU_** (**Parámetros**, §2.4).
 
 **Pasos**
 
-1. En la tarjeta **Costo unitario**, pulsa el lápiz junto a **% CI** (**Editar porcentaje de
-   indirectos**). Si el proyecto no tiene activado ese interruptor, el lápiz no aparece.
+1. En la tarjeta **Costo unitario**, pulsa el campo de **% CI**. Si el proyecto no tiene activado
+   ese interruptor, el porcentaje se ve sin borde y no se puede cambiar.
 
    ![Editando el porcentaje de indirectos](../img/04-apu/09-ci-editar.png)
 
@@ -286,7 +319,7 @@ proyecto no cambia.
 
 **Pasos**
 
-1. En el editor, pulsa **Guardar como plantilla**.
+1. En el editor, pulsa **Guardar como plantilla**, arriba, junto a **Editar encabezado**.
 
    ![Diálogo Guardar como plantilla](../img/04-apu/12-guardar-plantilla.png)
 
@@ -302,8 +335,15 @@ proyecto no cambia.
 
    ![Pantalla Plantillas APU](../img/04-apu/13-plantillas-apu.png)
 
-   **Personales** lista las tuyas; **Sistema**, las que publica el administrador, solo de
-   consulta. Por cada una:
+   **Personales** lista las tuyas.
+
+   ![Pestaña Sistema de Plantillas APU](../img/04-apu/14-plantillas-sistema.png)
+
+   **Sistema** lista las que trae la plataforma y las que publica el administrador, solo de
+   consulta. Tiene buscador, va por páginas y en **Origen** dice de qué obra sale cada una; deja el
+   ratón encima para ver el proceso y el número del APU.
+
+   Por cada plantilla:
 
    - **Ver plantilla** (ojo) muestra su contenido.
    - **Renombrar plantilla** (lápiz), solo en las personales: escribe el nombre nuevo y confirma con
@@ -338,7 +378,8 @@ proyecto no cambia.
 
 2. El diálogo muestra el **%HM** y el **%CI aplicado** arriba, y, por cada bloque (**M · Equipo**,
    **N · Mano de obra**, **O · Materiales**, **P · Transporte**), cada fila con **su operación y su
-   resultado**, y el subtotal del bloque. Al final, **CD**, **CI** y **CT**.
+   resultado**, y el subtotal del bloque. Al final, **CD**, **CI** y **CT**, y el
+   **Precio unitario** si no es igual al **CT**.
 
    Sirve para comprobar de dónde sale cada número: por ejemplo, una fila de Equipo se lee como
    _cantidad × tarifa × rendimiento_.
@@ -377,3 +418,28 @@ documento Word (§7).
 - _"No se pudo guardar la especificación técnica"_ → inténtalo de nuevo.
 
 **Al terminar:** la especificación queda guardada con el APU.
+
+---
+
+## 4.9 Editar un APU y sus insumos desde el Workspace <!-- P-14, P-21, P-22 · S-15, S-22 -->
+
+**Quién puede hacerlo:** cualquier usuario con sesión iniciada.
+
+**Antes de empezar**
+
+- Tener el proyecto abierto en **Workspace** y pulsar un rubro del presupuesto.
+
+**Pasos**
+
+1. **Solo en este APU.** En la pestaña **APU**, pulsa **Editar APU**. Se abre el mismo editor de §4.3
+   en un diálogo, con el precio unitario siempre a la vista abajo. La especificación técnica se
+   escribe en su propia pestaña.
+
+2. **En todo el proyecto.** En la pestaña **Insumos** ves cada insumo del APU con su precio y su
+   origen: **Heredado** o **Manual**. Pulsa el lápiz de una fila para editar el insumo.
+
+   Antes de guardar, el diálogo dice en cuántos APU se usa y en cuántos se aplicará el precio nuevo,
+   **contando todas las versiones del proyecto**. Los que tienen precio manual no cambian. Los demás
+   proyectos y las bases centrales tampoco.
+
+**Al terminar:** el APU, el presupuesto y el cronograma se recalculan solos.

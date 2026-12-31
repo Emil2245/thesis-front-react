@@ -30,7 +30,7 @@ describe("useCronogramaVistas — contrato de lectura", () => {
       { inicio: 2, fin: 2 },
       { inicio: 4, fin: 4 },
     ]);
-    expect(vistas?.valorizado.periodos[0].porcentajeParcial).toBe("4.9550");
+    expect(vistas?.valorizado.periodos[0].porcentajeParcial).toBe("4.95500000");
     expect(vistas?.valorizado.totales.montoTotalGeneral).toBe("18500.000000");
     expect(vistas?.curvaS.puntos[3].montoAcumulado).toBe("18500.000000");
 

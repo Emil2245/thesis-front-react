@@ -41,4 +41,11 @@ describe("FilaCapitulo", () => {
       "true",
     );
   });
+
+  it("cada acción tiene su propio icono", () => {
+    renderFila(false);
+    const iconos = [...document.querySelectorAll("button[title] svg")].map((svg) => svg.innerHTML);
+    expect(iconos).toHaveLength(5);
+    expect(new Set(iconos).size).toBe(5);
+  });
 });

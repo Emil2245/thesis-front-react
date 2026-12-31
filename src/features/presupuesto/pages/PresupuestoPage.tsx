@@ -1,5 +1,6 @@
 import { useState, useCallback, useMemo } from "react";
-import { useVersionActiva } from "@/shell/contexto";
+import { useProyectoActivoId, useVersionActiva } from "@/shell/contexto";
+import { useReglaRedondeo } from "@/features/proyectos/hooks/useParametros";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EncabezadoPagina } from "@/components/comunes/EncabezadoPagina";
@@ -24,6 +25,7 @@ export function PresupuestoPage() {
   // pantalla vacía en la primera carga.
   const { presupuestoId } = useVersionActiva();
   const versionId = presupuestoId ?? "";
+  const regla = useReglaRedondeo(useProyectoActivoId());
 
   const { data: presupuesto, isLoading } = usePresupuesto(versionId);
   const { data: resumen, isLoading: resumenLoading } = useResumen(versionId);
@@ -31,6 +33,8 @@ export function PresupuestoPage() {
 
   const { crear, editar, mover, eliminar } = useCapituloMutaciones(versionId);
   const { agregar, actualizarCantidad, eliminar: eliminarRubro } = useRubroMutaciones(versionId);
+  // La mutación es un objeto nuevo en cada pintado; `mutate`, no.
+  const { mutate: guardarCantidad } = actualizarCantidad;
 
   const [dialogo, setDialogo] = useState<
     | {
@@ -42,6 +46,10 @@ export function PresupuestoPage() {
     | { type: "eliminar-rubro"; capituloId: string; rubroId: string }
     | null
   >(null);
+
+  const handleAgregarSub = useCallback((padreId: string) => {
+    setDialogo({ type: "crear", padreId });
+  }, []);
 
   const handleEditarCapitulo = useCallback((capitulo: CapituloResponse) => {
     setDialogo({ type: "editar", capitulo });
@@ -103,9 +111,9 @@ export function PresupuestoPage() {
 
   const handleCantidadChange = useCallback(
     (capituloId: string, rubroId: string, cantidad: string) => {
-      actualizarCantidad.mutate({ capituloId, rubroId, cantidad });
+      guardarCantidad({ capituloId, rubroId, cantidad });
     },
-    [actualizarCantidad],
+    [guardarCantidad],
   );
 
   const handleEliminarRubro = useCallback((capituloId: string, rubroId: string) => {
@@ -162,7 +170,8 @@ export function PresupuestoPage() {
 
       <ArbolPresupuesto
         presupuesto={presupuesto}
-        onAgregarSub={(padreId) => setDialogo({ type: "crear", padreId })}
+        regla={regla}
+        onAgregarSub={handleAgregarSub}
         onEditarCapitulo={handleEditarCapitulo}
         onEliminarCapitulo={handleEliminarCapitulo}
         onMoverCapitulo={handleMoverCapitulo}

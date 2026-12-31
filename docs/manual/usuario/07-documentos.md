@@ -110,24 +110,26 @@ problema, **apaga el botón** y te dice cuál es; no hay forma de forzarlo.
 
 **Pasos**
 
-1. Si el **presupuesto** tiene ítems con problemas, un aviso rojo, **El presupuesto no puede
-   exportarse**, abre la pantalla con las listas de ítems afectados. Es la misma comprobación que
-   ves en **Presupuesto** (§5.5).
+1. Si al **presupuesto** le falta algo, un aviso rojo, **El presupuesto no puede exportarse**, abre
+   la pantalla. Dice cuántos rubros fallan y por qué, y cada motivo lleva un enlace a donde se
+   arregla:
 
-   | Motivo                                 | Qué hacer                               |
-   | -------------------------------------- | --------------------------------------- |
-   | **Rubros con precio unitario cero**    | Completa el APU del ítem (§4.3)         |
-   | **Rubros con cantidad cero**           | Pon la cantidad de obra del ítem (§5.2) |
-   | **Rubros sin actividad en cronograma** | Revisa el cronograma (§6)               |
+   | Motivo                          | Enlace                   | Qué hacer                               |
+   | ------------------------------- | ------------------------ | --------------------------------------- |
+   | Precio unitario cero            | **Completar los APUs**   | Completa el APU del ítem (§4.3)         |
+   | Filas sin insumo y con precio 0 | **Completar los APUs**   | Completa esas filas del APU (§4.3)      |
+   | Cantidad cero                   | **Poner las cantidades** | Pon la cantidad de obra del ítem (§5.2) |
+   | Sin actividad en el cronograma  | **Abrir el cronograma**  | Revisa el cronograma (§6)               |
+   | Falta el cronograma             | **Crear el cronograma**  | Crea el cronograma (§6)                 |
 
-   Mientras ese aviso esté, **Descargar** (especificaciones técnicas) también queda apagado. Cada
-   documento, además, puede mostrar su propio aviso rojo, **No se puede descargar presupuesto** (o
-   **APUs**), con el motivo y los ítems afectados.
+   Debajo salen los 10 primeros rubros, en el orden del presupuesto, y cuántos más hay. Mientras ese
+   aviso esté, **Descargar** (especificaciones técnicas) y los documentos afectados quedan apagados.
 
 2. Si el **cronograma** no está completo, el bloque **Cronograma valorizado** lo explica.
 
    El aviso nombra las actividades que faltan por asignar y el enlace **Abrir el cronograma** te
-   lleva a la pantalla de §6 para completarlas. Un cronograma en **borrador** no se exporta (§6.4).
+   lleva a la pantalla de §6 para completarlas. Si todavía no hay cronograma, el enlace es **Crear el
+   cronograma**. Un cronograma en **borrador** no se exporta (§6.4).
 
 3. Un **aviso amarillo** (**Avisos**) no bloquea: por ejemplo, avisa de que el cronograma está
    **desactualizado** (§6.6) y aun así deja descargar.

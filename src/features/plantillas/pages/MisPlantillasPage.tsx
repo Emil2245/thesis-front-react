@@ -1,15 +1,17 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   usePlantillas,
   usePlantillaDetalle,
   useRenombrarPlantilla,
   useEliminarPlantilla,
 } from "@/features/apu-editor/hooks/usePlantillas";
+import { useBuscadorPlantillas } from "@/features/apu-editor/hooks/useBuscadorPlantillas";
 import { DetallePlantilla } from "@/features/workspace/components/agregar-apu/DetallePlantilla";
 import { CargandoTabla } from "@/components/comunes/CargandoTabla";
 import { EstadoVacio } from "@/components/comunes/EstadoVacio";
+import { PaginacionTabla } from "@/components/comunes/PaginacionTabla";
 import { ConfirmarDestructivo } from "@/components/comunes/ConfirmarDestructivo";
-import { InsigniaOrigen } from "@/components/comunes/InsigniaOrigen";
+import { InsigniaOrigen, ObraDeOrigen } from "@/components/comunes/InsigniaOrigen";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -42,7 +44,6 @@ import { EyeIcon, PencilIcon, Trash2Icon, SaveIcon, XIcon } from "lucide-react";
  */
 export function MisPlantillasPage() {
   const personales = usePlantillas("PERSONAL");
-  const sistema = usePlantillas("SISTEMA");
   const [previewId, setPreviewId] = useState<string | null>(null);
 
   return (
@@ -67,16 +68,7 @@ export function MisPlantillasPage() {
           )}
         </TabsContent>
         <TabsContent value="sistema">
-          {sistema.isPending ? (
-            <CargandoTabla />
-          ) : !sistema.data?.length ? (
-            <EstadoVacio
-              titulo="No hay plantillas del sistema"
-              descripcion="El administrador todavía no ha publicado plantillas."
-            />
-          ) : (
-            <TablaPlantillas plantillas={sistema.data} onVer={setPreviewId} />
-          )}
+          <PlantillasSistema onVer={setPreviewId} />
         </TabsContent>
       </Tabs>
 
@@ -85,14 +77,66 @@ export function MisPlantillasPage() {
   );
 }
 
+/** Son cientos: se buscan y se ven por páginas, y no se piden hasta abrir la pestaña. */
+function PlantillasSistema({ onVer }: { onVer: (id: string) => void }) {
+  const buscador = useBuscadorPlantillas(["SISTEMA"]);
+  const { busqueda, plantillas, page, totalPaginas } = buscador;
+
+  return (
+    <div className="space-y-4">
+      <Input
+        type="search"
+        aria-label="Buscar plantillas del sistema"
+        placeholder="Buscar por nombre…"
+        className="max-w-sm"
+        value={busqueda}
+        onChange={(e) => buscador.cambiarBusqueda(e.target.value)}
+      />
+      {buscador.error ? (
+        <EstadoVacio
+          titulo="No se pudieron cargar las plantillas"
+          descripcion="Intenta de nuevo en un momento."
+        />
+      ) : (buscador.ocultarResultados || buscador.cargando) && plantillas.length === 0 ? (
+        <CargandoTabla />
+      ) : plantillas.length === 0 ? (
+        busqueda.trim() ? (
+          <EstadoVacio titulo="Sin resultados" descripcion={buscador.mensajeVacio} />
+        ) : (
+          <EstadoVacio
+            titulo="No hay plantillas del sistema"
+            descripcion="El administrador todavía no ha publicado plantillas."
+          />
+        )
+      ) : (
+        <TablaPlantillas
+          plantillas={plantillas}
+          onVer={onVer}
+          pie={
+            totalPaginas > 1 ? (
+              <PaginacionTabla
+                page={page}
+                totalPaginas={totalPaginas}
+                onCambiar={buscador.cambiarPagina}
+              />
+            ) : undefined
+          }
+        />
+      )}
+    </div>
+  );
+}
+
 function TablaPlantillas({
   plantillas,
   onVer,
   editable = false,
+  pie,
 }: {
   plantillas: PlantillaApuResumenResponse[];
   onVer: (id: string) => void;
   editable?: boolean;
+  pie?: ReactNode;
 }) {
   const eliminar = useEliminarPlantilla();
   const renombrar = useRenombrarPlantilla();
@@ -114,7 +158,7 @@ function TablaPlantillas({
   };
 
   return (
-    <TarjetaTabla>
+    <TarjetaTabla pie={pie}>
       <Table>
         <TableHeader>
           <TableRow>
@@ -128,7 +172,7 @@ function TablaPlantillas({
         <TableBody>
           {plantillas.map((p) => (
             <TableRow key={p.id}>
-              <TableCell className="font-medium">
+              <TableCell className="font-medium whitespace-normal">
                 {renombrarId === p.id ? (
                   <div className="flex items-center gap-1">
                     <Input
@@ -169,11 +213,14 @@ function TablaPlantillas({
                   p.nombre
                 )}
               </TableCell>
-              <TableCell className="text-sm text-muted-foreground">
-                {p.descripcionRubro ?? "—"}
+              <TableCell className="text-sm whitespace-normal text-muted-foreground">
+                {p.descripcionRubro || "—"}
               </TableCell>
               <TableCell>
-                <InsigniaOrigen tipo={p.tipo} />
+                <span className="flex items-center gap-2">
+                  <InsigniaOrigen tipo={p.tipo} />
+                  {p.origen ? <ObraDeOrigen origen={p.origen} /> : null}
+                </span>
               </TableCell>
               <TableCell className="text-sm text-muted-foreground">
                 {new Date(p.createdAt).toLocaleDateString()}

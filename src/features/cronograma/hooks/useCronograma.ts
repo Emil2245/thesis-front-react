@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { getValidado, postValidado, putValidado, patchValidado } from "@/api/request";
 import { invalidarDerivadosDePresupuesto } from "@/api/invalidacion";
 import { qk } from "@/api/queryKeys";
@@ -23,6 +23,13 @@ import { notificarError } from "@/lib/manejoErrores";
  */
 const es = (err: unknown, codigo: ProblemType): boolean =>
   err instanceof ApiError && err.is(codigo);
+
+/** Lo que falta o se avisa antes de descargar depende del estado del cronograma. */
+function renovarComprobacionPrevia(qc: QueryClient, presupuestoId: string) {
+  for (const previa of ["export-cronograma", "documentos"]) {
+    void qc.invalidateQueries({ queryKey: [...qk.presupuesto(presupuestoId), previa] });
+  }
+}
 
 /** 404 = «este presupuesto todavía no tiene cronograma», que es un estado de
  * la página, no un fallo. Cualquier otro error sí sube. */
@@ -77,6 +84,7 @@ export function useConfigurarCronograma(
     onSuccess: (data) => {
       qc.setQueryData(qk.cronograma(presupuestoId), data);
       void qc.invalidateQueries({ queryKey: qk.cronogramaVistas(cronogramaId) });
+      renovarComprobacionPrevia(qc, presupuestoId);
       toast.success("Cronograma actualizado");
     },
     onError: (err) => {
@@ -129,6 +137,7 @@ export function useRevisarCronograma(cronogramaId: string, presupuestoId: string
     onSuccess: (data) => {
       qc.setQueryData(qk.cronograma(presupuestoId), data);
       void qc.invalidateQueries({ queryKey: qk.cronogramaVistas(cronogramaId) });
+      renovarComprobacionPrevia(qc, presupuestoId);
       toast.success("Cronograma revisado");
     },
     onError: (error) => notificarError(error, "Error al revisar cronograma"),

@@ -37,8 +37,12 @@ const Toaster = ({ ...props }: ToasterProps) => {
         } as React.CSSProperties
       }
       toastOptions={{
+        closeButtonAriaLabel: "Cerrar aviso",
         classNames: {
-          toast: "cn-toast",
+          // El ratón lo atraviesa: ni recibe el clic de lo que quede debajo ni dura más por tenerlo encima.
+          toast: "cn-toast pointer-events-none!",
+          closeButton: "pointer-events-auto",
+          actionButton: "pointer-events-auto",
         },
       }}
       {...props}

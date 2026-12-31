@@ -27,30 +27,11 @@ import { EncabezadoPagina } from "@/components/comunes/EncabezadoPagina";
 import { useProyectoActivoId, useVersionActiva } from "@/shell/contexto";
 import { useCronograma } from "@/features/cronograma/hooks/useCronograma";
 import { BloqueosCronograma } from "@/features/cronograma/components/BloqueosCronograma";
-import type {
-  DocumentoPreflightResponse,
-  FormatoExportCronograma,
-  RubroRefResponse,
-} from "@/api/contract";
+import type { DocumentoPreflightResponse, FormatoExportCronograma } from "@/api/contract";
 import { mensajeDeError } from "@/lib/manejoErrores";
-
-function ListaRubros({ items, titulo }: { items: RubroRefResponse[]; titulo: string }) {
-  if (!items.length) return null;
-  return (
-    <div className="text-sm">
-      <p className="font-medium text-destructive">
-        {titulo} ({items.length})
-      </p>
-      <ul className="list-disc list-inside text-muted-foreground">
-        {items.map((r) => (
-          <li key={r.id}>
-            {r.item} — {r.descripcion}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
+import { textoDeExportacion } from "@/lib/textosExportacion";
+import { FaltaParaExportar } from "../components/FaltaParaExportar";
+import { ListaRubros } from "../components/ListaRubros";
 
 /** Las tres etiquetas en español; `mspdi` viaja como XML, no como `.mspdi`. */
 const FORMATOS: { valor: FormatoExportCronograma; etiqueta: string }[] = [
@@ -59,14 +40,39 @@ const FORMATOS: { valor: FormatoExportCronograma; etiqueta: string }[] = [
   { valor: "mspdi", etiqueta: "MS Project (.xml)" },
 ];
 
+const FALLO_DESCARGA = "No se pudo descargar el documento. Inténtalo de nuevo.";
+const FALLO_COMPROBACION = "No se pudo comprobar la exportación. Inténtalo de nuevo.";
+
+function Reintentar({ repetir, repitiendo }: { repetir: () => unknown; repitiendo: boolean }) {
+  return (
+    <Button
+      size="sm"
+      variant="outline"
+      className="mt-2 flex text-foreground"
+      disabled={repitiendo}
+      onClick={(e) => {
+        // El botón desaparece al repetir: el foco pasa al título de su documento.
+        const tarjeta = e.currentTarget.closest("[data-slot=card]");
+        tarjeta?.querySelector<HTMLElement>("[data-slot=card-title]")?.focus();
+        void repetir();
+      }}
+    >
+      Reintentar
+    </Button>
+  );
+}
+
 /** Feedback local identificado por el mismo contexto efectivo que el preflight. */
 function DocumentoPresupuestario({
   documento,
   versionId,
+  faltaPresupuesto,
   exportar,
 }: {
   documento: "presupuesto" | "apus";
   versionId: string;
+  /** Arriba ya sale qué rubros faltan: aquí no se repiten. */
+  faltaPresupuesto: boolean;
   exportar: ReturnType<typeof useExportar>;
 }) {
   const [formato, setFormato] = useState<"xlsx" | "pdf">("xlsx");
@@ -106,6 +112,9 @@ function DocumentoPresupuestario({
     preflight?.exportable === true &&
     !exportar.descargando;
   const nombre = documento === "presupuesto" ? "presupuesto" : "APUs";
+  const bloqueos = (preflight?.bloqueos ?? []).filter(
+    (b) => !(faltaPresupuesto && b.rubros.length > 0),
+  );
 
   const descargar = async () => {
     if (!habilitado) return;
@@ -139,15 +148,13 @@ function DocumentoPresupuestario({
         setFeedback({
           identidad,
           actualizado,
-          ...(coincide
-            ? { preflight: recibido }
-            : { mensaje: "No se pudo descargar el documento. Intente nuevamente." }),
+          ...(coincide ? { preflight: recibido } : { mensaje: FALLO_DESCARGA }),
         });
         await invalidar();
       } else {
         setFeedback({
           identidad,
-          mensaje: "No se pudo descargar el documento. Intente nuevamente.",
+          mensaje: mensajeDeError(error, FALLO_DESCARGA),
         });
         if (error instanceof ApiError && error.status === 409) await invalidar();
       }
@@ -157,7 +164,9 @@ function DocumentoPresupuestario({
   return (
     <Card className="shrink-0 min-w-0 break-words">
       <CardHeader>
-        <CardTitle>{documento === "presupuesto" ? "Presupuesto" : "APUs referenciados"}</CardTitle>
+        <CardTitle tabIndex={-1}>
+          {documento === "presupuesto" ? "Presupuesto" : "APUs referenciados"}
+        </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-2 max-w-xs">
@@ -220,21 +229,25 @@ function DocumentoPresupuestario({
             </Select>
           </div>
         )}
-        {preflight?.bloqueos.length ? (
+        {bloqueos.length > 0 ? (
           <Alert variant="destructive">
             <AlertTriangle className="size-4" />
             <AlertTitle className="min-w-0 [overflow-wrap:anywhere]">
               No se puede descargar {nombre}
             </AlertTitle>
             <AlertDescription className="min-w-0 [overflow-wrap:anywhere] space-y-2 mt-2">
-              {preflight.bloqueos.map((bloqueo) => (
+              {bloqueos.map((bloqueo) => (
                 <div key={bloqueo.codigo}>
-                  <p>{bloqueo.mensaje}</p>
-                  <ListaRubros items={bloqueo.rubros} titulo="Rubros afectados" />
+                  <p>{textoDeExportacion(bloqueo.codigo, bloqueo.mensaje)}</p>
+                  <ListaRubros rubros={bloqueo.rubros} />
                 </div>
               ))}
             </AlertDescription>
           </Alert>
+        ) : preflight?.exportable === false ? (
+          <p className="text-sm text-muted-foreground">
+            Para descargar, completa lo que falta arriba.
+          </p>
         ) : null}
         {preflight?.warnings.length ? (
           <Alert className="bg-advertencia/15 text-advertencia-texto border-advertencia/30">
@@ -243,14 +256,8 @@ function DocumentoPresupuestario({
             <AlertDescription className="min-w-0 [overflow-wrap:anywhere] mt-2 text-advertencia-texto">
               {preflight.warnings.map((warning) => (
                 <div key={warning.codigo}>
-                  <p>{warning.mensaje}</p>
-                  <ul className="list-disc list-inside">
-                    {warning.rubros.map((rubro) => (
-                      <li key={rubro.id}>
-                        {rubro.item} — {rubro.descripcion}
-                      </li>
-                    ))}
-                  </ul>
+                  <p>{textoDeExportacion(warning.codigo, warning.mensaje)}</p>
+                  <ListaRubros rubros={warning.rubros} />
                 </div>
               ))}
             </AlertDescription>
@@ -263,7 +270,11 @@ function DocumentoPresupuestario({
               Error al exportar {nombre}
             </AlertTitle>
             <AlertDescription className="min-w-0 [overflow-wrap:anywhere]">
-              {actual?.mensaje ?? "No se pudo comprobar la exportación. Intente nuevamente."}
+              {actual?.mensaje ?? mensajeDeError(consulta.error, FALLO_COMPROBACION)}
+              {/* Sin comprobar no se puede descargar: se ofrece repetirlo sin recargar la página. */}
+              {consulta.isError && (
+                <Reintentar repetir={consulta.refetch} repitiendo={consulta.isFetching} />
+              )}
             </AlertDescription>
           </Alert>
         )}
@@ -292,13 +303,17 @@ export function ExportPage() {
 
   const [formato, setFormato] = useState<FormatoExportCronograma>("xlsx");
   const [papel, setPapel] = useState<"a4" | "a3">("a4");
-  const { data: preflight, isLoading: preflightLoading } = usePreflightCronograma(
-    versionId,
-    formato,
-  );
+  // `null` es «no hay cronograma»; sus actividades dan nombre a las que el preflight señala por id.
+  const { data: cronograma, isLoading: cronogramaLoading } = useCronograma(versionId);
+  const sinCronograma = cronograma === null;
+  const {
+    data: preflight,
+    isLoading: preflightLoading,
+    error: errorPreflight,
+    isFetching: comprobandoCronograma,
+    refetch: comprobarCronograma,
+  } = usePreflightCronograma(cronogramaLoading || sinCronograma ? "" : versionId, formato);
   const [descargandoCronograma, setDescargandoCronograma] = useState(false);
-  // Sólo para poner nombre a las actividades que el preflight señala por id.
-  const { data: cronograma } = useCronograma(versionId);
   const proyectoId = useProyectoActivoId();
   const { search } = useLocation();
 
@@ -306,6 +321,8 @@ export function ExportPage() {
   // `undefined` y sus guardas evalúan a «habilitado». Lo que tiene que bloquear
   // el botón es la ausencia del id, no el resultado de una query que no corrió.
   const sinVersion = !versionId;
+  // Se espera al cronograma: si no hay, los rubros sin actividad son todos y no se cuentan.
+  const faltaPresupuesto = validacion?.exportable === false && !cronogramaLoading;
 
   const handleExport = async () => {
     setDescargando(true);
@@ -331,10 +348,10 @@ export function ExportPage() {
         titulo="Exportar"
         descripcion={
           activa
-            ? `Descargue documentos de la versión ${activa.version}${
+            ? `Descarga documentos de la versión ${activa.version}${
                 activa.esVigente ? " (vigente)" : ""
               }`
-            : "Descargue documentos del presupuesto"
+            : "Descarga documentos del presupuesto"
         }
       />
 
@@ -355,23 +372,12 @@ export function ExportPage() {
         </div>
       )}
 
-      {validacion && !validacion.exportable && (
-        <Alert variant="destructive">
-          <AlertTriangle className="size-4" />
-          <AlertTitle>El presupuesto no puede exportarse</AlertTitle>
-          <AlertDescription className="space-y-2 mt-2">
-            <ListaRubros items={validacion.itemsPuCero} titulo="Rubros con precio unitario cero" />
-            <ListaRubros items={validacion.itemsCantidadCero} titulo="Rubros con cantidad cero" />
-            <ListaRubros
-              items={validacion.itemsSinActividad}
-              titulo="Rubros sin actividad en cronograma"
-            />
-            <ListaRubros
-              items={validacion.itemsConFilasPendientes}
-              titulo="Rubros cuyo APU tiene filas sin insumo y con precio 0"
-            />
-          </AlertDescription>
-        </Alert>
+      {faltaPresupuesto && (
+        <FaltaParaExportar
+          validacion={validacion}
+          sinCronograma={sinCronograma}
+          proyectoId={proyectoId}
+        />
       )}
 
       <Card className="shrink-0 min-w-0">
@@ -407,12 +413,20 @@ export function ExportPage() {
         </CardContent>
       </Card>
 
-      <DocumentoPresupuestario documento="presupuesto" versionId={versionId} exportar={exportar} />
-      <DocumentoPresupuestario documento="apus" versionId={versionId} exportar={exportar} />
+      {(["presupuesto", "apus"] as const).map((documento) => (
+        <DocumentoPresupuestario
+          key={documento}
+          documento={documento}
+          versionId={versionId}
+          // Mientras se comprueba, tampoco: la lista saldría aquí y luego saltaría arriba.
+          faltaPresupuesto={valLoading || validacion?.exportable === false}
+          exportar={exportar}
+        />
+      ))}
 
       <Card className="shrink-0 min-w-0">
         <CardHeader>
-          <CardTitle>Cronograma valorizado</CardTitle>
+          <CardTitle tabIndex={-1}>Cronograma valorizado</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2 max-w-xs">
@@ -456,6 +470,30 @@ export function ExportPage() {
             </div>
           )}
 
+          {sinCronograma && (
+            <p className="text-sm text-muted-foreground">
+              Este presupuesto todavía no tiene cronograma.{" "}
+              <Link
+                to={`/proyectos/${proyectoId}/cronograma${search}`}
+                className="font-medium text-foreground underline underline-offset-2"
+              >
+                Crear el cronograma
+              </Link>
+            </p>
+          )}
+
+          {/* No bloquea el botón: el servidor lo comprueba otra vez al descargar. */}
+          {errorPreflight && (
+            <Alert variant="destructive">
+              <AlertTriangle className="size-4" />
+              <AlertTitle>No se pudo comprobar el cronograma</AlertTitle>
+              <AlertDescription>
+                {mensajeDeError(errorPreflight, FALLO_COMPROBACION)}
+                <Reintentar repetir={comprobarCronograma} repitiendo={comprobandoCronograma} />
+              </AlertDescription>
+            </Alert>
+          )}
+
           {preflight && !preflight.exportable && (
             <Alert variant="destructive">
               <AlertTriangle className="size-4" />
@@ -485,7 +523,7 @@ export function ExportPage() {
               <AlertDescription className="mt-2 text-advertencia-texto">
                 <ul className="list-disc list-inside">
                   {preflight.warnings.map((w) => (
-                    <li key={w.codigo}>{w.detalle}</li>
+                    <li key={w.codigo}>{textoDeExportacion(w.codigo, w.detalle)}</li>
                   ))}
                 </ul>
               </AlertDescription>
@@ -505,6 +543,8 @@ export function ExportPage() {
               disabled={
                 sinVersion ||
                 descargandoCronograma ||
+                cronogramaLoading ||
+                sinCronograma ||
                 preflightLoading ||
                 preflight?.exportable === false
               }

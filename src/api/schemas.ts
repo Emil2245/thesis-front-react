@@ -5,6 +5,7 @@ import type {
   ApuManualCompletoResponse,
   CapituloResponse,
   CopiaBaseResultadoResponse,
+  CopiaProyectoResponse,
   ComparacionVersionesResponse,
   CronogramaResponse,
   DocumentoPreflightResponse,
@@ -18,6 +19,7 @@ import type {
   PresupuestoVersionResponse,
   RubroResponse,
   ResumenComponentesResponse,
+  ProyectoEjemploResponse,
   SnapshotPlantillaApu,
   ValidacionPresupuestoResponse,
 } from "./contract";
@@ -147,6 +149,7 @@ export const proyectoSchema = z
       .optional()
       .transform((valor) => valor ?? undefined),
     tieneLogo: z.boolean().optional(),
+    disponibleParaCopiar: z.boolean().optional(),
     updatedAt: z
       .string()
       .nullable()
@@ -203,8 +206,13 @@ export const apuResumenSchema = z
     unidad: z.string(),
     costoDirecto: z.number(),
     costoTotal: z.number(),
+    precioUnitario: z.number(),
     vinculado: z.boolean(),
   })
+  .strict();
+
+const origenPlantillaSchema = z
+  .object({ proyecto: z.string(), proceso: z.string(), apu: z.string() })
   .strict();
 
 // El DTO del bug del plan 020: el LISTADO no trae el snapshot; el detalle sí.
@@ -215,6 +223,7 @@ export const plantillaApuResumenSchema = z
     tipo: z.enum(["SISTEMA", "PERSONAL"]),
     descripcionRubro: z.string().optional(),
     unidad: z.string().optional(),
+    origen: origenPlantillaSchema.optional(),
     createdAt: z.string(),
     updatedAt: z.string(),
   })
@@ -224,6 +233,8 @@ const snapshotDecimalSchema = z.union([z.string().transform(asDecimal), z.number
 const snapshotPlantillaLineaSchema = z.object({
   esHerramientaMenor: z.boolean().optional(),
   insumoCodigo: z.string().optional(),
+  insumoDescripcion: z.string().optional(),
+  insumoUnidad: z.string().optional(),
   cantidad: snapshotDecimalSchema.optional(),
   rendimiento: snapshotDecimalSchema.optional(),
 });
@@ -249,16 +260,7 @@ export const plantillaApuAdminSchema = z
     tipo: z.literal("SISTEMA"),
     usuarioId: z.number().nullable(),
     descripcionRubro: z.string().nullable(),
-    fechaCreacion: z.string(),
-  })
-  .strict();
-
-export const plantillaProyectoAdminSchema = z
-  .object({
-    id: z.string(),
-    nombre: z.string(),
-    tipo: z.literal("SISTEMA"),
-    descripcion: z.string().nullable(),
+    origen: origenPlantillaSchema.optional(),
     fechaCreacion: z.string(),
   })
   .strict();
@@ -308,6 +310,35 @@ export const parametrosProyectoCiSchema = z
   })
   .strict();
 
+const decimalesRedondeoSchema = z.number().int().min(2).max(5);
+export const reglaRedondeoSchema = z
+  .object({
+    costoHora: decimalesRedondeoSchema.nullable(),
+    costoFila: decimalesRedondeoSchema.nullable(),
+    subtotales: decimalesRedondeoSchema.nullable(),
+    costoDirecto: decimalesRedondeoSchema.nullable(),
+    costoIndirecto: decimalesRedondeoSchema.nullable(),
+    precioUnitario: decimalesRedondeoSchema,
+    renglon: decimalesRedondeoSchema.nullable(),
+    empates: z.enum(["HALF_UP", "HALF_EVEN"]),
+  })
+  .strict();
+const codigosPerfilRedondeo = [
+  "CADA_COSTO_A_2",
+  "COSTO_HORA_Y_CADA_COSTO_A_2",
+  "FILAS_A_4",
+  "SOLO_PRECIO_FINAL",
+  "ESCALONADO_4_3_2",
+  "PRECIO_A_5",
+] as const;
+export const perfilRedondeoSchema = z
+  .object({
+    codigo: z.enum(codigosPerfilRedondeo),
+    nombre: z.string(),
+    porDefecto: z.boolean(),
+    reglaRedondeo: reglaRedondeoSchema,
+  })
+  .strict();
 export const parametrosProyectoSchema = z
   .object({
     proyectoId: z.string(),
@@ -323,6 +354,8 @@ export const parametrosProyectoSchema = z
     enumerarApus: z.boolean(),
     mensajeFooter: z.string(),
     modoCodigoRubro: z.enum(["AUTOGENERADO", "MANUAL"]),
+    reglaRedondeo: reglaRedondeoSchema,
+    perfilRedondeo: z.enum([...codigosPerfilRedondeo, "PERSONALIZADO"]),
   })
   .strict();
 export const firmanteSchema = z
@@ -347,8 +380,16 @@ export const importResultadoSchema = z
 export const displayConfigSchema = z
   .object({ precisionDinero: z.number(), precisionPorcentaje: z.number() })
   .strict();
+const insumoConOtroCodigoSchema = z
+  .object({ codigoBase: z.string(), codigoProyecto: z.string(), descripcion: z.string() })
+  .strict();
 export const copiaBaseResultadoSchema: z.ZodType<CopiaBaseResultadoResponse, unknown> = z
-  .object({ copiados: z.number(), omitidos: z.array(z.string()) })
+  .object({
+    copiados: z.number(),
+    omitidos: z.array(z.string()),
+    copiadosConOtroCodigo: z.array(insumoConOtroCodigoSchema),
+    omitidosConOtroCodigo: z.array(insumoConOtroCodigoSchema),
+  })
   .strict();
 export const validacionPresupuestoSchema = z
   .object({
@@ -409,7 +450,16 @@ export const cronogramaExportPreflightSchema = z.object({
  */
 const seccionTipoSchema = z.enum(["EQUIPO", "MANO_OBRA", "MATERIAL", "TRANSPORTE"]);
 const advertenciaPlantillaSchema = z
-  .object({ insumoCodigo: z.string(), motivo: z.string(), mensaje: z.string() })
+  .object({
+    insumoCodigo: z.string(),
+    motivo: z.string(),
+    mensaje: z.string(),
+    insumoDescripcion: z.string().optional(),
+    insumoUnidad: z.string().optional(),
+    codigoProyecto: z.string().optional(),
+    precioProyecto: z.number().optional(),
+    precioReferencia: z.number().optional(),
+  })
   .strict();
 export const apuDetalleSchema = z
   .object({
@@ -435,8 +485,11 @@ export const apuSchema = z
     unidad: z.string(),
     costoDirecto: z.number(),
     costoTotal: z.number(),
+    precioUnitario: z.number(),
     porcentajeIndirecto: z.number().optional(),
     porcentajeIndirectoEfectivo: z.number().optional(),
+    porcentajeHerramientaMenor: z.number().optional(),
+    porcentajeHerramientaMenorEfectivo: z.number().optional(),
     costoIndirecto: z.number(),
     secciones: z.array(
       z
@@ -486,7 +539,7 @@ export const apuCalculoSchema = z
         })
         .strict(),
     ),
-    resumen: z.object({ cd: z.number(), ci: z.number(), ct: z.number() }).strict(),
+    resumen: z.object({ cd: z.number(), ci: z.number(), ct: z.number(), pu: z.number() }).strict(),
   })
   .strict();
 export const especificacionTecnicaSchema = z
@@ -499,6 +552,7 @@ export const plantillaApuDetalleSchema = z
     tipo: z.enum(["SISTEMA", "PERSONAL"]),
     descripcionRubro: z.string().optional(),
     unidad: z.string().optional(),
+    origen: origenPlantillaSchema.optional(),
     createdAt: z.string(),
     updatedAt: z.string(),
     snapshotSecciones: snapshotPlantillaApuSchema,
@@ -517,6 +571,7 @@ export const insumoBusquedaSchema = z
     desactualizado: z.boolean(),
     fuente: z.enum(["CENTRAL", "PROYECTO"]),
     baseNombre: z.string().nullable(),
+    enProyecto: z.object({ precioUnitario: z.number(), unidad: z.string() }).strict().optional(),
   })
   .strict();
 export const insumoUsoSchema = z
@@ -533,20 +588,24 @@ const decimalSchema: z.ZodType<Decimal, unknown> = z.string().transform(asDecima
 const rubroRefSchema = z
   .object({ id: z.string(), item: z.string(), codigo: z.string(), descripcion: z.string() })
   .strict();
-export const plantillaProyectoSchema = z
+export const proyectoEjemploSchema: z.ZodType<ProyectoEjemploResponse, unknown> = z
   .object({
     id: z.string(),
-    nombre: z.string(),
-    tipo: z.enum(["SISTEMA", "PERSONAL"]),
-    descripcion: z.string().optional(),
-    snapshotEstructura: z.unknown(),
-    fechaCreacion: z.string(),
+    nombreProyecto: z.string(),
+    codigo: z.string().nullable(),
+    descripcion: z.string().nullable(),
+    totalGeneral: decimalSchema,
+    numeroApus: z.number(),
+    numeroVersiones: z.number(),
+    duracion: z.number().nullable(),
+    duracionUnidad: z.enum(["SEMANA", "MES"]).nullable(),
   })
   .strict();
-export const proyectoDesdePlantillaSchema = z
+export const copiaProyectoSchema: z.ZodType<CopiaProyectoResponse, unknown> = z
   .object({
     proyecto: proyectoSchema,
-    advertencias: z.array(advertenciaPlantillaSchema).optional(),
+    preciosActualizados: z.number(),
+    insumosSinBaseCentral: z.number(),
   })
   .strict();
 export const parametrosSistemaSchema = z

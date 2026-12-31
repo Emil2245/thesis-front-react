@@ -31,18 +31,23 @@ describe("DialogoConfirmarReduccion", () => {
     expect(screen.getByText("25.2253 %")).toBeInTheDocument();
   });
 
-  it("no promete nada cuando el 409 no trajo pérdidas", () => {
+  it("si solo cambia la unidad no habla de borrar", () => {
     renderConProviders(
       <DialogoConfirmarReduccion
         open
         onOpenChange={vi.fn()}
         onConfirm={vi.fn()}
         perdidas={[]}
+        cambioUnidad={{ actual: "SEMANA", nueva: "MES" }}
         actividades={cronogramaFixture.actividades}
       />,
     );
 
     expect(screen.queryByRole("row")).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/No se borra ningún avance\. .*la semana 1 pasa a ser el mes 1/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/se borrarán/)).not.toBeInTheDocument();
   });
 });
 
@@ -70,8 +75,15 @@ describe("DialogoConfigurarCronograma", () => {
     await user.type(periodos, "121");
 
     expect(screen.getByText(/1 y 120/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /reconfigurar/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Cambiar plazo" })).toBeDisabled();
     expect(onConfirm).not.toHaveBeenCalled();
+  });
+
+  it("recorta el plazo propuesto al máximo del cronograma", () => {
+    configurar({ modo: "crear", periodosActual: 200 });
+
+    expect(screen.getByLabelText(/número de períodos/i)).toHaveValue(120);
+    expect(screen.getByRole("button", { name: "Crear" })).toBeEnabled();
   });
 
   it("acepta 200 semanas, que están dentro del límite de SEMANA", async () => {
@@ -82,14 +94,14 @@ describe("DialogoConfigurarCronograma", () => {
     await user.type(periodos, "200");
 
     expect(screen.queryByText(/1 y 520/)).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /reconfigurar/i })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Cambiar plazo" })).toBeEnabled();
   });
 
   it("manda siempre unidad y períodos: el PUT es un reemplazo completo", async () => {
     const onConfirm = vi.fn();
     const { user } = configurar({ onConfirm });
 
-    await user.click(screen.getByRole("button", { name: /reconfigurar/i }));
+    await user.click(screen.getByRole("button", { name: "Cambiar plazo" }));
 
     expect(onConfirm).toHaveBeenCalledWith("MES", 4);
   });
@@ -111,7 +123,7 @@ describe("TablaActividades", () => {
     expect(screen.getAllByText(HORMIGON.unidad).length).toBeGreaterThan(0);
   });
 
-  // `pesoPonderado` son puntos de porcentaje escala 4: 75,6757 se pinta
+  // `pesoPonderado` son puntos de porcentaje escala 8: 75,6757 se pinta
   // «75,6757 %», no «7.567,57 %» como salía al tratarlo como fracción.
   it("pinta el peso ponderado como puntos de porcentaje, no como fracción", () => {
     tabla();

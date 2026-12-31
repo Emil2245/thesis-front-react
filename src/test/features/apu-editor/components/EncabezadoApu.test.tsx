@@ -7,7 +7,11 @@ import { apuDetalleFixture } from "@/test/fixtures/apu";
 describe("EncabezadoApu", () => {
   it("muestra código y descripción del APU", () => {
     renderConProviders(
-      <EncabezadoApu apu={apuDetalleFixture} onEditar={() => Promise.resolve()} />,
+      <EncabezadoApu
+        apu={apuDetalleFixture}
+        onEditar={() => Promise.resolve()}
+        onGuardarPlantilla={() => {}}
+      />,
     );
     expect(screen.getByText(apuDetalleFixture.codigo)).toBeInTheDocument();
     expect(screen.getByText(apuDetalleFixture.descripcion)).toBeInTheDocument();

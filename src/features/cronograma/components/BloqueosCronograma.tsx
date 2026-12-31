@@ -1,4 +1,5 @@
 import type { ActividadCronogramaResponse, BloqueoExportResponse } from "@/api/contract";
+import { textoDeExportacion } from "@/lib/textosExportacion";
 
 /**
  * El preflight manda un `cronograma-desviacion` por actividad con su id, pero
@@ -69,7 +70,9 @@ export function BloqueosCronograma({
       {generales.length > 0 && (
         <ul className="list-inside list-disc">
           {generales.map((b) => (
-            <li key={`${b.codigo}-${b.actividadId ?? ""}`}>{b.detalle}</li>
+            <li key={`${b.codigo}-${b.actividadId ?? ""}`}>
+              {textoDeExportacion(b.codigo, b.detalle)}
+            </li>
           ))}
         </ul>
       )}

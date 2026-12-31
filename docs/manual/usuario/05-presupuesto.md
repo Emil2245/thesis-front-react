@@ -235,7 +235,7 @@ editaste (barra superior).
    **Desglose por componente**.
 
 2. El aviso lista, por tipo, los ítems con problemas, citando su número de ítem (el mismo que ves
-   en la fila del árbol):
+   en la fila del árbol). Si son muchos, salen los 10 primeros y cuántos más hay:
 
    | Motivo                         | Qué significa                                                                                            |
    | ------------------------------ | -------------------------------------------------------------------------------------------------------- |
@@ -243,9 +243,8 @@ editaste (barra superior).
    | Rubro con cantidad cero        | El ítem tiene cantidad de obra en cero.                                                                  |
    | Rubro sin actividad            | El ítem no tiene actividad asignada en el cronograma (§6).                                               |
 
-3. Mientras el aviso esté presente, **Documentos → Exportar presupuesto** (§7) no deja generar el
-   documento: el botón de descarga queda desactivado y la misma lista de ítems se repite ahí antes
-   de exportar.
+3. Mientras el aviso esté presente, **Documentos** (§7) no deja descargar el presupuesto: el botón
+   queda desactivado y arriba dice qué falta, con un enlace a donde se arregla.
 
 **Si algo sale mal**
 

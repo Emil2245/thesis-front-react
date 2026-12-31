@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useParams, Link } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { CampoContrasena } from "@/components/comunes/CampoContrasena";
 import { Label } from "@/components/ui/label";
 import { Field } from "@/components/ui/field";
 import { ApiError } from "@/api/problem";
@@ -87,7 +87,7 @@ export function RestablecerPage() {
             )}
             <Field>
               <Label htmlFor="password">Nueva contraseña</Label>
-              <Input id="password" type="password" {...form.register("password")} />
+              <CampoContrasena id="password" {...form.register("password")} />
               {form.formState.errors.password && (
                 <p className="text-sm text-peligro">{form.formState.errors.password.message}</p>
               )}
@@ -95,9 +95,8 @@ export function RestablecerPage() {
 
             <Field>
               <Label htmlFor="passwordConfirmacion">Confirmar contraseña</Label>
-              <Input
+              <CampoContrasena
                 id="passwordConfirmacion"
-                type="password"
                 {...form.register("passwordConfirmacion")}
               />
               {form.formState.errors.passwordConfirmacion && (

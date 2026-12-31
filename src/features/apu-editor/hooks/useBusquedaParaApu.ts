@@ -25,5 +25,7 @@ export function useBusquedaParaApu({ proyectoId, fuente, q }: BusquedaParams) {
         params,
       ),
     enabled: !!proyectoId,
+    // `enProyecto` cambia al agregar filas o editar precios: se pide en cada apertura.
+    staleTime: 0,
   });
 }

@@ -1,13 +1,22 @@
-import type { SeccionTipo } from "@/api/contract";
+import type { ReglaRedondeo, SeccionTipo } from "@/api/contract";
 import type { SeccionEditor } from "../hooks/useApuEditor";
 import { FilaDetalle } from "./FilaDetalle";
 import { TarjetaTabla } from "@/components/comunes/TarjetaTabla";
 import { Button } from "@/components/ui/button";
 import { formatearMoneda } from "@/lib/decimal";
+import { decimalesDe } from "@/lib/redondeo";
 import { PlusIcon } from "lucide-react";
+
+const ETIQUETA_PRECIO: Record<SeccionTipo, string> = {
+  EQUIPO: "Tarifa/hr",
+  MANO_OBRA: "Jornal/hr",
+  MATERIAL: "Precio",
+  TRANSPORTE: "Tarifa",
+};
 
 interface GridSeccionProps {
   seccion: SeccionEditor;
+  regla?: ReglaRedondeo;
   onEditarCelda: (
     detalleId: string,
     campo: "cantidad" | "rendimiento" | "precioOverride",
@@ -22,6 +31,7 @@ interface GridSeccionProps {
 
 export function GridSeccion({
   seccion,
+  regla,
   onEditarCelda,
   onRestaurarHerencia,
   onEliminarFila,
@@ -32,6 +42,7 @@ export function GridSeccion({
 
   return (
     <TarjetaTabla
+      className={vacia ? "[&>div]:border-b-0" : undefined}
       titulo={
         <span className="flex items-center gap-2">
           <span
@@ -45,25 +56,24 @@ export function GridSeccion({
       }
       accion={
         <div className="flex items-center gap-3">
-          <span className="num text-sm text-muted-foreground">
-            Subtotal {formatearMoneda(seccion.subtotal)}
+          <span className="num text-sm whitespace-nowrap text-muted-foreground">
+            <span className="max-sm:sr-only">Subtotal </span>
+            {formatearMoneda(seccion.subtotal, decimalesDe(regla, "subtotales"))}
           </span>
           <Button
-            variant="outline"
+            variant="ghost"
             size="sm"
             onClick={() => onAgregarInsumo(seccion.tipo)}
             aria-label={`Agregar insumo a ${seccion.etiqueta}`}
           >
-            <PlusIcon data-icon="inline-start" /> Agregar insumo
+            <PlusIcon data-icon="inline-start" />
+            <span className="max-sm:sr-only">Agregar insumo</span>
           </Button>
         </div>
       }
     >
-      {vacia ? (
-        <p className="px-4 py-6 text-center text-sm text-muted-foreground">
-          Aún no has añadido insumos a esta sección.
-        </p>
-      ) : (
+      {/* Una sección vacía ocupa solo su título: el botón de agregar ya está ahí. */}
+      {vacia ? null : (
         <div className="w-full overflow-x-auto">
           <table className="w-full text-xs">
             <caption className="sr-only">Detalle de {seccion.etiqueta}</caption>
@@ -72,31 +82,30 @@ export function GridSeccion({
                 <th scope="col" className="h-8 px-2.5 font-medium">
                   Insumo
                 </th>
-                <th scope="col" className="h-8 w-14 px-2.5 font-medium">
+                <th scope="col" className="h-8 w-12 px-2.5 font-medium">
                   U
                 </th>
-                <th scope="col" className="num h-8 w-24 px-2.5 font-medium">
+                <th scope="col" className="num h-8 w-24 px-3.5 font-medium">
                   Cantidad
                 </th>
+                {/* El hueco de la derecha es el del botón que restaura el precio. */}
+                <th scope="col" className="num h-8 w-30 pr-10 pl-2.5 font-medium">
+                  {ETIQUETA_PRECIO[seccion.tipo]}
+                </th>
                 {seccion.muestraRendimiento && (
-                  <th scope="col" className="num h-8 w-28 px-2.5 font-medium">
-                    Rendimiento
-                  </th>
+                  <>
+                    <th scope="col" className="num h-8 w-20 px-2.5 font-medium whitespace-nowrap">
+                      Costo hora
+                    </th>
+                    <th scope="col" className="num h-8 w-24 px-3.5 font-medium">
+                      Rendimiento
+                    </th>
+                  </>
                 )}
-                {seccion.muestraRendimiento && (
-                  <th scope="col" className="num h-8 w-28 px-2.5 font-medium">
-                    Costo/hora
-                  </th>
-                )}
-                {!seccion.muestraRendimiento && (
-                  <th scope="col" className="num h-8 w-32 px-2.5 font-medium">
-                    Precio
-                  </th>
-                )}
-                <th scope="col" className="num h-8 w-28 px-2.5 font-medium">
+                <th scope="col" className="num h-8 w-20 px-2.5 font-medium">
                   Costo
                 </th>
-                <th scope="col" className="h-8 w-10 px-2.5">
+                <th scope="col" className="h-8 w-8 px-1">
                   <span className="sr-only">Acciones</span>
                 </th>
               </tr>
@@ -106,6 +115,7 @@ export function GridSeccion({
                 <FilaDetalle
                   key={fila.detalle.id}
                   fila={fila}
+                  regla={regla}
                   muestraRendimiento={seccion.muestraRendimiento}
                   onEditarCelda={onEditarCelda}
                   onRestaurarHerencia={onRestaurarHerencia}

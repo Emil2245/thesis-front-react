@@ -5,7 +5,8 @@ function App() {
   return (
     <>
       <Outlet />
-      <Toaster richColors position="top-right" />
+      {/* Abajo, donde las páginas y los diálogos dejan sitio libre. */}
+      <Toaster richColors closeButton position="bottom-right" offset={16} />
     </>
   );
 }

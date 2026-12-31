@@ -2,11 +2,11 @@ import { asDecimal } from "@/lib/decimal";
 import { describe, expect, it } from "vitest";
 import { renderConProviders } from "@/test/render";
 import { screen, waitFor } from "@testing-library/react";
-import { Route, Routes } from "react-router-dom";
+import { Link, Route, Routes } from "react-router-dom";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/server";
 import { EditorApuPage } from "@/features/apu-editor/pages/EditorApuPage";
-import { apuDetalleFixture } from "@/test/fixtures/apu";
+import { APU_1, APU_2, apuDetalleFixture } from "@/test/fixtures/apu";
 
 const API = "*/api/v1";
 
@@ -58,6 +58,72 @@ describe("EditorApuPage", () => {
 
     await user.click(boton);
     expect(await screen.findByLabelText(/Nombre/)).toBeInTheDocument();
+  });
+
+  it("si un valor no se guarda, sigue en su celda con el motivo", async () => {
+    server.use(
+      http.patch(`${API}/apus/:id/detalles/:did`, () =>
+        HttpResponse.json(
+          { codigo: "operacion-simultanea", mensaje: "Inténtalo de nuevo" },
+          { status: 409 },
+        ),
+      ),
+    );
+    const { user } = renderEditor();
+    const escribir = async (celda: string, valor: string) => {
+      await user.click(await screen.findByRole("button", { name: celda }));
+      await user.clear(screen.getByRole("textbox"));
+      await user.type(screen.getByRole("textbox"), `${valor}{Enter}`);
+    };
+
+    await escribir("Editar valor 2", "0");
+    expect(
+      await screen.findByRole("button", { name: "Editar valor 0" }),
+    ).toHaveAccessibleDescription("Debe ser mayor que 0");
+    await escribir("Editar valor 0", "12.75");
+    expect(
+      await screen.findByRole("button", { name: "Editar valor 12.75" }),
+    ).toHaveAccessibleDescription("Inténtalo de nuevo");
+
+    // Con Escape vuelve lo guardado, sin errores en la celda ni arriba.
+    await user.click(screen.getByRole("button", { name: "Editar valor 12.75" }));
+    await user.type(screen.getByRole("textbox"), "{Escape}");
+    expect(
+      await screen.findByRole("button", { name: "Editar valor 2" }),
+    ).not.toHaveAccessibleDescription();
+    expect(screen.queryByText("Inténtalo de nuevo")).not.toBeInTheDocument();
+  });
+
+  it("al ir a otro APU y volver no quedan errores", async () => {
+    const otro = { ...apuDetalleFixture, id: APU_2, codigo: "APU-002", secciones: [] };
+    server.use(
+      http.get(`${API}/apus/:id`, ({ params }) =>
+        HttpResponse.json(params.id === APU_2 ? otro : apuDetalleFixture),
+      ),
+    );
+    const proyecto = "/proyectos/01927f4e-1a2b-7c3d-8e4f-000000000001";
+    const { user } = renderConProviders(
+      <>
+        <Link to={`${proyecto}/apus/${APU_1}`}>Uno</Link>
+        <Link to={`${proyecto}/apus/${APU_2}`}>Dos</Link>
+        <Routes>
+          <Route path="/proyectos/:id/apus/:apuId" element={<EditorApuPage />} />
+        </Routes>
+      </>,
+      { ruta: `${proyecto}/apus/${APU_1}` },
+    );
+
+    await user.click(await screen.findByRole("button", { name: "Editar valor 2" }));
+    await user.clear(screen.getByRole("textbox"));
+    await user.type(screen.getByRole("textbox"), "0{Enter}");
+    expect(await screen.findByRole("button", { name: "Editar valor 0" })).toBeInTheDocument();
+    await user.click(screen.getByRole("link", { name: "Dos" }));
+    expect(await screen.findByText("APU-002")).toBeInTheDocument();
+    await user.click(screen.getByRole("link", { name: "Uno" }));
+
+    expect(
+      await screen.findByRole("button", { name: "Editar valor 2" }),
+    ).not.toHaveAccessibleDescription();
   });
 
   it("usa la versión vigente cuando la URL no trae ?v=", async () => {

@@ -46,7 +46,6 @@ import {
   FileSpreadsheetIcon,
   DatabaseIcon,
   BookTemplateIcon,
-  LayoutTemplateIcon,
   ScrollTextIcon,
   ActivityIcon,
   UserIcon,
@@ -96,11 +95,6 @@ const RUTAS_ADMIN: {
   { ruta: "/admin/usuarios", icono: UsersIcon, etiqueta: "Usuarios" },
   { ruta: "/admin/bases", icono: DatabaseIcon, etiqueta: "Bases" },
   { ruta: "/admin/plantillas", icono: BookTemplateIcon, etiqueta: "Plantillas" },
-  {
-    ruta: "/admin/plantillas-proyecto",
-    icono: LayoutTemplateIcon,
-    etiqueta: "Plantillas proyecto",
-  },
   { ruta: "/admin/parametros", icono: SettingsIcon, etiqueta: "Parámetros" },
   { ruta: "/admin/valores", icono: ScrollTextIcon, etiqueta: "Valores ref." },
   { ruta: "/admin/logs", icono: ActivityIcon, etiqueta: "Logs" },
@@ -145,7 +139,9 @@ export function AppSidebar() {
               <SidebarMenuItem>
                 <SidebarMenuButton
                   asChild
-                  isActive={estaActivo(pathname, "/proyectos")}
+                  isActive={
+                    estaActivo(pathname, "/proyectos") || estaActivo(pathname, "/proyectos-ejemplo")
+                  }
                   tooltip="Proyectos"
                 >
                   <Link to="/proyectos">
@@ -178,18 +174,6 @@ export function AppSidebar() {
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  asChild
-                  isActive={estaActivo(pathname, "/plantillas-proyecto")}
-                  tooltip="Plantillas de proyecto"
-                >
-                  <Link to="/plantillas-proyecto">
-                    <LayoutTemplateIcon />
-                    <span>Plantillas de proyecto</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
@@ -199,7 +183,7 @@ export function AppSidebar() {
             <SidebarSeparator />
             <SidebarGroup>
               <SidebarGroupLabel title={proyecto?.nombreProyecto}>
-                {proyecto?.nombreProyecto ?? "Proyecto"}
+                <span className="truncate">{proyecto?.nombreProyecto ?? "Proyecto"}</span>
               </SidebarGroupLabel>
               <SidebarGroupContent>
                 <SidebarMenu>

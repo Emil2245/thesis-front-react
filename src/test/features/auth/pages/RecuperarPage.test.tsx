@@ -13,5 +13,7 @@ describe("RecuperarPage", () => {
     await waitFor(() => {
       expect(screen.getByText(/si el correo ingresado está registrado/i)).toBeInTheDocument();
     });
+    // Pedirlo otra vez antes de un minuto responde igual, pero no envía nada.
+    expect(screen.getByText(/hace menos de un minuto, no se envía otro/i)).toBeInTheDocument();
   });
 });

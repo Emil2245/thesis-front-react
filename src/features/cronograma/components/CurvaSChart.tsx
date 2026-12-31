@@ -366,7 +366,7 @@ export function CurvaSChart({ curvaS, unidadTiempo, totales }: CurvaSChartProps)
                   onMouseEnter={() => setPuntoActivo(indice)}
                 >
                   <title>
-                    {etiqueta}: {punto.porcentajeAcumulado} %,{" "}
+                    {etiqueta}: {formatearPuntosPorcentaje(punto.porcentajeAcumulado, 2)},{" "}
                     {formatearMoneda(punto.montoAcumulado)}
                   </title>
                 </circle>
@@ -414,8 +414,9 @@ export function CurvaSChart({ curvaS, unidadTiempo, totales }: CurvaSChartProps)
               onFocus={() => setPuntoActivo(indice)}
               onClick={() => setPuntoActivo(indice)}
             >
-              Seleccionar {etiqueta}: porcentaje acumulado {punto.porcentajeAcumulado}, monto
-              acumulado {formatearMoneda(punto.montoAcumulado)}
+              Seleccionar {etiqueta}: porcentaje acumulado{" "}
+              {formatearPuntosPorcentaje(punto.porcentajeAcumulado, 2)}, monto acumulado{" "}
+              {formatearMoneda(punto.montoAcumulado)}
             </button>
           </li>
         ))}

@@ -26,6 +26,16 @@ describe("AdminPlantillasPageActiva", () => {
     expect(screen.getByText(sinDescripcion.nombre)).toBeInTheDocument();
   });
 
+  it("dice de qué obra sale cada plantilla de la biblioteca", async () => {
+    renderConProviders(<AdminPlantillasPageActiva />);
+
+    const fila = (await screen.findByText("Picado y retiro de gres")).closest("tr")!;
+    expect(within(fila).getByText("Cubiertas UPEC")).toHaveAttribute(
+      "title",
+      "Proceso LICO-UPEC-2026-004, APU 2",
+    );
+  });
+
   it("pide la lista a GET /admin/plantillas-apu con tipo=SISTEMA siempre", async () => {
     const peticiones = espiar();
     renderConProviders(<AdminPlantillasPageActiva />);
@@ -152,13 +162,21 @@ describe("AdminPlantillasPageActiva", () => {
     });
   });
 
-  it("elimina con DELETE /admin/plantillas-apu/{id}", async () => {
+  it("pide confirmación y elimina con DELETE /admin/plantillas-apu/{id}", async () => {
     const peticiones = espiar();
     const user = userEvent.setup();
     renderConProviders(<AdminPlantillasPageActiva />);
 
     const fila = (await screen.findByText(sinDescripcion.nombre)).closest("tr")!;
     await user.click(within(fila).getByTitle("Eliminar"));
+    const aviso = await screen.findByRole("alertdialog", { name: "Eliminar plantilla" });
+    expect(aviso).toHaveTextContent(sinDescripcion.nombre);
+    expect(aviso).toHaveTextContent("cargar de nuevo la biblioteca no la repone");
+    await user.click(within(aviso).getByRole("button", { name: "Cancelar" }));
+    expect(peticiones.filter((p) => p.metodo === "DELETE")).toEqual([]);
+
+    await user.click(within(fila).getByTitle("Eliminar"));
+    await user.click(await screen.findByRole("button", { name: "Eliminar" }));
 
     await waitFor(() =>
       expect(ultima(peticiones, "DELETE", `/admin/plantillas-apu/${sinDescripcion.id}`)?.ruta).toBe(

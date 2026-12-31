@@ -2,6 +2,9 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { toast } from "sonner";
 import { notificarError } from "@/lib/manejoErrores";
 import { ApiError } from "@/api/problem";
+import { get } from "@/api/request";
+import { http, HttpResponse } from "msw";
+import { server } from "@/test/server";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -29,6 +32,20 @@ describe("notificarError", () => {
 
   it("usa el fallback cuando el error no es del API", () => {
     notificarError(new Error("boom"), "No se pudo guardar");
+    expect(toast.error).toHaveBeenCalledWith("No se pudo guardar");
+  });
+
+  it("sin conexión lo dice en español, aunque la pantalla traiga otro texto", async () => {
+    server.use(http.get("*/perfil", () => HttpResponse.error()));
+    notificarError(await get("/perfil").catch((e: unknown) => e), "No se pudo guardar");
+    expect(toast.error).toHaveBeenCalledWith(
+      "No hay conexión con el servidor. Inténtalo de nuevo.",
+    );
+  });
+
+  it("si el servidor responde algo que no se entiende, usa el texto de la pantalla", async () => {
+    server.use(http.get("*/perfil", () => new HttpResponse("<html>", { status: 502 })));
+    notificarError(await get("/perfil").catch((e: unknown) => e), "No se pudo guardar");
     expect(toast.error).toHaveBeenCalledWith("No se pudo guardar");
   });
 });

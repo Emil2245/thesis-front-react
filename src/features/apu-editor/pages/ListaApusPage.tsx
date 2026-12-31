@@ -37,6 +37,8 @@ import {
 } from "lucide-react";
 import { Pagination, PaginationContent, PaginationItem } from "@/components/ui/pagination";
 import { formatearMoneda } from "@/lib/decimal";
+import { decimalesDe } from "@/lib/redondeo";
+import { useReglaRedondeo } from "@/features/proyectos/hooks/useParametros";
 import { toast } from "sonner";
 import { ApiError } from "@/api/problem";
 import { notificarError } from "@/lib/manejoErrores";
@@ -45,6 +47,7 @@ export function ListaApusPage() {
   // La versión la manda el selector de la barra superior; el id de ruta es del
   // proyecto y solo se usa para las URLs de navegación.
   const proyectoId = useProyectoActivoId();
+  const regla = useReglaRedondeo(proyectoId);
   const { presupuestoId: versionActiva } = useVersionActiva();
   const presupuestoId = versionActiva ?? "";
   const navigate = useNavigate();
@@ -169,7 +172,7 @@ export function ListaApusPage() {
                 <TableHead>Descripción</TableHead>
                 <TableHead>Unidad</TableHead>
                 <TableHead className="num">CD</TableHead>
-                <TableHead className="num">CT</TableHead>
+                <TableHead className="num">Precio unitario</TableHead>
                 <TableHead />
                 <TableHead className="w-12" />
               </TableRow>
@@ -187,8 +190,12 @@ export function ListaApusPage() {
                     </Link>
                   </TableCell>
                   <TableCell>{apu.unidad}</TableCell>
-                  <TableCell className="num">{formatearMoneda(apu.costoDirecto)}</TableCell>
-                  <TableCell className="num">{formatearMoneda(apu.costoTotal)}</TableCell>
+                  <TableCell className="num">
+                    {formatearMoneda(apu.costoDirecto, decimalesDe(regla, "costoDirecto"))}
+                  </TableCell>
+                  <TableCell className="num">
+                    {formatearMoneda(apu.precioUnitario, decimalesDe(regla, "precioUnitario"))}
+                  </TableCell>
                   <TableCell>
                     {apu.vinculado && <LinkIcon className="size-3 text-muted-foreground" />}
                   </TableCell>

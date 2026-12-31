@@ -75,6 +75,13 @@ export const router = createBrowserRouter([
                 ),
               },
               {
+                path: "/proyectos-ejemplo",
+                lazy: lazyPage(
+                  () => import("@/features/proyectos/pages/ProyectosEjemploPage"),
+                  "ProyectosEjemploPage",
+                ),
+              },
+              {
                 path: "/perfil",
                 lazy: lazyPage(() => import("@/features/auth/pages/PerfilPage"), "PerfilPage"),
               },
@@ -83,13 +90,6 @@ export const router = createBrowserRouter([
                 lazy: lazyPage(
                   () => import("@/features/plantillas/pages/MisPlantillasPage"),
                   "MisPlantillasPage",
-                ),
-              },
-              {
-                path: "/plantillas-proyecto",
-                lazy: lazyPage(
-                  () => import("@/features/plantillas-proyecto/pages/PlantillasProyectoPage"),
-                  "PlantillasProyectoPage",
                 ),
               },
               {
@@ -219,13 +219,6 @@ export const router = createBrowserRouter([
                 lazy: lazyPage(
                   () => import("@/features/admin/pages/AdminPlantillasPage"),
                   "AdminPlantillasPage",
-                ),
-              },
-              {
-                path: "/admin/plantillas-proyecto",
-                lazy: lazyPage(
-                  () => import("@/features/admin/pages/AdminPlantillasProyectoPage"),
-                  "AdminPlantillasProyectoPage",
                 ),
               },
               {

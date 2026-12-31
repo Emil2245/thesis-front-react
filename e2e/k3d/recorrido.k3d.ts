@@ -67,7 +67,7 @@ test("recorrido completo contra k3d", async ({ page }) => {
 
   await test.step("iniciar sesión", async () => {
     await page.getByLabel("Correo electrónico").fill(email);
-    await page.getByLabel("Contraseña").fill(clave);
+    await page.getByLabel("Contraseña", { exact: true }).fill(clave);
     await page.getByRole("button", { name: /ingresar/i }).click();
     // Cuenta nueva: la lista sale vacía y ofrece «Crear proyecto».
     await expect(page.getByRole("heading", { name: "No hay proyectos" })).toBeVisible();
@@ -76,12 +76,11 @@ test("recorrido completo contra k3d", async ({ page }) => {
   await test.step("crear proyecto", async () => {
     await page.getByRole("button", { name: "Crear proyecto" }).click();
     const dialogo = page.getByRole("dialog");
-    await dialogo.getByLabel("Nombre", { exact: true }).fill(`Proyecto E2E ${marca}`);
-    await dialogo.getByLabel("Código").fill(`E2E-${marca}`);
+    await dialogo.getByLabel("Nombre del proyecto").fill(`Proyecto E2E ${marca}`);
+    await dialogo.getByLabel("Código del proceso").fill(`E2E-${marca}`);
     await dialogo.getByLabel("Año").fill("2026");
-    await dialogo.getByLabel("Plazo de ejecución").fill("3");
-    await dialogo.getByLabel("Dirección institucional", { exact: true }).fill("Dirección E2E");
-    await dialogo.getByRole("button", { name: "Siguiente" }).click();
+    await dialogo.getByLabel("Duración").fill("3");
+    await dialogo.getByLabel("Entidad contratante").fill("Dirección E2E");
     await dialogo.getByRole("button", { name: "Crear proyecto" }).click();
     await expect(page.getByRole("heading", { name: `Proyecto E2E ${marca}` })).toBeVisible();
   });
@@ -148,7 +147,7 @@ test("recorrido completo contra k3d", async ({ page }) => {
         .getByRole("table", { name: `Detalle de ${ins.seccion}` })
         .getByRole("row", { name: new RegExp(ins.descripcion) });
       await editarCelda(fila, 0, ins.cantidad);
-      if (ins.rendimiento) await editarCelda(fila, 1, ins.rendimiento);
+      if (ins.rendimiento) await editarCelda(fila, 2, ins.rendimiento);
     }
     // Totales que calcula Core: equipo 1 × 6.00 × 0.5 = 3.00; mano de obra
     // 2 × 4.20 × 0.5 = 4.20 más herramienta menor 5 % = 0.21; material
@@ -174,7 +173,7 @@ test("recorrido completo contra k3d", async ({ page }) => {
     await dialogoRubro.getByRole("button", { name: "Agregar" }).click();
     await expect(dialogoRubro).toBeHidden();
     await expect(page.getByText("Rubro agregado")).toBeVisible();
-    // PU = CT truncado a 2 decimales (80.29); 10 × 80.29 = 802.90.
+    // PU = CT del APU, con 2 decimales (80.29); 10 × 80.29 = 802.90.
     await expect(page.getByText("$802.90").first()).toBeVisible();
     // El desglose por componente se pide aparte (`/resumen`) y debe sumar el
     // total general. La recarga tolera las imágenes web anteriores a 489fc8e,
@@ -224,17 +223,17 @@ test("recorrido completo contra k3d", async ({ page }) => {
   });
 });
 
-/** Edita la celda `n` (0 = cantidad, 1 = rendimiento) de una fila del APU. */
+/** Edita la celda `n` de una fila del APU: 0 = cantidad, 1 = precio, 2 = rendimiento (solo M y N). */
 async function editarCelda(fila: Locator, n: number, valor: string) {
   const celdas = fila.getByRole("button", { name: /^Editar valor/ });
-  // Cada fila tiene dos celdas editables: cantidad y rendimiento (o precio).
-  await expect(celdas).toHaveCount(2);
+  await expect(celdas.first()).toBeVisible();
+  const total = await celdas.count();
   await celdas.nth(n).click();
   const campo = fila.getByRole("textbox");
   await campo.fill(valor);
   await campo.press("Enter");
   // Mientras se guarda, la celda deja de ser botón: se espera a que vuelvan todas.
   await expect(campo).toBeHidden();
-  await expect(celdas).toHaveCount(2);
+  await expect(celdas).toHaveCount(total);
   await expect(celdas.nth(n)).toHaveAccessibleName(`Editar valor ${valor}`);
 }

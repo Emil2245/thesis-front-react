@@ -24,8 +24,9 @@ Procesos cubiertos: **P-13**, **P-14**, **P-15**, **P-16**, **P-17**, **P-18**.
    ![Pantalla Insumos](../img/03-insumos/01-lista.png)
 
    La pestaña **Insumos del proyecto** muestra la tabla con **Código**, **Descripción**, **Tipo**,
-   **Unidad** y **Precio**. Los insumos con precio de hace más de tres meses llevan la
-   etiqueta **Desactualizado** junto al precio: es solo un recordatorio para revisarlo.
+   **Unidad** y **Precio**. Los insumos con precio de hace más de tres meses llevan al lado su fecha,
+   por ejemplo **Precio de mayo de 2025**: es solo un recordatorio para revisarlo. La fecha es la de
+   publicación del precio y cambia cuando cambias el precio; guardarlo igual no la quita.
 
 2. Usa las pestañas **Todos**, **Materiales**, **Mano de obra**, **Equipo** y **Transporte** para
    filtrar por tipo. Escribe en **Buscar insumos…** para buscar por código o descripción, o marca
@@ -33,8 +34,9 @@ Procesos cubiertos: **P-13**, **P-14**, **P-15**, **P-16**, **P-17**, **P-18**.
 
 **Si algo sale mal**
 
-- _"No hay insumos — Agrega tu primer insumo para empezar."_ → todavía no has creado ningún
-  insumo, ni copiado una base (§3.5) ni importado un archivo (§3.3).
+- _"No hay insumos"_ → el proyecto todavía está vacío. Pulsa **Copiar una base** para empezar con
+  los insumos y precios de una (§3.5), o **Nuevo insumo** para crear el primero (§3.2). También
+  puedes importar un archivo (§3.3).
 - _"No se encontraron insumos con esos filtros."_ → borra el texto de búsqueda o cambia el
   filtro de tipo.
 
@@ -61,23 +63,23 @@ crear, editar o importar más.
 
    El diálogo abre con el tipo **Material** seleccionado por defecto.
 
-   | Campo                                            | ¿Obligatorio?                   | Formato o valores                                                                                                                                                                 | Si lo dejas vacío o está mal                                      |
-   | ------------------------------------------------ | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-   | Código                                           | Sí                              | Texto                                                                                                                                                                             | _"El código es obligatorio"_ y no guarda                          |
-   | Descripción                                      | Sí                              | Texto                                                                                                                                                                             | _"La descripción es obligatoria"_ y no guarda                     |
-   | Tipo                                             | Sí                              | **Material** · **Mano de obra** · **Equipo** · **Transporte**                                                                                                                     | Viene con **Material** puesto                                     |
-   | Unidad                                           | Sí, salvo mano de obra y equipo | **Mano de obra y Equipo:** fija en **h**, no se puede cambiar. **Material y Transporte:** elige entre las unidades rápidas (h, kg, m3, m2, m, l, un, viaje…) o escribe una propia | Para material o transporte, _"La unidad es obligatoria"_          |
-   | Precio unitario / Jornal/hr / Tarifa/hr / Tarifa | Sí                              | Número mayor que 0                                                                                                                                                                | _"Ingresa un número válido"_ o _"El precio debe ser mayor que 0"_ |
+   | Campo                                            | ¿Obligatorio?                   | Formato o valores                                                                                                                                                               | Si lo dejas vacío o está mal                                      |
+   | ------------------------------------------------ | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+   | Código                                           | Sí                              | Texto                                                                                                                                                                           | _"El código es obligatorio"_ y no guarda                          |
+   | Descripción                                      | Sí                              | Texto                                                                                                                                                                           | _"La descripción es obligatoria"_ y no guarda                     |
+   | Tipo                                             | Sí                              | **Material** · **Mano de obra** · **Equipo** · **Transporte**                                                                                                                   | Viene con **Material** puesto                                     |
+   | Unidad                                           | Sí, salvo mano de obra y equipo | **Mano de obra y Equipo:** fija en **h**, no se puede cambiar. **Material y Transporte:** elige entre las unidades rápidas (h, kg, m3, m2, m, l, u, viaje) o escribe una propia | Para material o transporte, _"La unidad es obligatoria"_          |
+   | Precio unitario / Jornal/hr / Tarifa/hr / Tarifa | Sí                              | Número mayor que 0                                                                                                                                                              | _"Ingresa un número válido"_ o _"El precio debe ser mayor que 0"_ |
 
    > **El precio admite como máximo 2 decimales** (_"Máximo 2 decimales"_). Un insumo importado
    > con más decimales se muestra recortado a 2 en este campo y debajo aparece _"Valor exacto
    > importado: … Se conserva si no lo cambias."_: si no tocas el precio, se guarda tal como estaba.
-   > En las tablas, todos los precios se ven con 2 decimales.
+   > La tabla de insumos sí lo enseña con todos sus decimales.
 
    > La etiqueta de este último campo cambia con el tipo: **Jornal/hr** en mano de obra,
    > **Tarifa/hr** en equipo, **Tarifa** en transporte y **Precio unitario** en material.
 
-   > Si escribes en **Unidad** algo que no está en la lista rápida, el sistema avisa _"Unidad no
+   > Si escribes en **Unidad** algo que el sistema no conoce, avisa _"Unidad no
    > común. Verifica que sea correcta."_, pero te deja continuar.
 
 2. Elige el **Tipo**. Si eliges **Mano de obra** o **Equipo**, el campo **Unidad** se fija en
@@ -88,11 +90,23 @@ crear, editar o importar más.
    ![Diálogo relleno para un material](../img/03-insumos/03-insumo-material.png)
 
 4. Para editar uno existente, pulsa **Editar** en el menú **⋯** de su fila. El diálogo abre con
-   los mismos campos, pero **Código** y **Tipo** quedan bloqueados: no se pueden cambiar después
-   de crear el insumo.
+   los mismos campos.
+
+   - **Código**: se puede cambiar siempre y no altera ningún cálculo. Si después importas un CSV con
+     el código anterior, se creará otro insumo; el diálogo lo avisa al cambiarlo.
+   - **Tipo**: solo se puede cambiar si ningún APU usa el insumo, contando todas las versiones del
+     proyecto. Si está en uso, crea otro con el tipo correcto y reemplázalo en esos APU. En una base
+     tuya o del sistema, tampoco se puede si lo usa una plantilla de APU. Al pasar a **Mano de obra**
+     o **Equipo** la unidad queda en **h**; al pasar a **Material** o **Transporte**, elige la unidad.
 
    > Cambiar el precio de un insumo se propaga de inmediato a todos los APUs que lo heredan —los
-   > que no tienen su propio precio manual. Es el mecanismo con el que se ajustan costos.
+   > que no tienen su propio precio manual. Es el mecanismo con el que se ajustan costos. Antes de
+   > guardar, el diálogo dice en cuántos APU se usa y en cuántos se aplicará, contando todas las
+   > versiones del proyecto.
+
+   > Si cambias el **tipo**, la **descripción** o la **unidad** de un insumo que venía de una base del sistema,
+   > pasa a ser otro insumo, solo tuyo. Una plantilla puede entonces traer el del sistema aparte,
+   > como si no lo tuvieras.
 
 5. Para eliminar uno, pulsa **Eliminar** en el menú **⋯** y confirma en el diálogo **Eliminar
    insumo**.
@@ -101,6 +115,7 @@ crear, editar o importar más.
 
 - _"El código es obligatorio"_ / _"La descripción es obligatoria"_ / _"La unidad es
   obligatoria"_ → falta ese campo.
+- _"Máximo 50 caracteres"_ → el código es demasiado largo.
 - _"Ingresa un número válido"_ → el precio no es un número.
 - _"El precio debe ser mayor que 0"_ → el precio es cero o negativo.
 - _"Máximo 2 decimales"_ → el precio tiene más de dos decimales.
@@ -108,6 +123,8 @@ crear, editar o importar más.
   otro.
 - _"No se puede eliminar el insumo: está referenciado en N parte(s) de APU"_ → el insumo está en
   uso y el sistema bloquea el borrado. Para ver **en cuáles** está, usa **Ver uso** (§3.6).
+- _"No se puede cambiar el tipo: el insumo se usa en…"_ → lo usa algún APU o plantilla. Deja el tipo
+  que tenía o crea otro insumo.
 
 **Al terminar:** el insumo queda creado, editado o eliminado en el catálogo del proyecto. Si
 cambiaste un precio, los APUs que lo usan recalculan de inmediato.
@@ -194,14 +211,18 @@ proyecto, cópialos desde los insumos del proyecto con **Copiar base** (§3.5).
 
 **Antes de empezar**
 
-- Saber que copiar una base **no sobrescribe** lo que ya tienes: si un código coincide, se
-  conserva el insumo que ya está en tu proyecto y el de la base se omite.
+- Saber que copiar una base **no sobrescribe** lo que ya tienes. Un insumo es el mismo si coinciden
+  su tipo, su descripción y su unidad, aunque tenga otro código: se conserva el de tu proyecto, con
+  su precio, y el de la base se omite.
+- Puede quedar más de uno con el mismo nombre, por ejemplo **Agua**: una base puede traerlo dos veces
+  con precios distintos y, si tu proyecto ya tiene dos iguales, el de la siguiente base también
+  entra, porque el sistema no sabe con cuál compararlo.
 
 **Pasos**
 
 1. En **Insumos**, pulsa **Copiar base**.
 
-2. Elige la **Base central**.
+2. Elige la **Base de origen**: una del sistema o una personal.
 
    ![Diálogo Copiar base de insumos](../img/03-insumos/08-copiar-base.png)
 
@@ -211,9 +232,16 @@ proyecto, cópialos desde los insumos del proyecto con **Copiar base** (§3.5).
 
 - _"Error al copiar la base"_ → vuelve a intentarlo; si persiste, contacta a soporte.
 
-**Al terminar:** el diálogo muestra cuántos insumos se copiaron y, si hubo códigos en conflicto,
-la lista de los que se omitieron. La copia queda **completamente independiente** de la base
-central: si el administrador cambia después un precio allí, tu proyecto no se entera.
+**Al terminar:** el diálogo dice qué pasó con los insumos de la base:
+
+- Cuántos se **agregaron**.
+- Cuántos de ellos **entraron con otro código**, porque el suyo ya era de otro insumo de tu proyecto.
+  Llevan un número añadido: **EQ-0001** entra como **EQ-0001 (2)**.
+- Cuántos **ya estaban en el proyecto** y conservan su precio. Si alguno tiene otro código en tu
+  proyecto, dice cuál.
+
+De los que cambian de código enseña los primeros y cuántos más hay. La copia queda **completamente
+independiente** de la base: si después cambia un precio allí, tu proyecto no se entera.
 
 ---
 

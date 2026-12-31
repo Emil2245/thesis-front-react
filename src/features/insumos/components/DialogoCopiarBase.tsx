@@ -23,7 +23,11 @@ import {
 import { Field } from "@/components/ui/field";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
-import type { CopiaBaseResultadoResponse, CopiarBaseRequest } from "@/api/contract";
+import type {
+  CopiaBaseResultadoResponse,
+  CopiarBaseRequest,
+  InsumoConOtroCodigo,
+} from "@/api/contract";
 import { notificarError } from "@/lib/manejoErrores";
 
 // El valor del select lleva la fuente delante: una base central y una personal
@@ -32,6 +36,62 @@ const separarFuente = (valor: string) => {
   const [fuenteTipo, baseId] = valor.split(":") as [CopiarBaseRequest["fuenteTipo"], string];
   return { fuenteTipo, baseId };
 };
+
+const MAX_CODIGOS = 6;
+
+const contar = (n: number, uno: string, varios: string) => (n === 1 ? uno : `${n} ${varios}`);
+
+function ResumenDeCopia({ resultado }: { resultado: CopiaBaseResultadoResponse }) {
+  const { copiados, omitidos, copiadosConOtroCodigo, omitidosConOtroCodigo } = resultado;
+  return (
+    <div className="space-y-4 text-sm">
+      <p className="font-medium">
+        {copiados === 0
+          ? "No se agregó ningún insumo."
+          : contar(copiados, "1 insumo agregado.", "insumos agregados.")}
+      </p>
+      {copiadosConOtroCodigo.length > 0 && (
+        <div className="space-y-1">
+          <p>
+            {contar(
+              copiadosConOtroCodigo.length,
+              "1 entró con otro código, porque el suyo ya era de otro insumo:",
+              "entraron con otro código, porque el suyo ya era de otro insumo:",
+            )}
+          </p>
+          <CambiosDeCodigo insumos={copiadosConOtroCodigo} />
+        </div>
+      )}
+      {omitidos.length > 0 && (
+        <div className="space-y-1">
+          <p>
+            {contar(
+              omitidos.length,
+              "1 ya estaba en el proyecto y conserva su precio.",
+              "ya estaban en el proyecto y conservan su precio.",
+            )}
+            {omitidosConOtroCodigo.length > 0 && " Con otro código:"}
+          </p>
+          <CambiosDeCodigo insumos={omitidosConOtroCodigo} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CambiosDeCodigo({ insumos }: { insumos: InsumoConOtroCodigo[] }) {
+  const resto = insumos.length - MAX_CODIGOS;
+  return (
+    <ul className="space-y-1 text-muted-foreground">
+      {insumos.slice(0, MAX_CODIGOS).map((i) => (
+        <li key={i.codigoBase} className="break-words">
+          {i.codigoBase} → {i.codigoProyecto}: {i.descripcion}
+        </li>
+      ))}
+      {resto > 0 && <li>y {resto} más</li>}
+    </ul>
+  );
+}
 
 export function DialogoCopiarBase({
   abierto,
@@ -118,19 +178,7 @@ export function DialogoCopiarBase({
           </div>
         ) : (
           <div className="space-y-4">
-            <p className="text-sm">
-              Se copiaron <strong>{resultado.copiados}</strong> insumos.
-            </p>
-            {resultado.omitidos.length > 0 && (
-              <div className="space-y-1">
-                <p className="text-sm font-medium">Omitidos:</p>
-                {resultado.omitidos.map((cod) => (
-                  <p key={cod} className="text-sm text-muted-foreground">
-                    {cod} — ya existe con el mismo código
-                  </p>
-                ))}
-              </div>
-            )}
+            <ResumenDeCopia resultado={resultado} />
 
             <DialogFooter>
               <Button onClick={handleClose}>Cerrar</Button>

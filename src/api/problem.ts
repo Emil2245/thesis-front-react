@@ -31,7 +31,7 @@ export interface Problem {
  * privado `AuthService.error(status, codigo, mensaje)`.
  *
  * `insumo-en-uso` no existía en `c337950`; hoy es el 409 de borrar un insumo
- * referenciado (`InsumoCrudService.eliminar`). `csv-invalido` sigue sin existir.
+ * referenciado o de cambiarle el tipo (`InsumoCrudService`). `csv-invalido` sigue sin existir.
  *
  * `export-bloqueado` cayó con ellos contra `c337950` y **volvió** en `5673615`
  * (plan 031 del backend). Desde la etapa 05 lo emite
@@ -45,11 +45,11 @@ export const PROBLEM_TYPES = [
   "credenciales-invalidas",
   "acceso-denegado",
   "token-invalido-o-expirado",
-  "cooldown-activo",
   "servidor",
   // AuthService.error(...)
   "email-no-verificado",
   "cuenta-desactivada",
+  "clave-publica",
   // LimiteIntentosService (plan 045 del backend) — 429 con Retry-After
   "demasiados-intentos",
   // Factorías de ProblemaException
@@ -62,12 +62,15 @@ export const PROBLEM_TYPES = [
   "version-vigente-protegida",
   "cronograma-ya-existe",
   "insumo-en-uso",
+  "insumo-precio-distinto",
   "ci-individual-deshabilitado",
   "presupuesto-sin-capitulos",
   "plantilla-lote-fallida",
   "email-ya-registrado",
   "usuario-con-proyectos-impedido",
   "ultimo-administrador",
+  // GlobalExceptionMapper — 409 por interbloqueo: no se guardó nada, basta repetir
+  "operacion-simultanea",
   // Recursos de administración — 400 con código a medida
   "tamano-pagina-invalido",
   "clave-excedida",
@@ -79,6 +82,8 @@ export const PROBLEM_TYPES = [
   "exportacion-conflicto",
   "exportacion-no-confirmada",
   "export-inconsistente",
+  // ExportPostResource y CronogramaExportPostResource — 503: Documentos o S3 no responden
+  "documentos-no-disponible",
   // Excepciones propias del módulo cronograma, con su propio entity
   "segmento-solapado",
   "configuracion-cronograma-requiere-confirmacion",
@@ -116,12 +121,16 @@ export class ApiError extends Error {
  * Cuando no hay respuesta (cable suelto, CORS, timeout) no hay `ErrorPayload`:
  * el código lo pone el cliente y queda FUERA de `PROBLEM_TYPES` a propósito,
  * igual que `respuesta-invalida` del plan 028. Antes decía `no-encontrado`, con
- * lo que un fallo de red se hacía pasar por un 404 del servidor.
+ * lo que un fallo de red se hacía pasar por un 404 del servidor. El texto de
+ * axios («Network Error») no se usa: está en inglés.
  */
-export function problemDesconocido(status: number, mensaje?: string): Problem {
+export function problemDesconocido(status: number): Problem {
   return {
     codigo: "sin-respuesta",
-    mensaje: mensaje || "Ocurrió un error inesperado",
+    mensaje:
+      status === 0
+        ? "No hay conexión con el servidor. Inténtalo de nuevo."
+        : "Ocurrió un error inesperado",
     status,
   };
 }

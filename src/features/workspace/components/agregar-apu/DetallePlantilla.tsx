@@ -1,4 +1,5 @@
 import type { PlantillaApuDetalleResponse, SeccionTipo } from "@/api/contract";
+import { cn } from "@/lib/utils";
 
 const SECCIONES: SeccionTipo[] = ["EQUIPO", "MANO_OBRA", "MATERIAL", "TRANSPORTE"];
 
@@ -22,7 +23,11 @@ export function DetallePlantilla({ detalle, cargando, error, hayActiva }: Detall
       aria-label="Detalle de plantilla"
       aria-live="polite"
       aria-busy={cargando}
-      className="min-h-0 min-w-0 overflow-y-auto rounded-lg border p-4"
+      // En móvil, sin nada que enseñar solo le quitaría sitio a la lista.
+      className={cn(
+        "min-h-0 min-w-0 overflow-y-auto rounded-lg border p-4",
+        !hayActiva && "max-md:hidden",
+      )}
     >
       {!hayActiva ? (
         <p className="grid min-h-40 place-items-center text-center text-sm text-muted-foreground">
@@ -47,6 +52,11 @@ export function DetallePlantilla({ detalle, cargando, error, hayActiva }: Detall
               {detalle.tipo === "SISTEMA" ? "Sistema" : "Personal"}
               {detalle.unidad ? ` · ${detalle.unidad}` : ""}
             </p>
+            {detalle.origen ? (
+              <p className="text-xs text-muted-foreground">
+                De {detalle.origen.proyecto} ({detalle.origen.proceso}), APU {detalle.origen.apu}
+              </p>
+            ) : null}
             {detalle.descripcionRubro ? <p>{detalle.descripcionRubro}</p> : null}
           </header>
 
@@ -74,6 +84,12 @@ export function DetallePlantilla({ detalle, cargando, error, hayActiva }: Detall
                             ? "Herramienta menor"
                             : (linea.insumoCodigo ?? "Sin código")}
                         </span>
+                        {linea.insumoDescripcion ? (
+                          <span className="mt-1 block text-xs">
+                            {linea.insumoDescripcion}
+                            {linea.insumoUnidad ? ` (${linea.insumoUnidad})` : ""}
+                          </span>
+                        ) : null}
                         <span className="mt-1 block text-xs text-muted-foreground">
                           {linea.cantidad !== undefined
                             ? `Cantidad: ${String(linea.cantidad)}`

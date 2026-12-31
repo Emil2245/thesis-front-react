@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { createEvent, fireEvent, screen, waitFor } from "@testing-library/react";
 import { FilaDetalle } from "@/features/apu-editor/components/FilaDetalle";
@@ -32,6 +33,45 @@ function renderFilas(onReordenarFila = vi.fn(async () => {})) {
             totalFilas={detalles.length}
           />
         ))}
+      </tbody>
+    </table>,
+  );
+}
+
+function renderFila(
+  cambios: Partial<(typeof detalles)[number]>,
+  {
+    heredado = true,
+    protegida = false,
+    ...funciones
+  }: { heredado?: boolean; protegida?: boolean } & Partial<
+    Pick<
+      ComponentProps<typeof FilaDetalle>,
+      "onEditarCelda" | "onRestaurarHerencia" | "onEliminarFila"
+    >
+  > = {},
+) {
+  return renderConProviders(
+    <table>
+      <tbody>
+        <FilaDetalle
+          fila={{
+            detalle: { ...detalles[0], ...cambios },
+            protegida,
+            heredado,
+            estado: "estable",
+            mensajesValidacion: {},
+          }}
+          muestraRendimiento
+          onEditarCelda={vi.fn(async () => {})}
+          onRestaurarHerencia={vi.fn(async () => {})}
+          onEliminarFila={vi.fn(async () => {})}
+          onReordenarFila={vi.fn(async () => {})}
+          seccionTipo="MANO_OBRA"
+          indice={1}
+          totalFilas={3}
+          {...funciones}
+        />
       </tbody>
     </table>,
   );
@@ -112,5 +152,38 @@ describe("FilaDetalle", () => {
     await waitFor(() => expect(screen.getByRole("textbox")).toHaveFocus());
     await user.tab();
     expect(onEditarCelda).toHaveBeenCalledWith(detalle.id, "precioOverride", "4.123457");
+  });
+
+  it("mano de obra permite cambiar el jornal solo en este APU", async () => {
+    const onEditarCelda = vi.fn(async () => {});
+    const { user } = renderFila({ precioEfectivo: 4.28 }, { onEditarCelda });
+    await user.click(screen.getByRole("button", { name: "Editar valor 4.28" }));
+    await user.clear(screen.getByRole("textbox"));
+    await user.type(screen.getByRole("textbox"), "5{Enter}");
+    expect(onEditarCelda).toHaveBeenCalledWith(detalles[0].id, "precioOverride", "5");
+  });
+
+  it("solo el precio manual ofrece volver al del insumo", async () => {
+    const onRestaurarHerencia = vi.fn(async () => {});
+    const { user, unmount } = renderFila({}, { onRestaurarHerencia, heredado: false });
+    await user.click(screen.getByRole("button", { name: /Usar el precio del insumo/ }));
+    expect(onRestaurarHerencia).toHaveBeenCalledWith(detalles[0].id);
+    unmount();
+    renderFila({}, { heredado: true });
+    expect(screen.queryByRole("button", { name: /Usar el precio del insumo/ })).toBeNull();
+  });
+
+  it("el menú de la fila mueve y elimina; el de herramienta menor no elimina", async () => {
+    const onEliminarFila = vi.fn(async () => {});
+    const { user, unmount } = renderFila({}, { onEliminarFila });
+    await user.click(screen.getByRole("button", { name: "Acciones de Albañil" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Eliminar fila" }));
+    expect(onEliminarFila).toHaveBeenCalledWith(detalles[0].id);
+    unmount();
+    renderFila({ descripcion: "Herramienta menor" }, { protegida: true });
+    expect(screen.queryByRole("button", { name: /Editar valor/ })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Acciones de Herramienta menor" }));
+    expect(await screen.findByRole("menuitem", { name: "Subir fila" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Eliminar fila" })).toBeNull();
   });
 });

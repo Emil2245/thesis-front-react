@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { getValidado, patchValidado, postValidado, putValidado, delValidado } from "@/api/request";
 import { qk } from "@/api/queryKeys";
 import { asDecimal, parsearEntradaDecimal, type Decimal } from "@/lib/decimal";
+import type { SeleccionInsumo } from "../components/SelectorInsumo";
 import { celdaCantidadSchema, celdaRendimientoSchema, precioOverrideSchema } from "../schemas";
 import type {
   ApuResponse,
@@ -62,10 +63,11 @@ export interface UseApuEditor {
   ): Promise<void>;
   restaurarHerencia(detalleId: string): Promise<void>;
   reordenarFila(detalleId: string, nuevoOrden: number): Promise<void>;
-  agregarFila(sel: { seccionTipo: SeccionTipo; insumoId: string }): Promise<void>;
+  agregarFila(sel: SeleccionInsumo): Promise<void>;
   eliminarFila(detalleId: string): Promise<void>;
   editarEncabezado(patchReq: ApuPatchRequest): Promise<void>;
   editarPorcentajeCi(valor: string | null): Promise<void>;
+  editarPorcentajeHm(valor: string | null): Promise<void>;
   guardarEspecificacionTecnica(texto: string): Promise<void>;
 }
 
@@ -168,25 +170,33 @@ export function useApuEditor(apuId: string, presupuestoId?: string): UseApuEdito
     void qc.invalidateQueries({ queryKey: ["cronograma"] });
   };
 
+  // Con Tab se encadenan ediciones. Cada respuesta trae el APU entero: todos sus cambios van de uno en
+  // uno para que una respuesta atrasada no pise en pantalla el siguiente.
+  const enOrden = { id: `apu-${apuId}` };
+
   const editMutation = useMutation({
+    scope: enOrden,
     mutationFn: ({ detalleId, body }: { detalleId: string; body: ApuDetallePatchRequest }) =>
       patchValidado(`/apus/${apuId}/detalles/${detalleId}`, apuSchema, body),
     onSuccess: refrescar,
   });
 
   const agregarMutation = useMutation({
+    scope: enOrden,
     mutationFn: (body: ApuDetalleCrearRequest) =>
       postValidado(`/apus/${apuId}/detalles`, apuSchema, body),
     onSuccess: refrescar,
   });
 
   const eliminarMutation = useMutation({
+    scope: enOrden,
     mutationFn: (detalleId: string) =>
       delValidado(`/apus/${apuId}/detalles/${detalleId}`, apuSchema),
     onSuccess: refrescar,
   });
 
   const encabezadoMutation = useMutation({
+    scope: enOrden,
     mutationFn: (body: ApuPatchRequest) => patchValidado(`/apus/${apuId}`, apuSchema, body),
     onSuccess: refrescar,
   });
@@ -197,8 +207,18 @@ export function useApuEditor(apuId: string, presupuestoId?: string): UseApuEdito
   // pone el `Content-Type` solo y sin él no serializa el `null`: hay que
   // pedirlo a mano (plan 062 §1).
   const porcentajeCiMutation = useMutation({
+    scope: enOrden,
     mutationFn: (valor: Decimal | null) =>
       patchValidado(`/apus/${apuId}/porcentaje-indirecto`, apuSchema, valor, {
+        headers: { "Content-Type": "application/json" },
+      }),
+    onSuccess: refrescar,
+  });
+
+  const porcentajeHmMutation = useMutation({
+    scope: enOrden,
+    mutationFn: (valor: Decimal | null) =>
+      patchValidado(`/apus/${apuId}/porcentaje-herramienta-menor`, apuSchema, valor, {
         headers: { "Content-Type": "application/json" },
       }),
     onSuccess: refrescar,
@@ -246,13 +266,12 @@ export function useApuEditor(apuId: string, presupuestoId?: string): UseApuEdito
       // Vacío en el precio significa «heredar». El precio se compara antes de
       // validar: el importado puede traer más de 2 decimales y dejarlo como está
       // no es un error ni debe crear un precio propio en la fila.
+      // Los tres se comparan como número: «3.50» y «3.5» son la misma cantidad.
       const guardado = campo === "precioOverride" ? detalle.precioEfectivo : detalle[campo];
       const sinCambio =
-        campo === "precioOverride"
-          ? valor === ""
-            ? detalle.precioHeredado
-            : parsedVal !== null && guardado !== null && Number(parsedVal) === guardado
-          : parsedVal !== null && parsedVal === parsearEntradaDecimal(String(guardado ?? ""));
+        campo === "precioOverride" && valor === ""
+          ? detalle.precioHeredado
+          : parsedVal !== null && guardado != null && Number(parsedVal) === guardado;
 
       if (sinCambio) {
         // El usuario reingresó el mismo valor que ya tenía la fila: no hay PATCH
@@ -343,7 +362,7 @@ export function useApuEditor(apuId: string, presupuestoId?: string): UseApuEdito
   );
 
   const agregarFila = useCallback(
-    async (sel: { seccionTipo: SeccionTipo; insumoId: string }) => {
+    async (sel: SeleccionInsumo) => {
       try {
         // `cantidad` es @NotNull con mínimo 0.000001: el selector no la pide,
         // así que la fila nace en 1 y el usuario la corrige en su celda.
@@ -388,7 +407,15 @@ export function useApuEditor(apuId: string, presupuestoId?: string): UseApuEdito
     [porcentajeCiMutation],
   );
 
+  const editarPorcentajeHm = useCallback(
+    async (valor: string | null) => {
+      await porcentajeHmMutation.mutateAsync(valor === null ? null : parsearEntradaDecimal(valor));
+    },
+    [porcentajeHmMutation],
+  );
+
   const especificacionMutation = useMutation({
+    scope: enOrden,
     mutationFn: (texto: string) =>
       putValidado(`/apus/${apuId}/especificacion-tecnica`, apuSchema, { texto }),
     onSuccess: (response, texto) => {
@@ -418,12 +445,15 @@ export function useApuEditor(apuId: string, presupuestoId?: string): UseApuEdito
       eliminarMutation.isPending ||
       encabezadoMutation.isPending ||
       porcentajeCiMutation.isPending ||
+      porcentajeHmMutation.isPending ||
       especificacionMutation.isPending,
-    error: (editMutation.error ??
+    // El error de una celda se ve en ella; de estas ediciones, aquí solo va el de mover la fila.
+    error: ((editMutation.variables?.body.orden === undefined ? null : editMutation.error) ??
       agregarMutation.error ??
       eliminarMutation.error ??
       encabezadoMutation.error ??
       porcentajeCiMutation.error ??
+      porcentajeHmMutation.error ??
       especificacionMutation.error) as ApiError | null,
     editarCelda,
     restaurarHerencia,
@@ -432,6 +462,7 @@ export function useApuEditor(apuId: string, presupuestoId?: string): UseApuEdito
     eliminarFila,
     editarEncabezado,
     editarPorcentajeCi,
+    editarPorcentajeHm,
     guardarEspecificacionTecnica,
   };
 }

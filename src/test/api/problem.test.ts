@@ -43,7 +43,6 @@ describe("ApiError contra el cuerpo real del backend", () => {
     ["codigo-duplicado", 400, "El código ya existe"],
     ["apu-referenciado", 409, "El APU está referenciado"],
     ["token-invalido-o-expirado", 410, "Token inválido o expirado"],
-    ["cooldown-activo", 429, "Debe esperar antes de reenviar"],
     ["demasiados-intentos", 429, "Demasiados intentos fallidos. Espere 15 minutos"],
     ["acceso-denegado", 403, "No posee los permisos necesarios"],
   ])("reconoce %s tal como sale del backend", async (codigo, status, mensaje) => {
@@ -97,7 +96,6 @@ describe("ApiError contra el cuerpo real del backend", () => {
         "base-no-archivada",
         "codigo-duplicado",
         "configuracion-cronograma-requiere-confirmacion",
-        "cooldown-activo",
         "credenciales-invalidas",
         "cronograma-ya-existe",
         "cuenta-desactivada",
@@ -106,6 +104,7 @@ describe("ApiError contra el cuerpo real del backend", () => {
         "export-bloqueado",
         "fila-protegida",
         "no-encontrado",
+        "operacion-simultanea",
         "segmento-solapado",
         "servidor",
         "token-invalido-o-expirado",
@@ -113,7 +112,9 @@ describe("ApiError contra el cuerpo real del backend", () => {
         "version-vigente-protegida",
         "vigente-duplicado",
         "insumo-en-uso",
+        "insumo-precio-distinto",
         "ci-individual-deshabilitado",
+        "clave-publica",
         "presupuesto-sin-capitulos",
         "plantilla-lote-fallida",
         "email-ya-registrado",
@@ -128,6 +129,7 @@ describe("ApiError contra el cuerpo real del backend", () => {
         "exportacion-conflicto",
         "exportacion-no-confirmada",
         "export-inconsistente",
+        "documentos-no-disponible",
       ].sort(),
     );
   });
@@ -144,8 +146,9 @@ describe("ApiError contra el cuerpo real del backend", () => {
    * Antes decía `no-encontrado`, así que un cable suelto se hacía pasar por 404.
    */
   it("marca la ausencia de respuesta con un código fuera del catálogo", () => {
-    const p = problemDesconocido(0, "Network Error");
-    expect(p.mensaje).toBe("Network Error");
+    const p = problemDesconocido(0);
+    expect(p.mensaje).toBe("No hay conexión con el servidor. Inténtalo de nuevo.");
+    expect(problemDesconocido(502).mensaje).toBe("Ocurrió un error inesperado");
     expect(PROBLEM_TYPES).not.toContain(p.codigo);
   });
 });

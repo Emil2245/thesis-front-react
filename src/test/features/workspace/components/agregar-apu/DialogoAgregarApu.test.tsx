@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DialogoAgregarApu } from "@/features/workspace/components/DialogoAgregarApu";
 import { espiar, ultima } from "@/test/espia";
+import { bibliotecaFixture, picadoCubiertasDetalle } from "@/test/fixtures/biblioteca";
 import { PLANTILLA_APU_1, PLANTILLA_APU_2, PLANTILLA_LOTE_ERROR } from "@/test/fixtures/apu";
 import { CAPITULO_1_1, PRESUPUESTO_V2, presupuestoFixture } from "@/test/fixtures/presupuesto";
 import { renderConProviders } from "@/test/render";
@@ -61,7 +62,16 @@ function instalarCatalogo() {
           secciones: [
             {
               tipo: "MATERIAL",
-              lineas: [{ insumoCodigo: "MAT-001", cantidad: "2.000000", rendimiento: "0.500000" }],
+              lineas: [
+                {
+                  insumoCodigo: "MAT-001",
+                  insumoDescripcion: "Cemento Portland",
+                  insumoUnidad: "kg",
+                  cantidad: "2.000000",
+                  rendimiento: "0.500000",
+                },
+                { insumoCodigo: "MAT-002", cantidad: "1.000000" },
+              ],
             },
           ],
         },
@@ -140,6 +150,8 @@ describe("DialogoAgregarApu", () => {
     const filaB = await screen.findByRole("button", { name: /Ver detalles de Acero de refuerzo/ });
     await user.click(filaB);
     expect(await screen.findByRole("heading", { name: "Acero de refuerzo" })).toBeInTheDocument();
+    expect(screen.getByText("Cemento Portland (kg)")).toBeInTheDocument();
+    expect(screen.getByText("MAT-002").closest("li")).toHaveTextContent(/^MAT-002Cantidad: 1/);
 
     const checkboxB = screen.getByRole("checkbox", { name: "Seleccionar Acero de refuerzo" });
     expect(filaB).not.toContainElement(checkboxB);
@@ -162,6 +174,51 @@ describe("DialogoAgregarApu", () => {
     ).toEqual({
       plantillaIds: [PLANTILLA_APU_1, PLANTILLA_APU_2],
     });
+  });
+
+  it("dice cuántas van elegidas y deja verlas y quitarlas aunque la búsqueda no las muestre", async () => {
+    const peticiones = espiar();
+    const { user } = renderDialogo();
+    expect(screen.getByRole("status")).toHaveTextContent("Entran con cantidad 1");
+
+    await user.click(
+      await screen.findByRole("checkbox", { name: "Seleccionar Hormigón estructural" }),
+    );
+    await user.click(screen.getByRole("checkbox", { name: "Seleccionar Acero de refuerzo" }));
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "2 plantillas elegidas. Entrarán con cantidad 1",
+    );
+
+    await user.type(screen.getByRole("searchbox", { name: "Buscar plantillas" }), "acero");
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("checkbox", { name: "Seleccionar Hormigón estructural" }),
+      ).not.toBeInTheDocument(),
+    );
+    const elegidas = screen.getByRole("list", { name: "Plantillas elegidas" });
+    expect(within(elegidas).getByText("Hormigón estructural")).toBeInTheDocument();
+    await user.click(within(elegidas).getByRole("button", { name: "Quitar Hormigón estructural" }));
+    expect(screen.getByRole("status")).toHaveTextContent("1 plantilla elegida. Entrará");
+
+    await user.click(screen.getByRole("button", { name: "Agregar plantillas" }));
+    await waitFor(() =>
+      expect(
+        ultima(peticiones, "POST", `/presupuestos/${PRESUPUESTO_V2}/rubros/desde-plantillas`)
+          ?.cuerpo,
+      ).toEqual({ plantillaIds: [PLANTILLA_APU_2] }),
+    );
+  });
+
+  it("sin capítulos no deja agregar y dice qué falta", async () => {
+    const { user } = renderDialogo({ capitulos: [] });
+    await user.click(
+      await screen.findByRole("checkbox", { name: "Seleccionar Hormigón estructural" }),
+    );
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Este presupuesto no tiene capítulos. Crea uno para poder agregar APUs.",
+    );
+    expect(screen.getByRole("button", { name: "Agregar plantillas" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Crear manualmente" })).toBeDisabled();
   });
 
   it("usa solo la fila activa y preserva el capítulo contextual válido", async () => {
@@ -234,8 +291,13 @@ describe("DialogoAgregarApu", () => {
                 advertencias: [
                   {
                     insumoCodigo: "MAT-001",
-                    motivo: "NO_ENCONTRADO",
-                    mensaje: "Insumo sin precio",
+                    motivo: "insumo-con-codigo-derivado",
+                    mensaje: "Se usó «Martillo» (h), a 5.10, con el código MAT-001 (2)",
+                  },
+                  {
+                    insumoCodigo: "MAT-002",
+                    motivo: "no-existe-en-base-proyecto",
+                    mensaje: "Completar el precio",
                   },
                 ],
               },
@@ -259,7 +321,51 @@ describe("DialogoAgregarApu", () => {
     ).toEqual({
       plantillaIds: [PLANTILLA_APU_1],
     });
-    expect(toast.warning).toHaveBeenCalledWith("Hormigón estructural: MAT-001 — Insumo sin precio");
+    expect(toast.warning).toHaveBeenCalledWith(
+      "Plantilla agregada al presupuesto",
+      expect.objectContaining({ description: "Insumos: 1 sin precio · 1 con otro código" }),
+    );
+  });
+
+  it("si varias plantillas traen advertencias, muestra un solo aviso", async () => {
+    vi.mocked(toast.warning).mockClear();
+    server.use(
+      http.post(`${API}/presupuestos/:id/rubros/desde-plantillas`, () =>
+        HttpResponse.json(
+          {
+            presupuesto: presupuestoFixture,
+            resultados: [plantillaA, plantillaB].map(({ id, nombre }, i) => ({
+              plantillaId: id,
+              plantillaNombre: nombre,
+              apuId: `018f8a40-0000-7000-8000-00000000009${i}`,
+              codigo: `APU-09${i}`,
+              advertencias: [
+                {
+                  insumoCodigo: `MAT-00${i}`,
+                  motivo: "no-existe-en-base-proyecto",
+                  mensaje: "Completar el precio",
+                },
+              ],
+            })),
+          },
+          { status: 201 },
+        ),
+      ),
+    );
+    const { user, onOpenChange } = renderDialogo();
+
+    await user.click(
+      await screen.findByRole("checkbox", { name: "Seleccionar Hormigón estructural" }),
+    );
+    await user.click(screen.getByRole("checkbox", { name: "Seleccionar Acero de refuerzo" }));
+    await user.click(screen.getByRole("button", { name: "Agregar plantillas" }));
+
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(toast.warning).toHaveBeenCalledOnce();
+    expect(toast.warning).toHaveBeenCalledWith(
+      "Plantillas agregadas al presupuesto",
+      expect.objectContaining({ description: "Insumos: 2 sin precio" }),
+    );
   });
 
   it("mantiene visibles las acciones del selector y del formulario manual", async () => {
@@ -352,5 +458,40 @@ describe("DialogoAgregarApu", () => {
       expect(screen.queryByRole("dialog", { name: "Crear capítulo" })).not.toBeInTheDocument();
     });
     expect(screen.getByRole("dialog", { name: "Agregar APU" })).toBeInTheDocument();
+  });
+
+  it("dice de qué obra sale cada plantilla, en la lista y en el detalle", async () => {
+    server.use(
+      http.get(`${API}/plantillas-apu/busqueda`, () =>
+        HttpResponse.json({
+          items: bibliotecaFixture,
+          total: 694,
+          page: 0,
+          size: 20,
+          totalPaginas: 35,
+        }),
+      ),
+      http.get(`${API}/plantillas-apu/:id`, () => HttpResponse.json(picadoCubiertasDetalle)),
+    );
+    const { user } = renderDialogo();
+
+    expect(
+      await screen.findByRole("checkbox", {
+        name: "Seleccionar Desalojo de escombros (Centro Médico Tulcán)",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("checkbox", {
+        name: "Seleccionar Desalojo de escombros (Estancia académica UPEC)",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Página 1 de 35")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Ver detalles de Picado y retiro/ }));
+    expect(
+      await within(screen.getByRole("region", { name: "Detalle de plantilla" })).findByText(
+        "De Cubiertas UPEC (LICO-UPEC-2026-004), APU 2",
+      ),
+    ).toBeInTheDocument();
   });
 });

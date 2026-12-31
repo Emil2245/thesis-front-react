@@ -2,10 +2,10 @@
 
 Un **proyecto** es el contenedor de todo tu trabajo: los insumos, los análisis de precios
 unitarios (APU), el presupuesto y el cronograma viven dentro de él. Este capítulo cubre cómo
-crear un proyecto, registrar quién lo firma, ajustar los parámetros con los que el sistema
-calcula, y cómo eliminarlo.
+crear un proyecto, partir de uno de ejemplo, duplicar uno tuyo, registrar quién lo
+firma, ajustar los parámetros con los que el sistema calcula, y cómo eliminarlo.
 
-Procesos cubiertos: **P-05**, **P-06**, **P-08**, **P-10**, **P-11**.
+Procesos cubiertos: **P-05**, **P-06**, **P-08**, **P-09**, **P-10**, **P-11**.
 
 ---
 
@@ -43,8 +43,9 @@ su dirección web.
 
 **Si algo sale mal**
 
-- _"No hay proyectos — Crea tu primer proyecto para empezar."_ → todavía no has creado ninguno.
-  Continúa en §2.2.
+- _"No hay proyectos — Crea tu primer proyecto para empezar. …"_ → todavía no has creado ninguno.
+  Continúa en §2.2, o copia uno de ejemplo (§2.6).
+- _"No se pudieron cargar los proyectos"_ → tus proyectos siguen ahí; pulsa **Reintentar**.
 - _"Sin resultados — Ningún proyecto coincide con la búsqueda."_ → borra el texto de búsqueda o
   pon el filtro de estado en **Todos**.
 
@@ -60,7 +61,7 @@ superior.
 
 **Antes de empezar**
 
-- Tener a mano el plazo de ejecución de la obra y la dirección institucional que la contrata.
+- Tener a mano el plazo de ejecución de la obra y la entidad que la contrata.
 
 **Pasos**
 
@@ -68,37 +69,28 @@ superior.
 
    ![Botón Nuevo proyecto](../img/02-proyectos/02-boton-nuevo.png)
 
-2. **Paso 1 de 2 — Datos generales.** Completa el formulario.
+2. Completa el formulario. Los campos con **\*** son obligatorios.
 
-   ![Asistente, paso 1](../img/02-proyectos/03-asistente-datos.png)
+   ![Diálogo Crear proyecto](../img/02-proyectos/03-crear-proyecto.png)
 
-   | Campo                      | ¿Obligatorio? | Formato o valores               | Si lo dejas vacío                           |
-   | -------------------------- | ------------- | ------------------------------- | ------------------------------------------- |
-   | Nombre                     | Sí            | Texto, hasta 200 caracteres     | _"El nombre es obligatorio"_ y no avanza    |
-   | Código                     | No            | Texto, hasta 50 caracteres      | El sistema genera uno                       |
-   | Descripción                | No            | Texto, hasta 2000 caracteres    | Se queda vacía                              |
-   | Fecha de inicio            | No            | Fecha                           | Se queda vacía; la fijas después            |
-   | Año                        | Sí            | Número entero entre 2000 y 2100 | _"El año es obligatorio"_ y no avanza       |
-   | Plazo de ejecución         | Sí            | Número entero entre 1 y 600     | _"El plazo es obligatorio"_ y no avanza     |
-   | Unidad de plazo            | Sí            | **Meses** · **Semanas**         | Viene con **Meses** puesto                  |
-   | Dirección institucional    | Sí            | Texto, hasta 200 caracteres     | _"La dirección es obligatoria"_ y no avanza |
-   | Subdirección institucional | No            | Texto, hasta 200 caracteres     | Se queda vacía                              |
+   | Campo               | ¿Obligatorio? | Formato o valores                                    | Si lo dejas vacío                         |
+   | ------------------- | ------------- | ---------------------------------------------------- | ----------------------------------------- |
+   | Nombre del proyecto | Sí            | Texto, hasta 200 caracteres                          | _"El nombre es obligatorio"_              |
+   | Código del proceso  | No            | Texto, hasta 50 caracteres                           | Se queda vacío                            |
+   | Año                 | Sí            | Número entero entre 2000 y 2100; viene con el actual | _"El año es obligatorio"_                 |
+   | Entidad contratante | Sí            | Texto, hasta 200 caracteres                          | _"La entidad contratante es obligatoria"_ |
+   | Dependencia         | No            | Texto, hasta 200 caracteres                          | Se queda vacía                            |
+   | Plazo en            | Sí            | **Meses** · **Semanas**                              | Viene con **Meses** puesto                |
+   | Duración            | Sí            | Número entero entre 1 y 600                          | _"La duración es obligatoria"_            |
+   | Fecha de inicio     | No            | Fecha                                                | Se queda vacía; la fijas después          |
+   | Descripción         | No            | Texto, hasta 2000 caracteres                         | Se queda vacía                            |
 
-3. Pulsa **Siguiente**. Si falta algún campo obligatorio, el asistente **no avanza** y marca en
-   rojo lo que falta: los obligatorios se comprueban aquí, no al final.
+   Con la fecha de inicio y la duración, el formulario dice en qué fecha terminaría la obra.
 
-4. **Paso 2 de 2 — Confirmar.** Repasa el nombre, el código y el año con el plazo.
+3. Pulsa **Crear proyecto**. Si falta algún campo obligatorio, no se crea y lo que falta se marca en
+   rojo.
 
-   ![Asistente, paso 2](../img/02-proyectos/04-asistente-confirmar.png)
-
-   Si algo no está bien, pulsa **Atrás** y corrígelo.
-
-5. Pulsa **Crear proyecto**.
-
-**Si algo sale mal**
-
-- El botón **Siguiente** no hace nada → hay un campo obligatorio sin llenar más arriba en el
-  formulario; desplázate y busca el mensaje en rojo.
+Para cambiar estos datos después, abre el proyecto y pulsa **Editar**: es el mismo formulario.
 
 **Al terminar:** el proyecto queda creado con la **versión 1** del presupuesto marcada como
 vigente y los parámetros de cálculo copiados de los valores por defecto del sistema. Se abre su
@@ -170,7 +162,7 @@ pantalla que más conviene revisar antes de empezar a armar precios.
 
    | Campo               | ¿Obligatorio? | Formato o valores                                  | Qué hace                                                                                      |
    | ------------------- | ------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-   | % Herramienta menor | Sí            | Número entre 0 y el máximo que muestra la etiqueta | Recalcula la fila de Herramienta Menor de **todos** los APUs                                  |
+   | % Herramienta menor | Sí            | Número entre 0 y el máximo que muestra la etiqueta | Recalcula la fila de Herramienta Menor de los APUs que no tengan un porcentaje propio         |
    | % Indirectos        | No            | Número entre 0 y el máximo que muestra la etiqueta | Es el valor por defecto del proyecto: se aplica a todos los APUs que no tengan el suyo propio |
    | IVA                 | Sí            | Número entre 0 y el máximo que muestra la etiqueta | Solo referencial; no entra en el costo total del APU                                          |
    | Moneda              | Sí            | **USD**                                            | —                                                                                             |
@@ -181,24 +173,44 @@ pantalla que más conviene revisar antes de empezar a armar precios.
    > pantalla te dice cuántos tienen uno propio.
 
    > Los máximos no son fijos: los define el administrador del sistema y la etiqueta de cada
-   > campo te muestra el rango vigente, por ejemplo **% Herramienta menor (0–20 %)**.
+   > campo te muestra el rango vigente, por ejemplo **% Herramienta menor (0–20 %)**. La
+   > herramienta menor y los indirectos admiten hasta 4 decimales (por ejemplo **12.7998**); el IVA,
+   > hasta 2.
 
-3. El grupo **Presentación** son seis interruptores pensados para cambiar cómo se ve el APU:
+3. En **Redondeo de los cálculos**, elige el **Perfil de redondeo**. Debajo aparece qué hace y con
+   cuántos decimales queda cada paso:
+
+   | Perfil                      | Qué hace                                                                                                |
+   | --------------------------- | ------------------------------------------------------------------------------------------------------- |
+   | Cada costo a 2              | Cada costo se redondea a 2 decimales antes de sumarlo. Es la regla inicial de todos los proyectos       |
+   | Costo hora y cada costo a 2 | Lo mismo, y además redondea a 2 el costo hora y el total de cada rubro                                  |
+   | Filas a 4                   | Filas con 4 decimales; costo directo, indirectos y precio unitario con 2                                |
+   | Solo el precio final        | Los costos conservan todos sus decimales; solo se redondea el precio unitario, a 2                      |
+   | Escalonado 4-3-2            | Subtotales con 4 decimales, costo directo e indirectos con 3 y precio unitario con 2                    |
+   | Precio a 5 decimales        | Filas con 2 decimales y precio unitario con 5                                                           |
+   | Personalizado               | Tú eliges los decimales de cada paso: sin redondear, o de 2 a 5. El precio unitario siempre se redondea |
+
+   En **Si la cifra termina justo en 5** eliges entre **Hacia arriba: 15.425 → 15.43** y **Al par:
+   15.425 → 15.42**. Cambiar de perfil no cambia esta elección.
+
+   > Con el precio unitario a más de 2 decimales aparece un aviso: el formulario de licitación de
+   > obras del SERCOP de 2026 pide 2. Puedes guardar igualmente.
+
+4. El grupo **Presentación** son seis interruptores que cambian cómo se imprime el APU:
    **Mostrar secciones vacías**, **Sufijos de sección activos**, **Subtotales por sección**,
    **Subtotales al pie**, **Nombre del proyecto en header** y **Enumerar APUs**.
 
-   > **Todavía no cambian nada.** Su valor se guarda con el resto de parámetros, pero hoy ni la
-   > pantalla del APU ni los documentos que exportas los tienen en cuenta. Puedes dejarlos como
-   > vengan.
+   > Cambian los **documentos que exportas**, no la pantalla del APU.
 
-4. En **Codificación**, elige cómo se asignan los códigos de los rubros:
+5. En **Codificación**, elige cómo se asignan los códigos de los rubros:
 
    | Valor        | Qué significa                         |
    | ------------ | ------------------------------------- |
    | Autogenerado | El sistema pone el código de cada APU |
    | Manual       | Tú escribes el código de cada APU     |
 
-5. Pulsa **Guardar**.
+6. Pulsa **Guardar parámetros**. Si cambiaste el redondeo, el sistema pregunta **¿Cambiar el redondeo
+   de los cálculos?**: pulsa **Cambiar y recalcular**, o **Cancelar** para no guardar nada.
 
 **Si algo sale mal**
 
@@ -207,7 +219,8 @@ pantalla que más conviene revisar antes de empezar a armar precios.
 
 **Al terminar:** los parámetros quedan guardados **solo en este proyecto**; no afectan a tus
 otros proyectos. Si cambiaste el % de Herramienta Menor o el % de Indirectos, los APUs se
-recalculan de inmediato.
+recalculan de inmediato. Si cambiaste el redondeo, se recalculan los APUs, el presupuesto y el
+cronograma de **todas las versiones** del proyecto.
 
 ---
 
@@ -236,14 +249,128 @@ puede deshacer.**
 
 ---
 
+## 2.6 Empezar con un proyecto de ejemplo
+
+Un **proyecto de ejemplo** es una obra completa que el administrador deja para copiar: insumos con
+sus precios, APUs, presupuesto con cantidades, cronograma y todas sus versiones. Sirve para conocer
+el sistema con datos reales o para partir de una obra parecida a la tuya.
+
+**Quién puede hacerlo:** cualquier usuario con sesión iniciada.
+
+**Antes de empezar**
+
+- Que el administrador haya publicado algún ejemplo. Si no hay ninguno, los controles de esta
+  sección no aparecen.
+
+**Pasos**
+
+1. En la pantalla **Proyectos**, pulsa **Proyectos de ejemplo**. Si todavía no tienes proyectos, los
+   ejemplos están en esa misma pantalla, bajo **O empieza con un proyecto de ejemplo**.
+
+   Cada ficha muestra el nombre, el código, el **Total**, cuántos **APU** tiene, la **Duración** y,
+   si hay más de una, cuántas **Versiones**.
+
+2. Pulsa **Crear mi copia** en el ejemplo que quieras.
+
+3. Escribe el nombre en **Nombre de la copia**. Viene puesto el del original; admite hasta 200
+   caracteres y no puede quedar vacío.
+
+4. Elige **Qué se copia**:
+
+   | Opción                    | Qué trae                                                                                                |
+   | ------------------------- | ------------------------------------------------------------------------------------------------------- |
+   | Todo                      | El proyecto completo: cantidades, cronograma y todas las versiones                                      |
+   | Solo estructura y precios | Capítulos, rubros, APU e insumos de la versión vigente, con las cantidades en cero y **sin** cronograma |
+
+5. Pulsa **Crear mi copia**. El botón dice **Copiando…** hasta que termina.
+
+**Si algo sale mal**
+
+- _"No se pudieron cargar los ejemplos"_ → pulsa **Reintentar**.
+- _"Este ejemplo ya no está disponible"_ → el administrador lo retiró mientras lo mirabas. La lista
+  se actualiza sola; elige otro.
+
+**Al terminar:** se abre tu copia, en estado **Borrador**. Es un proyecto más de tu lista: lo editas,
+lo exportas y lo eliminas como cualquier otro, y nada de lo que hagas cambia el original. No trae
+firmantes; agrégalos tú (§2.3).
+
+Los precios de la copia son los **vigentes en la base del sistema** al copiar. Un aviso dice cuántos
+cambiaron respecto al ejemplo y cuántos insumos conservan el del ejemplo porque no están en esa base.
+Si cambió alguno, el total no será igual al de la ficha. Después de copiar, los precios ya no se
+actualizan solos.
+
+> **Revisa cantidades y precios antes de usarla en una oferta.** Las cantidades son las de la obra
+> original, no las de la tuya.
+
+---
+
+## 2.7 Ofrecer un proyecto como ejemplo
+
+**Quién puede hacerlo:** solo un administrador, con sus propios proyectos. Los demás usuarios no ven
+esta acción.
+
+**Antes de empezar**
+
+- Terminar el proyecto y revisarlo: quien lo copie se lleva lo que haya en ese momento, aunque esté
+  a medio editar.
+
+**Pasos**
+
+1. Abre el menú **⋯** del proyecto: en su fila de la pantalla **Proyectos**, o con **Más acciones**
+   dentro del propio proyecto.
+
+2. Pulsa **Hacer disponible para copiar**, lee lo que implica y confirma con **Hacer disponible**.
+
+3. Para dejar de ofrecerlo, abre el mismo menú, pulsa **Retirar de los ejemplos** y confirma con
+   **Retirar**.
+
+**Si algo sale mal**
+
+- _"No se pudo guardar el cambio"_ → inténtalo de nuevo; el proyecto sigue como estaba.
+
+**Al terminar:** el proyecto lleva la etiqueta **Disponible para copiar** en la lista y en su resumen,
+que solo ves tú, y cualquier usuario puede crear su copia, con los precios vigentes de la
+base del sistema (§2.6). Nadie más puede abrir ni editar tu
+original, y los firmantes no se copian. Si lo retiras o lo cambias, las copias ya hechas siguen igual.
+
+> Para cambiar un ejemplo sin que nadie se lleve una versión a medias, retíralo mientras lo editas y
+> vuelve a ofrecerlo al terminar.
+
+---
+
+## 2.8 Duplicar un proyecto tuyo <!-- P-09 -->
+
+Sirve para preparar una oferta parecida a otra que ya hiciste, o para probar cambios sin tocar el
+original.
+
+**Quién puede hacerlo:** el dueño del proyecto.
+
+**Pasos**
+
+1. Abre el menú **⋯** del proyecto: en su fila de la pantalla **Proyectos**, o con **Más acciones**
+   dentro del propio proyecto.
+
+2. Pulsa **Duplicar**. El nombre propuesto es **Copia de…** y el del original; cámbialo si quieres.
+
+3. Elige **Qué se copia**: **Todo** o **Solo estructura y precios**, igual que en §2.6. Con **Todo**
+   pasan también los firmantes.
+
+4. Pulsa **Duplicar**. El botón dice **Copiando…** hasta que termina.
+
+**Si algo sale mal**
+
+- _"Este proyecto ya no existe"_ → lo eliminaste, quizá en otra pestaña. La lista se actualiza sola.
+
+**Al terminar:** se abre la copia, en estado **Borrador**. Conserva **los precios de tu proyecto**, aunque
+en la base del sistema hayan cambiado, y nada de lo que hagas en ella cambia el original.
+
+---
+
 ## Lo que todavía no está disponible
 
 - **Editar un proyecto** desde el botón **Editar** del resumen abre el formulario con los mismos
   campos del paso 1, más el **Estado** (Borrador · En proceso · Finalizado).
-- **Duplicar un proyecto**, **Descuento global** y **subir un logo** no aparecen en la interfaz:
-  el backend consolidado no expone esos contratos. Para reutilizar la estructura de un proyecto,
-  usa **Guardar como plantilla** en el menú **⋯** y luego crea el nuevo proyecto desde esa
-  plantilla (§8.3). Para ajustar costos, edita los precios de los insumos (§3.2).
-- Los seis interruptores del grupo **Presentación**, en los parámetros del proyecto (§2.4), se
-  guardan pero **no tienen efecto todavía**: ni en la pantalla del APU, ni en los documentos
-  exportados.
+- **Descuento global** y **subir un logo** no aparecen en la interfaz: el backend consolidado no expone
+  esos contratos. Para ajustar costos, edita los precios de los insumos (§3.2).
+- Los seis interruptores del grupo **Presentación**, en los parámetros del proyecto (§2.4), cambian
+  los documentos exportados, pero **no la pantalla del APU**.

@@ -27,13 +27,15 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Pagination, PaginationContent, PaginationItem } from "@/components/ui/pagination";
+import { ConfirmarDestructivo } from "@/components/comunes/ConfirmarDestructivo";
 import { EncabezadoPagina } from "@/components/comunes/EncabezadoPagina";
 import { EstadoVacio } from "@/components/comunes/EstadoVacio";
+import { ObraDeOrigen } from "@/components/comunes/InsigniaOrigen";
+import { PaginacionTabla } from "@/components/comunes/PaginacionTabla";
 import { TarjetaTabla } from "@/components/comunes/TarjetaTabla";
 import { ApiError } from "@/api/problem";
 import type { PlantillaApuAdminEditarRequest, PlantillaApuAdminResponse } from "@/api/contract";
-import { ChevronLeftIcon, ChevronRightIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import {
   usePlantillasAdmin,
   useCrearPlantillaAdmin,
@@ -351,32 +353,11 @@ export function AdminPlantillasPageActiva() {
       <TarjetaTabla
         pie={
           plantillas.totalPaginas > 1 || page > 0 ? (
-            <Pagination className="mx-0 w-auto">
-              <PaginationContent>
-                <PaginationItem>
-                  <Button
-                    aria-label="Página anterior"
-                    variant="outline"
-                    size="icon-sm"
-                    disabled={page === 0}
-                    onClick={() => setPage((p) => Math.max(0, p - 1))}
-                  >
-                    <ChevronLeftIcon />
-                  </Button>
-                </PaginationItem>
-                <PaginationItem>
-                  <Button
-                    aria-label="Página siguiente"
-                    variant="outline"
-                    size="icon-sm"
-                    disabled={page >= plantillas.totalPaginas - 1}
-                    onClick={() => setPage((p) => p + 1)}
-                  >
-                    <ChevronRightIcon />
-                  </Button>
-                </PaginationItem>
-              </PaginationContent>
-            </Pagination>
+            <PaginacionTabla
+              page={page}
+              totalPaginas={plantillas.totalPaginas}
+              onCambiar={setPage}
+            />
           ) : undefined
         }
       >
@@ -391,6 +372,7 @@ export function AdminPlantillasPageActiva() {
               <TableRow>
                 <TableHead>Nombre</TableHead>
                 <TableHead>Descripción</TableHead>
+                <TableHead>Origen</TableHead>
                 <TableHead>Creada</TableHead>
                 <TableHead className="w-24 text-right">Acciones</TableHead>
               </TableRow>
@@ -398,8 +380,9 @@ export function AdminPlantillasPageActiva() {
             <TableBody>
               {plantillas.contenido.map((p) => (
                 <TableRow key={p.id}>
-                  <TableCell className="font-medium">{p.nombre}</TableCell>
-                  <TableCell>{p.descripcionRubro ?? "—"}</TableCell>
+                  <TableCell className="font-medium whitespace-normal">{p.nombre}</TableCell>
+                  <TableCell className="whitespace-normal">{p.descripcionRubro || "—"}</TableCell>
+                  <TableCell>{p.origen ? <ObraDeOrigen origen={p.origen} /> : "—"}</TableCell>
                   <TableCell>{new Date(p.fechaCreacion).toLocaleDateString("es-EC")}</TableCell>
                   <TableCell className="text-right">
                     <Button
@@ -410,15 +393,21 @@ export function AdminPlantillasPageActiva() {
                     >
                       <PencilIcon />
                     </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      title="Eliminar"
-                      className="text-destructive"
-                      onClick={() => manejarEliminar(p.id)}
+                    <ConfirmarDestructivo
+                      titulo="Eliminar plantilla"
+                      descripcion={`¿Eliminar "${p.nombre}"? Nadie podrá volver a usarla, y cargar de nuevo la biblioteca no la repone. Los APU ya creados no cambian.`}
+                      textoConfirmar="Eliminar"
+                      onConfirmar={() => manejarEliminar(p.id)}
                     >
-                      <Trash2Icon />
-                    </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        title="Eliminar"
+                        className="text-destructive"
+                      >
+                        <Trash2Icon />
+                      </Button>
+                    </ConfirmarDestructivo>
                   </TableCell>
                 </TableRow>
               ))}

@@ -7,6 +7,8 @@ interface EstadoSesion {
   usuario: UsuarioResponse | null;
   refreshToken: string | null;
   cargando: boolean;
+  /** La sesión se cerró porque dieron de baja la cuenta: `/login` lo explica. */
+  cuentaDesactivada: boolean;
   iniciar: (u: UsuarioResponse, refresh: string | null, recordar: boolean) => void;
   /** Cierre a propósito: borra el token guardado aunque otra pestaña ya lo haya rotado. */
   cerrar: () => void;
@@ -19,12 +21,13 @@ export const useSesionStore = create<EstadoSesion>((set, get) => ({
   usuario: null,
   refreshToken: null,
   cargando: true,
+  cuentaDesactivada: false,
   iniciar: (usuario, refreshToken, recordar) => {
     if (refreshToken) {
       (recordar ? localStorage : sessionStorage).setItem(CLAVE_REFRESH, refreshToken);
       if (recordar) sessionStorage.removeItem(CLAVE_REFRESH);
     }
-    set({ usuario, refreshToken, cargando: false });
+    set({ usuario, refreshToken, cargando: false, cuentaDesactivada: false });
   },
   cerrar: () => {
     // Una sesión no recordada no comparte el token de las demás pestañas.

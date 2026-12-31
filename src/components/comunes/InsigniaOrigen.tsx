@@ -1,3 +1,4 @@
+import type { OrigenPlantilla } from "@/api/contract";
 import { Badge } from "@/components/ui/badge";
 
 /**
@@ -11,5 +12,17 @@ export function InsigniaOrigen({ tipo }: { tipo: "SISTEMA" | "CENTRAL" | "PERSON
     <Badge variant="outline">Personal</Badge>
   ) : (
     <Badge variant="secondary">Sistema</Badge>
+  );
+}
+
+/** La obra de la que sale una plantilla del sistema; el proceso y el APU, al pasar el ratón. */
+export function ObraDeOrigen({ origen }: { origen: OrigenPlantilla }) {
+  return (
+    <span
+      className="text-xs text-muted-foreground"
+      title={`Proceso ${origen.proceso}, APU ${origen.apu}`}
+    >
+      {origen.proyecto}
+    </span>
   );
 }

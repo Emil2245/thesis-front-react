@@ -61,6 +61,7 @@ import {
   SearchIcon,
 } from "lucide-react";
 import type { InsumoResponse } from "@/api/contract";
+import { ESCALA_DINERO } from "@/lib/decimal";
 import { notificarError } from "@/lib/manejoErrores";
 
 type MetaColumna = { align?: "left" | "right" };
@@ -126,6 +127,7 @@ export function TablaInsumos({
   }, [tipo, q, soloDesactualizados, page]);
 
   const { data, isPending } = useInsumosDeDestino(destino, filtros);
+  const hayFiltros = q !== "" || tipo !== "" || soloDesactualizados;
   const eliminar = useEliminarInsumo(destino);
 
   const columns = useMemo(() => {
@@ -146,12 +148,13 @@ export function TablaInsumos({
       }),
       columnHelper.accessor("precioUnitario", {
         header: "Precio",
-        cell: (info) => <Moneda valor={info.getValue()} />,
+        // Uno importado puede traer hasta 6 decimales: 6.125 no es 6.13.
+        cell: (info) => <Moneda valor={info.getValue()} dp={{ min: 2, max: ESCALA_DINERO }} />,
         meta: { align: "right" },
       }),
       columnHelper.accessor("desactualizado", {
         header: "",
-        cell: (info) => <BadgeDesactualizado desactualizado={info.getValue()} />,
+        cell: (info) => <BadgeDesactualizado insumo={info.row.original} />,
       }),
       // Sin columna "Fuente": InsumoResponse no trae `fuente`; es de
       // InsumoBusquedaResponse, el DTO del selector. Pintaba siempre "Local".
@@ -167,7 +170,11 @@ export function TablaInsumos({
           return (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon-sm">
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={`Acciones de ${insumo.descripcion}`}
+                >
                   <MoreHorizontalIcon />
                 </Button>
               </DropdownMenuTrigger>
@@ -250,8 +257,8 @@ export function TablaInsumos({
           setPage(0);
         }}
       >
-        <div className="flex items-center justify-between">
-          <TabsList>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <TabsList className="max-w-full justify-start overflow-x-auto">
             {TIPO_TABS.map((t) => (
               <TabsTrigger key={t.value} value={t.value}>
                 {t.label}
@@ -260,7 +267,7 @@ export function TablaInsumos({
           </TabsList>
 
           {!soloLectura && (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button size="sm" onClick={handleNuevo}>
                 <PlusIcon /> Nuevo
               </Button>
@@ -276,8 +283,8 @@ export function TablaInsumos({
           )}
         </div>
 
-        <div className="flex items-center gap-4">
-          <div className="relative flex-1">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <div className="relative min-w-56 flex-1">
             <SearchIcon className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               placeholder="Buscar insumos…"
@@ -311,17 +318,26 @@ export function TablaInsumos({
             <EstadoVacio
               titulo="No hay insumos"
               descripcion={
-                q
+                hayFiltros
                   ? "No se encontraron insumos con esos filtros."
                   : soloLectura
                     ? "Esta base todavía no tiene insumos."
-                    : "Agrega tu primer insumo para empezar."
+                    : proyectoId
+                      ? "Copia una base para empezar con sus insumos y precios, o crea el primero."
+                      : "Agrega tu primer insumo para empezar."
               }
               accion={
-                !q && !soloLectura ? (
-                  <Button onClick={handleNuevo}>
-                    <PlusIcon /> Nuevo insumo
-                  </Button>
+                !hayFiltros && !soloLectura ? (
+                  <div className="flex flex-wrap justify-center gap-2">
+                    {proyectoId && (
+                      <Button onClick={() => setCopiarAbierto(true)}>
+                        <CopyIcon /> Copiar una base
+                      </Button>
+                    )}
+                    <Button variant={proyectoId ? "outline" : "default"} onClick={handleNuevo}>
+                      <PlusIcon /> Nuevo insumo
+                    </Button>
+                  </div>
                 ) : undefined
               }
             />
@@ -426,11 +442,10 @@ export function TablaInsumos({
         />
       )}
 
-      <AsistenteImportCsv
-        abierto={importAbierto}
-        onClose={() => setImportAbierto(false)}
-        destino={destino}
-      />
+      {/* Se monta al abrirlo: así no enseña el archivo ni el resultado de la vez anterior. */}
+      {importAbierto && (
+        <AsistenteImportCsv abierto onClose={() => setImportAbierto(false)} destino={destino} />
+      )}
 
       {proyectoId && (
         <DialogoCopiarBase

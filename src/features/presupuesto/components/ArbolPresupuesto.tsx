@@ -1,10 +1,11 @@
-import { useState, useCallback } from "react";
+import { memo, useCallback, useState, type ComponentProps } from "react";
 import { FilaCapitulo } from "./FilaCapitulo";
 import { FilaRubro } from "./FilaRubro";
-import type { CapituloResponse, PresupuestoResponse } from "@/api/contract";
+import type { CapituloResponse, PresupuestoResponse, ReglaRedondeo } from "@/api/contract";
 
 interface ArbolPresupuestoProps {
   presupuesto: PresupuestoResponse;
+  regla?: ReglaRedondeo;
   onAgregarSub: (padreId: string) => void;
   onEditarCapitulo: (capitulo: CapituloResponse) => void;
   onEliminarCapitulo: (capitulo: CapituloResponse) => void;
@@ -14,8 +15,36 @@ interface ArbolPresupuestoProps {
   onCantidadChange: (capituloId: string, rubroId: string, cantidad: string) => void;
 }
 
+// Con `memo` y manejadores que no cambian, abrir un capítulo no repinta los demás.
+const Capitulo = memo(function Capitulo({
+  onToggle,
+  ...resto
+}: Omit<ComponentProps<typeof FilaCapitulo>, "onToggle"> & { onToggle: (id: string) => void }) {
+  return <FilaCapitulo {...resto} onToggle={() => onToggle(resto.capitulo.id)} />;
+});
+
+const Rubro = memo(function Rubro({
+  capituloId,
+  onEliminar,
+  onCantidadChange,
+  ...resto
+}: Omit<ComponentProps<typeof FilaRubro>, "onEliminar" | "onCantidadChange"> & {
+  capituloId: string;
+  onEliminar: ArbolPresupuestoProps["onEliminarRubro"];
+  onCantidadChange: ArbolPresupuestoProps["onCantidadChange"];
+}) {
+  return (
+    <FilaRubro
+      {...resto}
+      onEliminar={(rubroId) => onEliminar(capituloId, rubroId)}
+      onCantidadChange={(rubroId, cantidad) => onCantidadChange(capituloId, rubroId, cantidad)}
+    />
+  );
+});
+
 export function ArbolPresupuesto({
   presupuesto,
+  regla,
   onAgregarSub,
   onEditarCapitulo,
   onEliminarCapitulo,
@@ -39,11 +68,11 @@ export function ArbolPresupuesto({
     const estaExpandido = expandidos.has(cap.id);
     return (
       <div key={cap.id}>
-        <FilaCapitulo
+        <Capitulo
           capitulo={cap}
           nivel={nivel}
           expandido={estaExpandido}
-          onToggle={() => toggle(cap.id)}
+          onToggle={toggle}
           onAgregarSub={onAgregarSub}
           onEditar={onEditarCapitulo}
           onEliminar={onEliminarCapitulo}
@@ -54,14 +83,14 @@ export function ArbolPresupuesto({
           <div>
             {(cap.subcapitulos ?? []).map((sub) => renderCapitulo(sub, nivel + 1))}
             {(cap.rubros ?? []).map((r) => (
-              <FilaRubro
+              <Rubro
                 key={r.id}
                 rubro={r}
+                regla={regla}
                 nivel={nivel + 1}
-                onEliminar={(rubroId) => onEliminarRubro(cap.id, rubroId)}
-                onCantidadChange={(rubroId, cantidad) =>
-                  onCantidadChange(cap.id, rubroId, cantidad)
-                }
+                capituloId={cap.id}
+                onEliminar={onEliminarRubro}
+                onCantidadChange={onCantidadChange}
               />
             ))}
           </div>
@@ -71,8 +100,15 @@ export function ArbolPresupuesto({
   };
 
   return (
-    <div className="border rounded-lg overflow-hidden">
-      {presupuesto.capitulos.map((c) => renderCapitulo(c, 0))}
+    // Si las filas no caben a lo ancho se desplaza de lado. `shrink-0`: con desplazamiento propio, la
+    // página lo encogería y cortaría las últimas filas.
+    <div
+      data-testid="arbol-presupuesto"
+      className="scrollbar-discreet shrink-0 overflow-x-auto rounded-lg border"
+    >
+      <div className="w-max min-w-full">
+        {presupuesto.capitulos.map((c) => renderCapitulo(c, 0))}
+      </div>
     </div>
   );
 }

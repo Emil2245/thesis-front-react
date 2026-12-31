@@ -2,6 +2,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { CampoContrasena } from "@/components/comunes/CampoContrasena";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Field } from "@/components/ui/field";
@@ -104,11 +105,7 @@ export function PerfilPage() {
 
             <Field>
               <Label htmlFor="passwordActual">Contraseña actual</Label>
-              <Input
-                id="passwordActual"
-                type="password"
-                {...passwordForm.register("passwordActual")}
-              />
+              <CampoContrasena id="passwordActual" {...passwordForm.register("passwordActual")} />
               {passwordForm.formState.errors.passwordActual && (
                 <p className="text-sm text-peligro">
                   {passwordForm.formState.errors.passwordActual.message}
@@ -118,11 +115,7 @@ export function PerfilPage() {
 
             <Field>
               <Label htmlFor="passwordNueva">Nueva contraseña</Label>
-              <Input
-                id="passwordNueva"
-                type="password"
-                {...passwordForm.register("passwordNueva")}
-              />
+              <CampoContrasena id="passwordNueva" {...passwordForm.register("passwordNueva")} />
               {passwordForm.formState.errors.passwordNueva && (
                 <p className="text-sm text-peligro">
                   {passwordForm.formState.errors.passwordNueva.message}
@@ -132,9 +125,8 @@ export function PerfilPage() {
 
             <Field>
               <Label htmlFor="passwordConfirmacion">Confirmar contraseña</Label>
-              <Input
+              <CampoContrasena
                 id="passwordConfirmacion"
-                type="password"
                 {...passwordForm.register("passwordConfirmacion")}
               />
               {passwordForm.formState.errors.passwordConfirmacion && (

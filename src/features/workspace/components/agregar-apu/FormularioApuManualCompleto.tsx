@@ -6,6 +6,7 @@ import type {
   InsumoBusquedaResponse,
   ApuManualCompletoResponse,
   SeccionTipo,
+  UsarPrecio,
 } from "@/api/contract";
 import { ApiError } from "@/api/problem";
 import { Button } from "@/components/ui/button";
@@ -18,13 +19,12 @@ import { useParametros, useParametrosCi } from "@/features/proyectos/hooks/usePa
 import {
   asDecimal,
   ESCALA_DINERO,
-  ESCALA_PORCENTAJE,
   escalaDe,
-  MENSAJE_DECIMALES_PORCENTAJE,
-  cabeEnPorcentajeGuardado,
+  MENSAJE_DECIMALES_PORCENTAJE_CALCULO,
+  cabeEnPorcentajeCalculo,
   mensajeEntradaDecimal,
   parsearEntradaDecimal,
-  parsearEntradaNumerica,
+  parsearPorcentaje,
   porcentajeAFraccion,
 } from "@/lib/decimal";
 
@@ -35,6 +35,7 @@ interface BorradorDetalle {
   id: number;
   seccionTipo: SeccionTipo;
   insumoId: string;
+  usarPrecio?: UsarPrecio;
   insumo: Pick<InsumoBusquedaResponse, "codigo" | "descripcion" | "unidad">;
   cantidad: string;
   rendimiento: string;
@@ -59,7 +60,7 @@ function decimalPositivo(valor: string) {
 
 function errorDeMutacion(error: unknown) {
   if (error instanceof ApiError) return error.problem.mensaje;
-  return "No se pudo crear el APU. Intente nuevamente.";
+  return "No se pudo crear el APU. Inténtalo de nuevo.";
 }
 
 export function FormularioApuManualCompleto({
@@ -116,6 +117,7 @@ export function FormularioApuManualCompleto({
     seccionTipo: SeccionTipo,
     insumoId: string,
     insumo: BorradorDetalle["insumo"],
+    usarPrecio?: UsarPrecio,
   ) => {
     setBorradores((actuales) => [
       ...actuales,
@@ -123,6 +125,7 @@ export function FormularioApuManualCompleto({
         id: siguienteId.current++,
         seccionTipo,
         insumoId,
+        usarPrecio,
         insumo,
         cantidad: "1.000000",
         rendimiento: "",
@@ -196,22 +199,26 @@ export function FormularioApuManualCompleto({
 
     let porcentaje: number | undefined;
     if (ciIndividualHabilitado && porcentajeIndirecto.trim()) {
-      const puntos = parsearEntradaNumerica(porcentajeIndirecto, ESCALA_PORCENTAJE);
+      const puntos = parsearPorcentaje(porcentajeIndirecto);
       if (puntos == null || puntos < 0 || puntos > 100) {
         registrar(
           "porcentajeIndirecto",
-          mensajeEntradaDecimal(porcentajeIndirecto, "Ingrese un porcentaje entre 0 y 100"),
+          mensajeEntradaDecimal(porcentajeIndirecto, "Escribe un porcentaje entre 0 y 100"),
           "apu-manual-porcentaje",
         );
-      } else if (!cabeEnPorcentajeGuardado(puntos)) {
-        registrar("porcentajeIndirecto", MENSAJE_DECIMALES_PORCENTAJE, "apu-manual-porcentaje");
+      } else if (!cabeEnPorcentajeCalculo(puntos)) {
+        registrar(
+          "porcentajeIndirecto",
+          MENSAJE_DECIMALES_PORCENTAJE_CALCULO,
+          "apu-manual-porcentaje",
+        );
       } else {
         porcentaje = porcentajeAFraccion(puntos);
       }
     }
 
     if (borradores.length === 0) {
-      registrar("detalles", "Agregue al menos un insumo", "agregar-insumo-EQUIPO");
+      registrar("detalles", "Agrega al menos un insumo", "agregar-insumo-EQUIPO");
     }
 
     const detalles = SECCIONES.flatMap((seccionTipo) =>
@@ -238,6 +245,7 @@ export function FormularioApuManualCompleto({
           return {
             seccionTipo,
             insumoId: borrador.insumoId,
+            ...(borrador.usarPrecio ? { usarPrecio: borrador.usarPrecio } : {}),
             cantidad,
             ...(requiereRendimiento && rendimiento != null ? { rendimiento } : {}),
           };
@@ -269,7 +277,7 @@ export function FormularioApuManualCompleto({
     const resultado = validar();
     setErrores(resultado.errores);
     if (!resultado.body) {
-      setResumenError("Corrija los campos indicados antes de crear el APU.");
+      setResumenError("Corrige los campos indicados antes de crear el APU.");
       window.setTimeout(() => {
         if (resultado.primerCampo) document.getElementById(resultado.primerCampo)?.focus();
       }, 0);
@@ -558,8 +566,8 @@ export function FormularioApuManualCompleto({
           proyectoId={proyectoId}
           tipo={selector}
           onClose={() => setSelector(null)}
-          onSeleccionar={({ seccionTipo, insumoId }, insumo) =>
-            agregarBorrador(seccionTipo, insumoId, insumo)
+          onSeleccionar={({ seccionTipo, insumoId, usarPrecio }, insumo) =>
+            agregarBorrador(seccionTipo, insumoId, insumo, usarPrecio)
           }
         />
       )}

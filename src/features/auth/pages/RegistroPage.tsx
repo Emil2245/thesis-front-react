@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { CampoContrasena } from "@/components/comunes/CampoContrasena";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Field } from "@/components/ui/field";
@@ -80,7 +81,7 @@ export function RegistroPage() {
 
             <Field>
               <Label htmlFor="password">Contraseña</Label>
-              <Input id="password" type="password" {...form.register("password")} />
+              <CampoContrasena id="password" {...form.register("password")} />
               {form.formState.errors.password && (
                 <p className="text-sm text-peligro">{form.formState.errors.password.message}</p>
               )}
@@ -88,9 +89,8 @@ export function RegistroPage() {
 
             <Field>
               <Label htmlFor="passwordConfirmacion">Confirmar contraseña</Label>
-              <Input
+              <CampoContrasena
                 id="passwordConfirmacion"
-                type="password"
                 {...form.register("passwordConfirmacion")}
               />
               {form.formState.errors.passwordConfirmacion && (

@@ -4,6 +4,7 @@ import {
   FolderOpen,
   PlusCircle,
   Edit,
+  FolderInput,
   Trash2,
   ArrowRight,
 } from "lucide-react";
@@ -61,12 +62,12 @@ export function FilaCapitulo({
         )}
       </Button>
       <span className="min-w-[4rem] text-sm font-mono text-muted-foreground">{capitulo.item}</span>
-      <span className="flex-1 text-sm font-medium">{capitulo.descripcion}</span>
+      <span className="w-0 min-w-40 flex-1 text-sm font-medium">{capitulo.descripcion}</span>
       <Moneda
         valor={capitulo.total}
         className="text-sm font-mono tabular-nums text-right min-w-[7rem]"
       />
-      <div className="flex items-center gap-1">
+      <div className="flex shrink-0 items-center gap-1">
         <Button
           variant="ghost"
           size="icon"
@@ -92,7 +93,7 @@ export function FilaCapitulo({
           title="Mover capítulo"
           onClick={() => onMover(capitulo)}
         >
-          <Edit className="size-3.5" />
+          <FolderInput className="size-3.5" />
         </Button>
         <Button
           variant="ghost"

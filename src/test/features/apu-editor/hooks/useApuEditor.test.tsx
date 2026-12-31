@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { renderHook, act } from "@testing-library/react";
+import { renderHook, act, waitFor } from "@testing-library/react";
 import { crearQueryClient } from "@/test/render";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
-import { useApuEditor } from "@/features/apu-editor/hooks/useApuEditor";
+import { useApuEditor, type UseApuEditor } from "@/features/apu-editor/hooks/useApuEditor";
 import { apuDetalleFixture, apuConHmFixture } from "@/test/fixtures/apu";
 import { qk } from "@/api/queryKeys";
 import { server } from "@/test/server";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
+import { espiar } from "@/test/espia";
 import type { ApuResponse } from "@/api/contract";
 
 const API = "*/api/v1";
@@ -65,6 +66,38 @@ describe("useApuEditor", () => {
     expect(fila.heredado).toBe(true);
   });
 
+  // Cada respuesta trae el APU entero: una atrasada taparía en pantalla el cambio siguiente.
+  it.each<[string, (e: UseApuEditor, otraFila: string) => Promise<void>]>([
+    ["agregar una fila", (e) => e.agregarFila({ seccionTipo: "MATERIAL", insumoId: INSUMO_ID })],
+    ["eliminar una fila", (e, otraFila) => e.eliminarFila(otraFila)],
+    ["editar el encabezado", (e) => e.editarEncabezado({ descripcion: "Otra" })],
+    ["cambiar el % de indirectos", (e) => e.editarPorcentajeCi("0.2")],
+    ["cambiar el % de herramienta menor", (e) => e.editarPorcentajeHm("0.05")],
+    ["guardar la especificación técnica", (e) => e.guardarEspecificacionTecnica("Texto")],
+  ])("%s espera a que termine de guardarse la celda anterior", async (_caso, operar) => {
+    const { wrapper } = crearConFixture();
+    const { result } = renderHook(() => useApuEditor(APU_ID, PRESUPUESTO_ID), { wrapper });
+    const [fila, otra] = apuDetalleFixture.secciones.flatMap((s) => s.detalles);
+    const peticiones = espiar();
+    const cambios = () => peticiones.filter((p) => p.metodo !== "GET");
+    let antesDeResponder = 0;
+    server.use(
+      http.patch(`${API}/apus/:id/detalles/:did`, async () => {
+        await delay(60);
+        antesDeResponder = cambios().length;
+        return HttpResponse.json(apuDetalleFixture);
+      }),
+    );
+
+    await act(async () => {
+      const celda = result.current.editarCelda(fila.id, "cantidad", "77");
+      await Promise.all([celda, operar(result.current, otra.id)]);
+    });
+
+    expect(antesDeResponder).toBe(1);
+    expect(cambios()).toHaveLength(2);
+  });
+
   it("editarCelda with 'abc' performs no request and marks cell error", async () => {
     let requestMade = false;
     server.use(
@@ -119,6 +152,37 @@ describe("useApuEditor", () => {
     expect(detalle).toBeDefined();
   });
 
+  // Cada respuesta trae el APU entero: si la primera llegara después, taparía el segundo cambio.
+  it("dos ediciones seguidas se envían de una en una", async () => {
+    const { wrapper } = crearConFixture();
+    const enCurso: (() => void)[] = [];
+    const recibidos: unknown[] = [];
+    server.use(
+      http.patch(`${API}/apus/:apuId/detalles/:detalleId`, async ({ request }) => {
+        recibidos.push(await request.json());
+        await new Promise<void>((soltar) => enCurso.push(soltar));
+        return HttpResponse.json(apuDetalleFixture);
+      }),
+    );
+    const { result } = renderHook(() => useApuEditor(APU_ID), { wrapper });
+    const { id } = apuDetalleFixture.secciones[0].detalles[0];
+    let ediciones!: Promise<void[]>;
+    act(() => {
+      ediciones = Promise.all([
+        result.current.editarCelda(id, "cantidad", "3"),
+        result.current.editarCelda(id, "rendimiento", "0.5"),
+      ]);
+    });
+    await waitFor(() => expect(enCurso).toHaveLength(1));
+    await new Promise((listo) => setTimeout(listo, 50));
+    expect(recibidos).toEqual([{ cantidad: "3" }]);
+    enCurso[0]();
+    await waitFor(() => expect(enCurso).toHaveLength(2));
+    expect(recibidos).toEqual([{ cantidad: "3" }, { rendimiento: "0.5" }]);
+    enCurso[1]();
+    await act(() => ediciones);
+  });
+
   it("restaurarHerencia sends body with precioOverride present and null", async () => {
     let sentBody: unknown = null;
     server.use(
@@ -157,6 +221,25 @@ describe("useApuEditor", () => {
     });
 
     expect(cuerpo).toBe("0.20");
+  });
+
+  it("editarPorcentajeHm manda el decimal crudo, o null para heredar, a su propio endpoint", async () => {
+    const cuerpos: string[] = [];
+    server.use(
+      http.patch(`${API}/apus/:id/porcentaje-herramienta-menor`, async ({ request }) => {
+        cuerpos.push(await request.text());
+        return HttpResponse.json(apuDetalleFixture);
+      }),
+    );
+    const { wrapper } = crearConFixture();
+    const { result } = renderHook(() => useApuEditor(APU_ID, PRESUPUESTO_ID), { wrapper });
+
+    await act(async () => {
+      await result.current.editarPorcentajeHm("0.16");
+      await result.current.editarPorcentajeHm(null);
+    });
+
+    expect(cuerpos).toEqual(["0.16", "null"]);
   });
 
   // El cuerpo es un escalar JSON pelado, no un objeto: axios sólo pone
@@ -627,6 +710,39 @@ describe("useApuEditor", () => {
       .find((f) => f.detalle.id === detalleId);
     expect(filaOk?.mensajesValidacion?.precioOverride).toBeUndefined();
     expect(filaOk?.estado).toBe("estable");
+  });
+
+  it("escribir la misma cantidad o el mismo rendimiento de otra forma no los envía", async () => {
+    const apu = structuredClone(apuDetalleFixture);
+    const fila = apu.secciones[0].detalles[0];
+    Object.assign(fila, { cantidad: 3.5, rendimiento: 0.123456 });
+    const cuerpos: unknown[] = [];
+    server.use(
+      http.get(`${API}/apus/:id`, () => HttpResponse.json(apu)),
+      http.patch(`${API}/apus/:id/detalles/:did`, async ({ request }) => {
+        const cuerpo = (await request.json()) as Record<string, string>;
+        cuerpos.push(cuerpo);
+        for (const [campo, valor] of Object.entries(cuerpo)) {
+          Object.assign(fila, { [campo]: Number(valor) });
+        }
+        return HttpResponse.json(apu);
+      }),
+    );
+    const { wrapper } = crearConFixture(structuredClone(apu));
+    const { result } = renderHook(() => useApuEditor(APU_ID, PRESUPUESTO_ID), { wrapper });
+    const editar = (campo: "cantidad" | "rendimiento", valor: string) =>
+      act(() => result.current.editarCelda(fila.id, campo, valor));
+
+    await editar("cantidad", "3.50");
+    await editar("cantidad", "3,5");
+    await editar("rendimiento", "0.1234560");
+    expect(cuerpos).toEqual([]);
+
+    // La última de las seis cifras sí es un cambio, y repetirlo ya no.
+    await editar("rendimiento", "0.123457");
+    await editar("cantidad", "3.500001");
+    await editar("cantidad", "3.5000010");
+    expect(cuerpos).toEqual([{ rendimiento: "0.123457" }, { cantidad: "3.500001" }]);
   });
 
   describe("precio importado con más de 2 decimales", () => {

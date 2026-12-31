@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -12,19 +12,18 @@ import {
 } from "../hooks/useParametros";
 import { useParametrosSistema } from "@/features/admin/hooks/useParametrosSistema";
 import {
-  ESCALA_PORCENTAJE,
-  MENSAJE_DECIMALES_PORCENTAJE,
-  cabeEnPorcentajeGuardado,
+  MENSAJE_DECIMALES_PORCENTAJE_CALCULO,
+  cabeEnPorcentajeCalculo,
   fraccionAPorcentaje,
   mensajeEntradaDecimal,
-  parsearEntradaNumerica,
+  parsearPorcentaje,
   porcentajeAFraccion,
 } from "@/lib/decimal";
 import { CargandoTabla } from "@/components/comunes/CargandoTabla";
 import { EncabezadoPagina } from "@/components/comunes/EncabezadoPagina";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Field, FieldError } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError } from "@/components/ui/field";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -45,16 +44,20 @@ import {
 } from "@/components/ui/select";
 import { TriangleAlertIcon } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import type { ParametrosProyectoCiRequest } from "@/api/contract";
-import { notificarError } from "@/lib/manejoErrores";
+import type {
+  ParametrosProyectoCiRequest,
+  ParametrosProyectoEditarRequest,
+  ReglaRedondeo,
+} from "@/api/contract";
+import { mensajeDeError, notificarError } from "@/lib/manejoErrores";
+import { mismaRegla } from "@/lib/redondeo";
+import { RedondeoCalculos } from "../components/RedondeoCalculos";
 
 // `type="number"` delega el separador decimal al locale del NAVEGADOR: en un
 // Chrome en español el 12.5 que manda el servidor se pinta «12,5». El requisito
 // es punto siempre, así que estos campos viajan como texto y la conversión la
-// hace `parsearEntradaNumerica`, que acepta las dos formas y cuantiza una sola
-// vez (frontera de entrada, ADR 9).
-const aPorcentaje = (v: unknown) =>
-  parsearEntradaNumerica(String(v ?? ""), ESCALA_PORCENTAJE) ?? NaN;
+// hace `parsearPorcentaje`, que acepta las dos formas (frontera de entrada, ADR 9).
+const aPorcentaje = (v: unknown) => parsearPorcentaje(String(v ?? "")) ?? NaN;
 
 const aPorcentajeNullable = (v: unknown) => (String(v ?? "").trim() === "" ? null : aPorcentaje(v));
 
@@ -67,10 +70,13 @@ function ParametroSwitch({
   checked: boolean;
   onCheckedChange: (v: boolean) => void;
 }) {
+  const id = useId();
   return (
     <div className="flex items-center gap-2">
-      <Switch checked={checked} onCheckedChange={onCheckedChange} />
-      <Label className="text-sm">{label}</Label>
+      <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} />
+      <Label htmlFor={id} className="text-sm">
+        {label}
+      </Label>
     </div>
   );
 }
@@ -88,6 +94,9 @@ export function ParametrosPage() {
   const [ciIndividual, setCiIndividual] = useState(false);
   const [ciError, setCiError] = useState("");
   const [confirmacion, setConfirmacion] = useState<ParametrosProyectoCiRequest | null>(null);
+  const [reglaEditada, setReglaEditada] = useState<ReglaRedondeo | null>(null);
+  // Parámetros listos para enviar, a la espera de confirmar el recálculo.
+  const [porConfirmar, setPorConfirmar] = useState<ParametrosProyectoEditarRequest | null>(null);
 
   useEffect(() => {
     if (ciQuery.data) {
@@ -144,11 +153,22 @@ export function ParametrosPage() {
   if (isPending) return <CargandoTabla />;
   if (!params) return <p className="text-muted-foreground">Parámetros no encontrados</p>;
 
+  const regla = reglaEditada ?? params.reglaRedondeo;
+
+  const guardar = async (cuerpo: ParametrosProyectoEditarRequest) => {
+    await actualizar.mutateAsync(cuerpo);
+    toast.success("Parámetros actualizados");
+    navigate(`/proyectos/${proyectoId}`);
+  };
+
   const handleGuardar = form.handleSubmit(async (values) => {
+    if (!mismaRegla(regla, params.reglaRedondeo)) {
+      actualizar.reset();
+      setPorConfirmar({ ...values, reglaRedondeo: regla });
+      return;
+    }
     try {
-      await actualizar.mutateAsync(values);
-      toast.success("Parámetros actualizados");
-      navigate(`/proyectos/${proyectoId}`);
+      await guardar(values);
     } catch (error) {
       notificarError(error, "Error al guardar parámetros");
     }
@@ -161,8 +181,8 @@ export function ParametrosPage() {
       <Alert>
         <TriangleAlertIcon />
         <AlertDescription>
-          Configure aquí los parámetros generales del proyecto. El CI del proyecto y los CI propios
-          se administran por separado en la tarjeta siguiente.
+          Aquí configuras los parámetros generales del proyecto. El CI del proyecto y los CI propios
+          de cada APU están en la tarjeta «Costos indirectos del proyecto».
         </AlertDescription>
       </Alert>
 
@@ -216,7 +236,7 @@ export function ParametrosPage() {
               <p className="text-sm text-muted-foreground">Cargando configuración de CI…</p>
             ) : ciQuery.isError || !ciQuery.data ? (
               <p role="alert" className="text-sm text-destructive">
-                No se pudo cargar la configuración de CI. Recargue la página para editarla.
+                No se pudo cargar la configuración de CI. Recarga la página para editarla.
               </p>
             ) : (
               <>
@@ -253,7 +273,7 @@ export function ParametrosPage() {
                 </p>
                 {guardarCi.isError && (
                   <p role="alert" className="text-sm text-destructive">
-                    No se pudo guardar el CI del proyecto. Revise el valor e intente nuevamente.
+                    No se pudo guardar el CI del proyecto. Revisa el valor e inténtalo de nuevo.
                   </p>
                 )}
                 <Button
@@ -262,11 +282,11 @@ export function ParametrosPage() {
                   onClick={async () => {
                     const porcentaje = aPorcentajeNullable(ciValor);
                     if (Number.isNaN(porcentaje)) {
-                      setCiError(mensajeEntradaDecimal(ciValor, "Ingrese un porcentaje válido."));
+                      setCiError(mensajeEntradaDecimal(ciValor, "Escribe un porcentaje válido."));
                       return;
                     }
-                    if (porcentaje != null && !cabeEnPorcentajeGuardado(porcentaje)) {
-                      setCiError(`${MENSAJE_DECIMALES_PORCENTAJE}.`);
+                    if (porcentaje != null && !cabeEnPorcentajeCalculo(porcentaje)) {
+                      setCiError(`${MENSAJE_DECIMALES_PORCENTAJE_CALCULO}.`);
                       return;
                     }
                     if (
@@ -318,13 +338,13 @@ export function ParametrosPage() {
             <DialogHeader>
               <DialogTitle>¿Qué hacer con los CI propios?</DialogTitle>
               <DialogDescription>
-                Hay {ciQuery.data?.cantidadOverrides ?? 0} APU con un CI propio. Elija cómo
+                Hay {ciQuery.data?.cantidadOverrides ?? 0} APU con un CI propio. Elige cómo
                 continuar; no se cambiará nada hasta confirmar.
               </DialogDescription>
             </DialogHeader>
             {guardarCi.isError && (
               <p role="alert" className="text-sm text-destructive">
-                No se pudo guardar el CI. Sus valores no se han cambiado; intente nuevamente.
+                No se pudo guardar el CI. Tus valores no han cambiado; inténtalo de nuevo.
               </p>
             )}
             <DialogFooter className="flex-col sm:flex-col sm:items-stretch">
@@ -377,6 +397,55 @@ export function ParametrosPage() {
           </DialogContent>
         </Dialog>
 
+        <RedondeoCalculos regla={regla} onChange={setReglaEditada} />
+
+        <Dialog
+          open={porConfirmar !== null}
+          onOpenChange={(open) => !open && !actualizar.isPending && setPorConfirmar(null)}
+        >
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>¿Cambiar el redondeo de los cálculos?</DialogTitle>
+              <DialogDescription>
+                Se recalcularán los APU, el presupuesto y el cronograma de todas las versiones del
+                proyecto. Los precios y los totales pueden cambiar.
+              </DialogDescription>
+            </DialogHeader>
+            {actualizar.isError && (
+              <p role="alert" className="text-sm text-destructive">
+                {mensajeDeError(
+                  actualizar.error,
+                  "No se pudieron guardar los parámetros. Inténtalo de nuevo.",
+                )}
+              </p>
+            )}
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={actualizar.isPending}
+                onClick={() => setPorConfirmar(null)}
+              >
+                Cancelar
+              </Button>
+              <Button
+                type="button"
+                disabled={actualizar.isPending}
+                onClick={async () => {
+                  if (!porConfirmar) return;
+                  try {
+                    await guardar(porConfirmar);
+                  } catch {
+                    // El diálogo sigue abierto con el error para poder reintentar.
+                  }
+                }}
+              >
+                {actualizar.isPending ? "Recalculando…" : "Cambiar y recalcular"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
         <Card>
           <CardHeader>
             <CardTitle className="text-sm font-medium">Presentación</CardTitle>
@@ -422,6 +491,20 @@ export function ParametrosPage() {
               checked={form.watch("enumerarApus")}
               onCheckedChange={(v) => form.setValue("enumerarApus", v, { shouldDirty: true })}
             />
+            <Field className="col-span-2">
+              <Label htmlFor="mensaje-footer">Mensaje al pie</Label>
+              <Input
+                id="mensaje-footer"
+                aria-describedby="mensaje-footer-ayuda"
+                aria-invalid={!!form.formState.errors.mensajeFooter}
+                {...form.register("mensajeFooter")}
+              />
+              <FieldDescription id="mensaje-footer-ayuda">
+                Sale al final de cada APU y del presupuesto exportados. Déjalo vacío para no
+                ponerlo.
+              </FieldDescription>
+              <FieldError>{form.formState.errors.mensajeFooter?.message}</FieldError>
+            </Field>
           </CardContent>
         </Card>
 

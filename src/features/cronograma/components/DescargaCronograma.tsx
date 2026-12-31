@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { AlertTriangleIcon, DownloadIcon, Loader2 } from "lucide-react";
 
 import type { ActividadCronogramaResponse, FormatoExportCronograma } from "@/api/contract";
@@ -6,6 +6,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useExportar, usePreflightCronograma } from "@/features/exportar/hooks/useExportar";
+import { textoDeExportacion } from "@/lib/textosExportacion";
 import { cn } from "@/lib/utils";
 import { BloqueosCronograma } from "./BloqueosCronograma";
 
@@ -34,6 +35,7 @@ export function DescargaCronograma({
   onIrAActividad: (actividad: ActividadCronogramaResponse) => void;
 }) {
   const [listaAbierta, setListaAbierta] = useState(false);
+  const actividadElegida = useRef(false);
   const [descargando, setDescargando] = useState<FormatoExportCronograma | null>(null);
   const { descargarCronograma } = useExportar();
   // XLSX y PDF comparten reglas; MSPDI añade la fecha de inicio del proyecto.
@@ -65,13 +67,22 @@ export function DescargaCronograma({
             </button>
           </PopoverTrigger>
         )}
-        <PopoverContent align="end" className="w-80">
+        <PopoverContent
+          align="end"
+          className="w-80"
+          onCloseAutoFocus={(event) => {
+            // El foco va a la actividad elegida; que no vuelva a la etiqueta.
+            if (actividadElegida.current) event.preventDefault();
+            actividadElegida.current = false;
+          }}
+        >
           <p className="font-medium">Completa el cronograma para descargarlo</p>
           {general.data && (
             <BloqueosCronograma
               bloqueos={general.data.bloqueos}
               actividades={actividades}
               onSeleccionarActividad={(actividad) => {
+                actividadElegida.current = true;
                 setListaAbierta(false);
                 onIrAActividad(actividad);
               }}
@@ -146,7 +157,9 @@ export function DescargaCronograma({
                   </Button>
                   {preflight && !preflight.exportable && (
                     <p className="px-2 pb-1 text-xs text-muted-foreground">
-                      {preflight.bloqueos.map((b) => b.detalle).join(" ")}
+                      {preflight.bloqueos
+                        .map((b) => textoDeExportacion(b.codigo, b.detalle))
+                        .join(" ")}
                     </p>
                   )}
                 </div>

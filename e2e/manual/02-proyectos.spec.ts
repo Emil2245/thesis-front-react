@@ -3,6 +3,7 @@ import {
   PROYECTO_1,
   firmantesFixture,
   parametrosFixture,
+  perfilesRedondeoFixture,
   proyectoDetalleFixture,
   proyectosFixture,
 } from "../../src/test/fixtures/proyectos";
@@ -64,6 +65,9 @@ async function baseAutenticado(page: import("@playwright/test").Page) {
   await page.route(`${API}/proyectos/${PROYECTO_1}/parametros`, (route) =>
     route.fulfill(json(parametrosFixture)),
   );
+  await page.route(`${API}/config/perfiles-redondeo`, (route) =>
+    route.fulfill(json(perfilesRedondeoFixture)),
+  );
   await page.route(`${API}/proyectos/${PROYECTO_1}/ci`, (route) =>
     route.fulfill(
       json({
@@ -102,13 +106,13 @@ async function capturar(
   writeFileSync(join(OUT, `${nombre}.png`), buf);
 }
 
-/** Rellena el paso 1 del asistente con los cinco campos obligatorios. */
+/** Rellena los campos obligatorios y el código. */
 async function llenarDatosGenerales(page: import("@playwright/test").Page) {
-  await page.getByLabel("Nombre", { exact: true }).fill("Puente Ambato");
-  await page.getByLabel("Código").fill("AMB-001");
+  await page.getByLabel("Nombre del proyecto").fill("Puente Ambato");
+  await page.getByLabel("Código del proceso").fill("AMB-001");
   await page.getByLabel("Año").fill("2026");
-  await page.getByLabel("Plazo de ejecución").fill("8");
-  await page.getByLabel("Dirección institucional", { exact: true }).fill("MTOP");
+  await page.getByLabel("Duración").fill("8");
+  await page.getByLabel("Entidad contratante").fill("MTOP");
 }
 
 test("01-lista", async ({ page }, testInfo) => {
@@ -127,25 +131,13 @@ test("02-boton-nuevo", async ({ page }, testInfo) => {
   await capturar(boton, "02-boton-nuevo", testInfo);
 });
 
-test("03-asistente-datos", async ({ page }, testInfo) => {
+test("03-crear-proyecto", async ({ page }, testInfo) => {
   await baseAutenticado(page);
   await page.goto("/proyectos", { waitUntil: "networkidle", timeout: 30000 });
   await page.getByRole("button", { name: "Nuevo proyecto" }).click();
   const dialogo = page.getByRole("dialog");
-  await expect(dialogo.getByText("Paso 1 de 2 — Datos generales")).toBeVisible();
   await llenarDatosGenerales(page);
-  await capturar(dialogo, "03-asistente-datos", testInfo);
-});
-
-test("04-asistente-confirmar", async ({ page }, testInfo) => {
-  await baseAutenticado(page);
-  await page.goto("/proyectos", { waitUntil: "networkidle", timeout: 30000 });
-  await page.getByRole("button", { name: "Nuevo proyecto" }).click();
-  await llenarDatosGenerales(page);
-  await page.getByRole("button", { name: "Siguiente" }).click();
-  const dialogo = page.getByRole("dialog");
-  await expect(dialogo.getByText("Paso 2 de 2 — Confirmar")).toBeVisible();
-  await capturar(dialogo, "04-asistente-confirmar", testInfo);
+  await capturar(dialogo, "03-crear-proyecto", testInfo);
 });
 
 test("05-resumen", async ({ page }, testInfo) => {
@@ -181,7 +173,7 @@ test("08-parametros", async ({ page }, testInfo) => {
     timeout: 30000,
   });
   await expect(page.getByRole("heading", { name: "Parámetros del proyecto" })).toBeVisible();
-  await expect(page.getByText("Cálculo")).toBeVisible();
+  await expect(page.getByText("Cálculo", { exact: true })).toBeVisible();
   await capturar(page, "08-parametros", testInfo, true);
 });
 

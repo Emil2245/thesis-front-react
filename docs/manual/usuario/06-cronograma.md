@@ -39,10 +39,10 @@ versión que muestra el selector de la barra superior.
 
    ![Diálogo Crear cronograma](../img/06-cronograma/02-crear.png)
 
-   | Campo              | ¿Obligatorio? | Formato o valores                                                    | Si es inválido                                                                      |
-   | ------------------ | ------------- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-   | Unidad de tiempo   | Sí            | **Semana** o **Mes**; viene con **Mes**                              | —                                                                                   |
-   | Número de períodos | Sí            | Entero de 1 a 520 en semanas, o de 1 a 120 en meses; viene con **4** | _"El número de períodos debe estar entre 1 y N para mes."_ y **Crear** se desactiva |
+   | Campo              | ¿Obligatorio? | Formato o valores                                                                    | Si es inválido                                                                      |
+   | ------------------ | ------------- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+   | Unidad de tiempo   | Sí            | **Semana** o **Mes**; viene con la del plazo del proyecto                            | —                                                                                   |
+   | Número de períodos | Sí            | Entero de 1 a 520 en semanas, o de 1 a 120 en meses; viene con el plazo del proyecto | _"El número de períodos debe estar entre 1 y N para mes."_ y **Crear** se desactiva |
 
 3. Pulsa **Crear**. Un aviso confirma _"Cronograma creado"_.
 
@@ -81,6 +81,12 @@ versión que muestra el selector de la barra superior.
 
    Un capítulo se pliega y despliega con la flecha de su fila (**Expandir capítulo** /
    **Contraer capítulo**).
+
+   Para encontrar un ítem en un cronograma largo, escribe en **Buscar…** parte de su número, de su
+   código o de su descripción y pulsa **Intro**: el Gantt despliega el capítulo, centra la fila y
+   la resalta. **Intro** y **Mayús** + **Intro** (o las flechas de al lado) van a la coincidencia
+   siguiente y a la anterior. Usa este buscador y no el del navegador (**Ctrl** + **F**), que en los
+   proyectos grandes no encuentra las filas que están lejos de la zona visible.
 
 2. **Agregar una barra.** Pulsa un período vacío de la fila de la actividad (el cursor muestra un
    **+**), o arrastra sobre varios períodos seguidos. La actividad queda programada en ese período y el sistema

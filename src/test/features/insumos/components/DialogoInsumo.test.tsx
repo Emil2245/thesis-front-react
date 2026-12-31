@@ -3,7 +3,11 @@ import { renderConProviders } from "@/test/render";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { DialogoInsumo } from "@/features/insumos/components/DialogoInsumo";
-import { destinoProyecto } from "@/features/insumos/destino";
+import {
+  destinoBaseCentral,
+  destinoBasePersonal,
+  destinoProyecto,
+} from "@/features/insumos/destino";
 import { insumosFixture } from "@/test/fixtures/insumos";
 import { server } from "@/test/server";
 import { http, HttpResponse } from "msw";
@@ -77,47 +81,275 @@ describe("DialogoInsumo", () => {
     });
   });
 
-  it("on edit, codigo is disabled", async () => {
-    renderConProviders(
-      <DialogoInsumo
-        abierto={true}
-        onClose={onClose}
-        destino={destinoProyecto("01927f4e-1a2b-7c3d-8e4f-000000000001")}
-        insumo={insumosFixture[0]}
-      />,
-    );
+  // Plan 066 del backend: el código se cambia siempre; el tipo, solo si nada usa el insumo.
+  describe("al editar", () => {
+    const PROYECTO = "01927f4e-1a2b-7c3d-8e4f-000000000001";
+    const material = insumosFixture[0];
+    const uso = { apuId: "a", codigo: "A-1", descripcion: "APU", bloque: "O", override: false };
 
-    await waitFor(() => {
-      expect(screen.getByText("Editar insumo")).toBeInTheDocument();
+    function abrir({
+      insumo = material,
+      usos = [] as unknown[],
+      destino = destinoProyecto(PROYECTO),
+    } = {}) {
+      const cuerpos: Record<string, unknown>[] = [];
+      server.use(
+        http.get(`${API}/proyectos/:id/insumos/:iid/usos`, () => HttpResponse.json(usos)),
+        http.put(`*${destino.ruta}/:iid`, async ({ request }) => {
+          cuerpos.push((await request.json()) as Record<string, unknown>);
+          return HttpResponse.json(insumo);
+        }),
+      );
+      const { user, client } = renderConProviders(
+        <DialogoInsumo abierto={true} onClose={onClose} destino={destino} insumo={insumo} />,
+      );
+      const elegirTipo = async (nombre: string) => {
+        await waitFor(() =>
+          expect(screen.getByLabelText("Tipo")).not.toHaveAttribute("aria-disabled", "true"),
+        );
+        await user.click(screen.getByLabelText("Tipo"));
+        await user.click(await screen.findByRole("option", { name: nombre }));
+      };
+      const guardar = () => user.click(screen.getByRole("button", { name: "Guardar cambios" }));
+      return { user, client, cuerpos, elegirTipo, guardar };
+    }
+
+    it("el código se cambia, con un aviso solo mientras es otro", async () => {
+      const { user, cuerpos, guardar } = abrir({ usos: [uso] });
+      const codigo = await screen.findByLabelText("Código");
+      expect(codigo).not.toHaveAccessibleDescription();
+
+      await user.type(codigo, "-B");
+      expect(codigo).toHaveAccessibleDescription(
+        "Si después importas un CSV con el código anterior (M-001), se creará otro insumo.",
+      );
+      await user.type(codigo, "{Backspace}{Backspace}");
+      expect(codigo).not.toHaveAccessibleDescription();
+
+      await user.type(codigo, "-B");
+      await guardar();
+      await waitFor(() => expect(cuerpos).toHaveLength(1));
+      expect(cuerpos[0]).toEqual({
+        codigo: "M-001-B",
+        descripcion: material.descripcion,
+        unidad: "kg",
+        precioUnitario: 12.5,
+      });
     });
 
-    const codigoInput = screen.getByLabelText(/Código/i);
-    expect(codigoInput).toBeDisabled();
+    it("en uso, el tipo queda fijo y se dice qué hacer", async () => {
+      const { user } = abrir({ usos: [uso] });
+      expect(await screen.findByText(/Crea otro insumo con el tipo correcto/)).toBeInTheDocument();
+      const tipo = screen.getByLabelText("Tipo");
+      expect(tipo).toHaveAttribute("aria-disabled", "true");
+      expect(tipo).toHaveAccessibleDescription(/mientras un APU lo use/);
+      // Se puede llegar a él para leer el motivo, pero ni el ratón ni el teclado lo cambian.
+      await user.click(tipo);
+      expect(screen.queryByRole("option")).not.toBeInTheDocument();
+      tipo.focus();
+      await user.keyboard("e{Enter}");
+      expect(screen.queryByRole("option")).not.toBeInTheDocument();
+      expect(tipo).toHaveTextContent("Material");
+    });
+
+    it("sin uso, al pasar a mano de obra la unidad queda en h", async () => {
+      const { cuerpos, elegirTipo, guardar } = abrir();
+      await elegirTipo("Mano de obra");
+      expect(screen.getByLabelText("Unidad")).toBeDisabled();
+      expect(screen.getByLabelText("Unidad")).toHaveAccessibleDescription(/siempre por hora/);
+      await guardar();
+      await waitFor(() => expect(cuerpos).toHaveLength(1));
+      expect(cuerpos[0]).toMatchObject({ tipo: "MANO_OBRA", unidad: "h" });
+      expect(cuerpos[0]).not.toHaveProperty("codigo");
+    });
+
+    it("de mano de obra a material hay que elegir la unidad", async () => {
+      const { user, cuerpos, elegirTipo, guardar } = abrir({
+        insumo: { ...material, tipo: "MANO_OBRA", unidad: "h" },
+      });
+      await elegirTipo("Material");
+      expect(screen.getByLabelText("Unidad")).toHaveValue("");
+      await guardar();
+      expect(await screen.findByText("La unidad es obligatoria")).toBeInTheDocument();
+      expect(cuerpos).toHaveLength(0);
+
+      // El error se va al corregirlo, no al guardar otra vez.
+      await elegirTipo("Equipo");
+      expect(screen.queryByText("La unidad es obligatoria")).not.toBeInTheDocument();
+      await elegirTipo("Material");
+      await guardar();
+      expect(await screen.findByText("La unidad es obligatoria")).toBeInTheDocument();
+      await user.type(screen.getByLabelText("Unidad"), "saco");
+      expect(screen.queryByText("La unidad es obligatoria")).not.toBeInTheDocument();
+      await guardar();
+      await waitFor(() => expect(cuerpos).toHaveLength(1));
+      expect(cuerpos[0]).toMatchObject({ tipo: "MATERIAL", unidad: "saco" });
+    });
+
+    it("volver al tipo que tenía recupera su unidad y no lo envía", async () => {
+      const { cuerpos, elegirTipo, guardar } = abrir();
+      await elegirTipo("Equipo");
+      await elegirTipo("Material");
+      expect(screen.getByLabelText("Unidad")).toHaveValue("kg");
+      await guardar();
+      await waitFor(() => expect(cuerpos).toHaveLength(1));
+      expect(cuerpos[0]).not.toHaveProperty("tipo");
+    });
+
+    // Aquí no hay `/usos`: lo comprueba el servidor al guardar.
+    it.each([
+      ["central", destinoBaseCentral("01927f4e-1a2b-7c3d-8e4f-0000000000b1")],
+      ["personal", destinoBasePersonal("01927f4e-1a2b-7c3d-8e4f-0000000000b2")],
+    ])("en una base %s, el motivo del rechazo queda junto al tipo", async (_nombre, destino) => {
+      const { elegirTipo, guardar } = abrir({ destino });
+      const mensaje =
+        "No se puede cambiar el tipo: el insumo se usa en 3 plantillas de APU. Crea otro insumo con el tipo correcto";
+      server.use(http.put(`*${destino.ruta}/:iid`, () => problema(409, "insumo-en-uso", mensaje)));
+      await elegirTipo("Transporte");
+      await guardar();
+      expect(await screen.findByRole("alert")).toHaveTextContent(mensaje);
+      const tipo = screen.getByLabelText("Tipo");
+      expect(tipo).toHaveFocus();
+      expect(tipo).toBeInvalid();
+      expect(tipo).toHaveAccessibleDescription(mensaje);
+      await elegirTipo("Material");
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(tipo).toBeValid();
+      expect(tipo).not.toHaveAccessibleDescription();
+    });
+
+    // Alguien lo agregó a un APU con el diálogo abierto.
+    it("si al guardar resulta que está en uso, el tipo y la unidad vuelven a ser los suyos", async () => {
+      const { cuerpos, elegirTipo, guardar } = abrir();
+      const mensaje = "No se puede cambiar el tipo: el insumo se usa en 1 APU";
+      await elegirTipo("Equipo");
+      server.use(
+        http.get(`${API}/proyectos/:id/insumos/:iid/usos`, () => HttpResponse.json([uso])),
+        http.put(
+          `${API}/proyectos/:id/insumos/:iid`,
+          () => problema(409, "insumo-en-uso", mensaje),
+          {
+            once: true,
+          },
+        ),
+      );
+      await guardar();
+
+      const tipo = screen.getByLabelText("Tipo");
+      await waitFor(() => expect(tipo).toHaveAttribute("aria-disabled", "true"));
+      expect(tipo).toHaveTextContent("Material");
+      expect(screen.getByLabelText("Unidad")).toHaveValue("kg");
+      expect(tipo).toHaveFocus();
+      expect(tipo).toHaveAccessibleDescription(mensaje);
+
+      await guardar();
+      await waitFor(() => expect(cuerpos).toHaveLength(1));
+      expect(cuerpos[0]).toMatchObject({ unidad: "kg" });
+      expect(cuerpos[0]).not.toHaveProperty("tipo");
+    });
+
+    it("si se sabe que está en uso con otro tipo ya elegido, también", async () => {
+      const { client, elegirTipo } = abrir();
+      await elegirTipo("Mano de obra");
+      server.use(
+        http.get(`${API}/proyectos/:id/insumos/:iid/usos`, () => HttpResponse.json([uso])),
+      );
+      await client.invalidateQueries();
+      const tipo = screen.getByLabelText("Tipo");
+      await waitFor(() => expect(tipo).toHaveTextContent("Material"));
+      expect(screen.getByLabelText("Unidad")).toHaveValue("kg");
+      expect(tipo).toHaveAccessibleDescription(/mientras un APU lo use/);
+    });
+
+    it.each([
+      ["   ", "El código es obligatorio"],
+      ["x".repeat(51), "Máximo 50 caracteres"],
+    ])("el código «%s» se rechaza junto al campo, sin guardar", async (malo, mensaje) => {
+      const { user, cuerpos, guardar } = abrir();
+      const codigo = await screen.findByLabelText("Código");
+      await user.clear(codigo);
+      await user.type(codigo, malo);
+      await guardar();
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(mensaje);
+      expect(codigo).toHaveFocus();
+      expect(codigo).toBeInvalid();
+      expect(codigo).toHaveAccessibleDescription(new RegExp(mensaje));
+      expect(cuerpos).toHaveLength(0);
+    });
+
+    it("los espacios alrededor del código no cuentan", async () => {
+      const { user, cuerpos, guardar } = abrir();
+      const codigo = await screen.findByLabelText("Código");
+      await user.type(codigo, "  ");
+      expect(codigo).not.toHaveAccessibleDescription();
+      await guardar();
+      await waitFor(() => expect(cuerpos).toHaveLength(1));
+      expect(cuerpos[0]).not.toHaveProperty("codigo");
+    });
   });
 
-  it("codigo-duplicado error lands on codigo field", async () => {
-    server.use(
-      http.post(`${API}/proyectos/:id/insumos`, () =>
-        HttpResponse.json(
-          problema(409, "codigo-duplicado", "Código duplicado", {
-            errores: [{ campo: "codigo", mensaje: "El código ya existe" }],
-          }),
-          { status: 409 },
-        ),
-      ),
-    );
-
-    renderConProviders(
+  it.each([
+    ["MATERIAL", true],
+    ["TRANSPORTE", true],
+    ["MANO_OBRA", false],
+    ["EQUIPO", false],
+  ])("al editar %s explica la unidad", async (tipo, unidadEditable) => {
+    const { user } = renderConProviders(
       <DialogoInsumo
         abierto={true}
         onClose={onClose}
         destino={destinoProyecto("01927f4e-1a2b-7c3d-8e4f-000000000001")}
+        insumo={{ ...insumosFixture[0], tipo: tipo as never, unidad: unidadEditable ? "kg" : "h" }}
       />,
     );
 
-    await waitFor(() => {
-      expect(screen.getByText("Nuevo insumo")).toBeInTheDocument();
-    });
+    const unidad = await screen.findByLabelText("Unidad");
+    if (unidadEditable) {
+      expect(unidad).toHaveAccessibleDescription(/no convierte el precio ni las cantidades/);
+      await user.clear(unidad);
+      await user.type(unidad, "saco");
+      expect(unidad).toHaveValue("saco");
+    } else {
+      expect(unidad).toBeDisabled();
+      expect(unidad).toHaveAccessibleDescription(/siempre por hora/);
+    }
+  });
+
+  it.each([
+    ["al crear", undefined],
+    ["al editar", insumosFixture[0]],
+  ])("%s, un código repetido se dice junto al campo", async (_nombre, insumo) => {
+    // Lo que responde el backend: sin un código de error propio.
+    const mensaje = "Código duplicado en esta base";
+    const rechazo = () => problema(400, "validacion", mensaje);
+    server.use(
+      http.post(`${API}/proyectos/:id/insumos`, rechazo),
+      http.put(`${API}/proyectos/:id/insumos/:iid`, rechazo),
+    );
+    const { user } = renderConProviders(
+      <DialogoInsumo
+        abierto={true}
+        onClose={onClose}
+        destino={destinoProyecto("01927f4e-1a2b-7c3d-8e4f-000000000001")}
+        insumo={insumo}
+      />,
+    );
+    const codigo = await screen.findByLabelText("Código");
+    await user.type(codigo, "M-9");
+    if (!insumo) {
+      await user.type(screen.getByLabelText("Descripción"), "Pintura blanca");
+      await user.type(screen.getByLabelText("Unidad"), "gl");
+      await user.type(screen.getByLabelText("Precio unitario"), "12.5");
+    }
+    await user.click(screen.getByRole("button", { name: /Guardar cambios|Crear insumo/ }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(mensaje);
+    expect(codigo).toHaveFocus();
+    expect(codigo).toBeInvalid();
+    expect(codigo).toHaveAccessibleDescription(new RegExp(mensaje));
+    await user.type(codigo, "0");
+    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
   });
 
   it("POST crear sends numeric precioUnitario without precio", async () => {

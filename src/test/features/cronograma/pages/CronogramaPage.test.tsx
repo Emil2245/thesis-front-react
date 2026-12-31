@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
+import { espiar, ultima } from "@/test/espia";
 import { renderConProviders } from "@/test/render";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { useSesionStore } from "@/features/auth/sesion";
@@ -10,6 +11,8 @@ import {
   cronogramaDesactualizadoFixture,
   cronogramaVistasFixture,
 } from "@/test/fixtures/cronograma";
+import { proyectoDetalleFixture } from "@/test/fixtures/proyectos";
+import { problema } from "@/test/handlers";
 import { server } from "@/test/server";
 import { CronogramaPage } from "@/features/cronograma/pages/CronogramaPage";
 
@@ -66,6 +69,34 @@ describe("CronogramaPage", () => {
     await waitFor(() => {
       expect(screen.getByText(/no hay cronograma/i)).toBeInTheDocument();
     });
+    expect(
+      screen.getByText(/se reparte por igual en todo el plazo; después ajustas los meses/i),
+    ).toBeInTheDocument();
+  });
+
+  it("al crear el cronograma propone el plazo y la unidad del proyecto", async () => {
+    server.use(
+      http.get(`${API}/proyectos/:id`, () =>
+        HttpResponse.json({ ...proyectoDetalleFixture, plazoEjecucion: 26, plazoUnidad: "SEMANA" }),
+      ),
+      http.get(`${API}/presupuestos/:id/cronograma`, () =>
+        problema(404, "no-encontrado", "Sin cronograma"),
+      ),
+    );
+    const { user } = renderConProviders(
+      <Routes>
+        <Route path="/proyectos/:id/cronograma" element={<CronogramaPage />} />
+      </Routes>,
+      {
+        ruta: "/proyectos/01927f4e-1a2b-7c3d-8e4f-000000000001/cronograma?v=0198c1a0-0000-7000-8000-0000000009f9",
+      },
+    );
+    const boton = () => screen.getByRole("button", { name: "Crear cronograma" });
+    await waitFor(() => expect(boton()).toBeEnabled());
+    await user.click(boton());
+
+    await waitFor(() => expect(screen.getByLabelText("Número de períodos")).toHaveValue(26));
+    expect(screen.getByRole("combobox", { name: "Unidad de tiempo" })).toHaveTextContent("Semana");
   });
 
   it("muestra la tabla de actividades con datos del fixture", async () => {
@@ -95,15 +126,15 @@ describe("CronogramaPage", () => {
 
   it("abre diálogo de reconfiguración", async () => {
     const { user } = await setupCronogramaPage();
-    await user.click(screen.getByRole("button", { name: /reconfigurar/i }));
+    await user.click(screen.getByRole("button", { name: "Cambiar plazo" }));
     await waitFor(() => {
-      expect(screen.getByText("Reconfigurar cronograma")).toBeInTheDocument();
+      expect(screen.getByRole("dialog", { name: "Cambiar plazo" })).toBeInTheDocument();
     });
   });
 
   it("cierra el diálogo al cancelar", async () => {
     const { user } = await setupCronogramaPage();
-    await user.click(screen.getByRole("button", { name: /reconfigurar/i }));
+    await user.click(screen.getByRole("button", { name: "Cambiar plazo" }));
     await user.click(screen.getByRole("button", { name: /cancelar/i }));
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -112,16 +143,17 @@ describe("CronogramaPage", () => {
 
   it("reconfigura el cronograma desde el diálogo", async () => {
     const { user } = await setupCronogramaPage();
-    await user.click(screen.getByRole("button", { name: /reconfigurar/i }));
-    await user.click(screen.getByRole("button", { name: /reconfigurar/i }));
+    await user.click(screen.getByRole("button", { name: "Cambiar plazo" }));
+    await user.click(screen.getByRole("button", { name: "Cambiar plazo" }));
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
   });
 
-  it("no muestra BadgeDesactualizado cuando está actualizado", async () => {
+  it("al día no muestra el aviso ni ofrece marcarlo como revisado", async () => {
     await setupCronogramaPage();
     expect(screen.queryByText("Desactualizado")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /revis/i })).not.toBeInTheDocument();
   });
 
   it("muestra 'Crear cronograma' cuando no existe uno", async () => {
@@ -153,18 +185,55 @@ describe("CronogramaPage", () => {
   it("el 409 de reconfiguración abre el diálogo con las pérdidas del backend", async () => {
     const { user } = await setupCronogramaPage();
 
-    await user.click(screen.getByRole("button", { name: /reconfigurar/i }));
+    await user.click(screen.getByRole("button", { name: "Cambiar plazo" }));
     const periodos = screen.getByLabelText("Número de períodos");
     await user.clear(periodos);
     await user.type(periodos, "2");
     await user.click(
-      within(screen.getByRole("dialog")).getByRole("button", { name: /^reconfigurar$/i }),
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Cambiar plazo" }),
     );
 
     await waitFor(() => expect(screen.getByText(/se borrarán/i)).toBeInTheDocument());
     const confirmacion = within(screen.getByRole("dialog"));
     expect(confirmacion.getByText("25.2253 %")).toBeInTheDocument();
     expect(confirmacion.getByText("5.4054 %")).toBeInTheDocument();
+  });
+
+  it.each([
+    { caso: "solo se reduce", semanas: false, periodos: "2", borra: true },
+    { caso: "solo cambia la unidad", semanas: true, periodos: "4", borra: false },
+    { caso: "cambian las dos cosas", semanas: true, periodos: "2", borra: true },
+  ])("al cambiar el plazo dice lo que pasa si $caso", async ({ semanas, periodos, borra }) => {
+    const peticiones = espiar();
+    const { user } = await setupCronogramaPage();
+    await user.click(screen.getByRole("button", { name: "Cambiar plazo" }));
+    const conservan = /conservan su número: el mes 1 pasa a ser la semana 1.*revisa/i;
+    expect(screen.queryByText(conservan)).not.toBeInTheDocument();
+    if (semanas) {
+      await user.click(screen.getByRole("combobox", { name: "Unidad de tiempo" }));
+      await user.click(screen.getByRole("option", { name: "Semana" }));
+      expect(screen.getByText(conservan)).toBeInTheDocument();
+    }
+    await user.clear(screen.getByLabelText("Número de períodos"));
+    await user.type(screen.getByLabelText("Número de períodos"), periodos);
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Cambiar plazo" }),
+    );
+
+    const aviso = within(await screen.findByRole("dialog", { name: "Confirmar cambio de plazo" }));
+    expect(aviso.queryAllByText(conservan)).toHaveLength(semanas ? 1 : 0);
+    expect(aviso.queryAllByText(/se borrarán/i)).toHaveLength(borra ? 1 : 0);
+    expect(aviso.queryAllByText(/no se borra ningún avance/i)).toHaveLength(borra ? 0 : 1);
+    expect(aviso.queryAllByRole("table")).toHaveLength(borra ? 1 : 0);
+
+    await user.click(aviso.getByRole("button", { name: "Confirmar" }));
+    await waitFor(() =>
+      expect(ultima(peticiones, "PUT", /configuracion$/)?.cuerpo).toEqual({
+        unidadTiempo: semanas ? "SEMANA" : "MES",
+        numeroPeriodos: Number(periodos),
+        confirmarPerdida: true,
+      }),
+    );
   });
 
   it("marca la distribución incompleta cuando el estado es BORRADOR", async () => {
@@ -187,13 +256,13 @@ describe("CronogramaPage", () => {
     });
   });
 
-  it("muestra BadgeDesactualizado cuando desactualizado es true", async () => {
+  it("si el presupuesto cambió, dice qué hacer y se quita al marcarlo como revisado", async () => {
     server.use(
       http.get(`${API}/presupuestos/:id/cronograma`, () =>
         HttpResponse.json(cronogramaDesactualizadoFixture),
       ),
     );
-    renderConProviders(
+    const { user } = renderConProviders(
       <Routes>
         <Route path="/proyectos/:id/cronograma" element={<CronogramaPage />} />
       </Routes>,
@@ -203,8 +272,34 @@ describe("CronogramaPage", () => {
     );
     await waitFor(() => {
       expect(screen.getByText("Desactualizado")).toBeInTheDocument();
-      expect(screen.getByText(/la vista está desactualizada/i)).toBeInTheDocument();
+      expect(
+        screen.getByText(/presupuesto cambió.*ya están al día; comprueba que los meses/i),
+      ).toBeInTheDocument();
     });
+
+    await user.click(screen.getByRole("button", { name: "Marcar como revisado" }));
+
+    await waitFor(() => expect(screen.queryByText("Desactualizado")).not.toBeInTheDocument());
+    expect(screen.queryByText(/presupuesto cambió/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /revis/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cambiar plazo" })).toHaveFocus();
+  });
+
+  it("si no se pudo marcar como revisado, el foco sigue en el botón para repetirlo", async () => {
+    server.use(
+      http.get(`${API}/presupuestos/:id/cronograma`, () =>
+        HttpResponse.json(cronogramaDesactualizadoFixture),
+      ),
+      http.post(`${API}/cronogramas/:id/revisado`, () =>
+        problema(500, "servidor", "Error interno"),
+      ),
+    );
+    const { user } = await setupCronogramaPage();
+    const boton = await screen.findByRole("button", { name: "Marcar como revisado" });
+    await user.click(boton);
+    await waitFor(() => expect(boton).toHaveAttribute("aria-disabled", "false"));
+    expect(boton).toBeEnabled();
+    expect(boton).toHaveFocus();
   });
 
   it("muestra tres vistas y deja Gantt seleccionado por defecto", async () => {
@@ -364,6 +459,18 @@ describe("CronogramaPage", () => {
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent(/no se pudieron cargar/i),
     );
-    expect(screen.getByRole("button", { name: /reconfigurar/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cambiar plazo" })).toBeInTheDocument();
+  });
+
+  it("cada gesto del Gantt guarda y pide las vistas una sola vez", async () => {
+    const { user } = await setupCronogramaPage();
+    const celda = await screen.findByRole("button", { name: "Agregar M1 a Transporte material" });
+    const peticiones = espiar();
+    await user.click(celda);
+
+    // El indicador pasa a «guardado» cuando ya llegó la última respuesta.
+    expect(await screen.findByText("Cambios guardados", {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(peticiones.filter((p) => p.metodo === "PATCH")).toHaveLength(1);
+    expect(peticiones.filter((p) => p.ruta.endsWith("/vistas"))).toHaveLength(1);
   });
 });

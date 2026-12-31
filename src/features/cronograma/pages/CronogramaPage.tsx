@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { useVersionActiva } from "@/shell/contexto";
+import { useProyectoActivoId, useVersionActiva } from "@/shell/contexto";
+import { useReglaRedondeo } from "@/features/proyectos/hooks/useParametros";
+import { useProyecto } from "@/features/proyectos/hooks/useProyectos";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -36,6 +38,9 @@ export function CronogramaPage() {
   // vigente cuando la URL no trae `?v=`.
   const { presupuestoId } = useVersionActiva();
   const versionId = presupuestoId ?? "";
+  const proyectoId = useProyectoActivoId();
+  const regla = useReglaRedondeo(proyectoId);
+  const { data: proyecto } = useProyecto(proyectoId);
 
   // Esta primera lectura conserva el contrato existente y obtiene el id que
   // necesita la proyección única de vistas.
@@ -57,7 +62,19 @@ export function CronogramaPage() {
   const configCrono = useConfigurarCronograma(cronogramaId, versionId, (perdidas) => {
     if (ultimaConfig) setReduccion({ body: ultimaConfig, perdidas });
   });
-  const { mutate: revisar } = useRevisarCronograma(cronogramaId, versionId);
+  const { mutate: revisar, isPending: revisando } = useRevisarCronograma(cronogramaId, versionId);
+  const botonPlazo = useRef<HTMLButtonElement>(null);
+
+  const marcarRevisado = (boton: HTMLButtonElement) => {
+    if (revisando) return;
+    revisar(undefined, {
+      // El botón desaparece con el aviso: si aún tenía el foco, pasa al de la cabecera.
+      onSuccess: () => {
+        const enfocado = document.activeElement;
+        if (enfocado === boton || enfocado === document.body) botonPlazo.current?.focus();
+      },
+    });
+  };
 
   useEffect(() => {
     if (vistaParam === null || esVistaCronograma(vistaParam)) return;
@@ -110,6 +127,13 @@ export function CronogramaPage() {
     return <p role="alert">No se pudo cargar el cronograma.</p>;
   }
 
+  // Al crear se propone el plazo del proyecto; al reconfigurar, lo que ya tiene.
+  const unidadInicial =
+    cronograma?.unidadTiempo ?? (proyecto?.plazoUnidad === "SEMANA" ? "SEMANA" : "MES");
+  const periodosInicial = cronograma?.numeroPeriodos ?? proyecto?.plazoEjecucion;
+
+  const losPeriodos = unidadInicial === "SEMANA" ? "las semanas" : "los meses";
+
   const desactualizado =
     cronograma?.desactualizado === true || vistas.data?.gantt.cronograma.desactualizado === true;
 
@@ -131,22 +155,19 @@ export function CronogramaPage() {
           </>
         }
         acciones={
-          <>
-            {cronograma && (
-              <Button variant="outline" onClick={() => revisar()}>
-                Revisar
-              </Button>
-            )}
-            <Button onClick={() => setConfigDialog(true)} disabled={!versionId}>
-              {cronograma ? "Reconfigurar" : "Crear cronograma"}
-            </Button>
-          </>
+          <Button ref={botonPlazo} onClick={() => setConfigDialog(true)} disabled={!versionId}>
+            {cronograma ? "Cambiar plazo" : "Crear cronograma"}
+          </Button>
         }
       />
 
       {!cronograma && (
         <div className="py-16 text-center text-muted-foreground">
-          No hay cronograma para esta versión del presupuesto.
+          <p>No hay cronograma para esta versión del presupuesto.</p>
+          <p className="text-sm">
+            Al crearlo, cada rubro se reparte por igual en todo el plazo; después ajustas{" "}
+            {losPeriodos} de cada uno.
+          </p>
         </div>
       )}
 
@@ -155,11 +176,21 @@ export function CronogramaPage() {
           <section aria-label="Estado de las vistas del cronograma" className="space-y-2">
             {vistas.isLoading && <output>Cargando vistas del cronograma…</output>}
             {vistas.isFetching && !vistas.isLoading && <output>Actualizando vistas…</output>}
-            {desactualizado && !vistas.isError && (
-              <output className="text-sm text-muted-foreground">
-                La vista está desactualizada respecto del presupuesto; se muestran los valores
-                entregados por el servidor.
-              </output>
+            {desactualizado && (
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <output className="text-sm text-muted-foreground">
+                  El presupuesto cambió. Los pesos y los montos ya están al día; comprueba que{" "}
+                  {losPeriodos} de cada rubro siguen siendo correctos.
+                </output>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  aria-disabled={revisando}
+                  onClick={(e) => marcarRevisado(e.currentTarget)}
+                >
+                  Marcar como revisado
+                </Button>
+              </div>
             )}
             {vistas.isError && <p role="alert">No se pudieron cargar las vistas del cronograma.</p>}
             {!vistas.isLoading && !vistas.isError && vistas.data === null && (
@@ -190,6 +221,7 @@ export function CronogramaPage() {
               {vistas.data && (
                 <CronogramaValorizado
                   valorizado={vistas.data.valorizado}
+                  regla={regla}
                   unidadTiempo={vistas.data.gantt.cronograma.unidadTiempo}
                 />
               )}
@@ -218,17 +250,24 @@ export function CronogramaPage() {
               }
             }}
             perdidas={reduccion?.perdidas ?? []}
+            cambioUnidad={
+              reduccion && reduccion.body.unidadTiempo !== cronograma.unidadTiempo
+                ? { actual: cronograma.unidadTiempo, nueva: reduccion.body.unidadTiempo }
+                : undefined
+            }
             actividades={cronograma.actividades}
           />
         </>
       )}
 
       <DialogoConfigurarCronograma
+        // El proyecto puede llegar después de montar: con otra propuesta se empieza de nuevo.
+        key={`${unidadInicial}-${periodosInicial}`}
         open={configDialog}
         onOpenChange={setConfigDialog}
         onConfirm={handleConfigurar}
-        unidadActual={cronograma?.unidadTiempo}
-        periodosActual={cronograma?.numeroPeriodos}
+        unidadActual={unidadInicial}
+        periodosActual={periodosInicial}
         modo={cronograma ? "reconfigurar" : "crear"}
       />
     </>

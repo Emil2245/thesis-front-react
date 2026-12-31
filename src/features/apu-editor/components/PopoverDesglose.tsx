@@ -1,6 +1,7 @@
 import { useApuCalculo } from "../hooks/useApuCalculo";
-import { formatearMoneda, formatearPorcentaje } from "@/lib/decimal";
-import type { SeccionTipo } from "@/api/contract";
+import { formatearMoneda, formatearPorcentajeCalculo } from "@/lib/decimal";
+import { COSTO_TOTAL, decimalesDe } from "@/lib/redondeo";
+import type { ReglaRedondeo, SeccionTipo } from "@/api/contract";
 import {
   Dialog,
   DialogContent,
@@ -14,6 +15,7 @@ interface PopoverDesgloseProps {
   onClose: () => void;
   onRestaurarFoco?: () => void;
   apuId: string;
+  regla?: ReglaRedondeo;
 }
 
 const BLOQUE: Record<SeccionTipo, string> = {
@@ -34,6 +36,7 @@ export function PopoverDesglose({
   abierto,
   onClose,
   apuId,
+  regla,
   onRestaurarFoco,
 }: PopoverDesgloseProps) {
   const { data, isPending } = useApuCalculo(apuId, abierto);
@@ -62,10 +65,10 @@ export function PopoverDesglose({
           <div className="max-h-[60vh] space-y-4 overflow-y-auto text-sm">
             <div className="flex justify-between gap-4 rounded bg-muted p-2 text-xs">
               <span className="text-muted-foreground">
-                %HM {formatearPorcentaje(data.parametros.hm)}
+                %HM {formatearPorcentajeCalculo(data.parametros.hm)}
               </span>
               <span className="text-muted-foreground">
-                %CI aplicado {formatearPorcentaje(data.parametros.ciAplicado)}
+                %CI aplicado {formatearPorcentajeCalculo(data.parametros.ciAplicado)}
               </span>
             </div>
 
@@ -85,7 +88,9 @@ export function PopoverDesglose({
                     <span className="font-mono text-[11px] text-muted-foreground">
                       {linea.operacion}
                     </span>
-                    <span className="num font-medium">{formatearMoneda(linea.resultado)}</span>
+                    <span className="num font-medium">
+                      {formatearMoneda(linea.resultado, decimalesDe(regla, "costoFila"))}
+                    </span>
                   </div>
                 ))}
                 <div className="flex justify-between text-xs">
@@ -93,7 +98,7 @@ export function PopoverDesglose({
                     {seccion.operacion}
                   </span>
                   <span className="num font-medium">
-                    Subtotal {formatearMoneda(seccion.subtotal)}
+                    Subtotal {formatearMoneda(seccion.subtotal, decimalesDe(regla, "subtotales"))}
                   </span>
                 </div>
               </div>
@@ -102,16 +107,28 @@ export function PopoverDesglose({
             <div className="space-y-1 border-t pt-2">
               <div className="flex justify-between text-xs">
                 <span>CD</span>
-                <span className="num font-medium">{formatearMoneda(data.resumen.cd)}</span>
+                <span className="num font-medium">
+                  {formatearMoneda(data.resumen.cd, decimalesDe(regla, "costoDirecto"))}
+                </span>
               </div>
               <div className="flex justify-between text-xs">
                 <span>CI</span>
-                <span className="num font-medium">{formatearMoneda(data.resumen.ci)}</span>
+                <span className="num font-medium">
+                  {formatearMoneda(data.resumen.ci, decimalesDe(regla, "costoIndirecto"))}
+                </span>
               </div>
               <div className="flex justify-between text-xs font-bold">
                 <span>CT</span>
-                <span className="num">{formatearMoneda(data.resumen.ct)}</span>
+                <span className="num">{formatearMoneda(data.resumen.ct, COSTO_TOTAL)}</span>
               </div>
+              {data.resumen.pu !== data.resumen.ct && (
+                <div className="flex justify-between text-xs font-bold">
+                  <span>Precio unitario</span>
+                  <span className="num">
+                    {formatearMoneda(data.resumen.pu, decimalesDe(regla, "precioUnitario"))}
+                  </span>
+                </div>
+              )}
             </div>
           </div>
         )}

@@ -55,6 +55,30 @@ describe("LoginPage", () => {
     expect(await screen.findByText(mensaje)).toBeInTheDocument();
   });
 
+  it("a un administrador con una contraseña de prueba le muestra el motivo del servidor", async () => {
+    const mensaje = "Esta cuenta de administrador tiene una contraseña de prueba, que es pública.";
+    let intentos = 0;
+    let renovaciones = 0;
+    server.use(
+      http.post(`${API}/auth/login`, () => {
+        intentos += 1;
+        return problema(403, "clave-publica", mensaje);
+      }),
+      http.post(`${API}/auth/refresh`, () => {
+        renovaciones += 1;
+        return problema(403, "clave-publica", mensaje);
+      }),
+    );
+    const { user } = renderConProviders(<LoginPage />, { ruta: "/login" });
+
+    await user.type(screen.getByLabelText("Correo electrónico"), "admin@ejemplo.ec");
+    await user.type(screen.getByLabelText("Contraseña"), "abc12345");
+    await user.click(screen.getByRole("button", { name: /ingresar/i }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(mensaje);
+    expect([intentos, renovaciones]).toEqual([1, 0]);
+  });
+
   it("avisa también cuando falla el servidor o la red", async () => {
     server.use(http.post(`${API}/auth/login`, () => HttpResponse.error()));
     const { user } = renderConProviders(<LoginPage />, { ruta: "/login" });
@@ -63,6 +87,10 @@ describe("LoginPage", () => {
     await user.type(screen.getByLabelText("Contraseña"), "abc12345");
     await user.click(screen.getByRole("button", { name: /ingresar/i }));
 
+    expect(await screen.findByText(/no hay conexión con el servidor/i)).toBeInTheDocument();
+
+    server.use(http.post(`${API}/auth/login`, () => new HttpResponse("<html>", { status: 502 })));
+    await user.click(screen.getByRole("button", { name: /ingresar/i }));
     expect(await screen.findByText(/no se pudo iniciar sesión/i)).toBeInTheDocument();
   });
 

@@ -21,7 +21,13 @@ export function TarjetaTabla({
   children: ReactNode;
 }) {
   return (
-    <div className={cn("overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10", className)}>
+    // `shrink-0`: como recorta lo que sobra, una página larga la encogería hasta esconderla.
+    <div
+      className={cn(
+        "shrink-0 overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10",
+        className,
+      )}
+    >
       {titulo || accion ? (
         <div className="flex h-11 shrink-0 items-center justify-between gap-3 border-b px-4">
           {titulo ? (

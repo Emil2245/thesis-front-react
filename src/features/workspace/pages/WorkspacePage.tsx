@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { CapituloResponse } from "@/api/contract";
 import { usePresupuesto } from "@/features/presupuesto/hooks/usePresupuesto";
+import { useReglaRedondeo } from "@/features/proyectos/hooks/useParametros";
 import { useProyecto } from "@/features/proyectos/hooks/useProyectos";
 import { useProyectoActivoId, useVersionActiva } from "@/shell/contexto";
 import { PestanaApu } from "../components/PestanaApu";
@@ -39,6 +40,7 @@ export function WorkspacePage() {
   const { data: proyecto, isPending: proyectoPendiente } = useProyecto(proyectoId);
   const { activa, isPending: versionPendiente } = useVersionActiva();
   const presupuestoQuery = usePresupuesto(activa?.presupuestoId ?? "");
+  const regla = useReglaRedondeo(proyectoId);
   const [params] = useSearchParams();
   const rubroId = params.get("rubro");
   const rubroContext = presupuestoQuery.data
@@ -62,7 +64,8 @@ export function WorkspacePage() {
   const tienePresupuesto = Boolean(activa && presupuestoQuery.data);
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+    // Ocupa todo el alto, también el espacio que `main` deja para los avisos.
+    <div className="-mb-22 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
       <WorkspaceSplit
         left={
           <TarjetaTabla
@@ -119,6 +122,7 @@ export function WorkspacePage() {
                 key={presupuestoQuery.data.presupuestoId}
                 presupuesto={presupuestoQuery.data}
                 busqueda={busqueda}
+                regla={regla}
               />
             ) : null}
           </TarjetaTabla>
@@ -142,7 +146,11 @@ export function WorkspacePage() {
                 value="insumos"
                 className="scrollbar-discreet min-h-0 flex-1 overflow-auto"
               >
-                <PestanaInsumos apuId={selectedApuId} presupuestoId={activa?.presupuestoId ?? ""} />
+                <PestanaInsumos
+                  apuId={selectedApuId}
+                  proyectoId={proyecto.id}
+                  presupuestoId={activa?.presupuestoId ?? ""}
+                />
               </TabsContent>
               <TabsContent
                 value="especificacion"

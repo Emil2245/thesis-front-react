@@ -1,14 +1,26 @@
-import type { CSSProperties, ReactElement, ReactNode } from "react";
+import { memo, useMemo, useRef, type CSSProperties, type ReactNode } from "react";
 import type {
   CapituloCronogramaResponse,
   PeriodoValorizadoResponse,
+  ReglaRedondeo,
   RubroCronogramaResponse,
   UnidadTiempo,
   ValorizadoBloqueResponse,
 } from "@/api/contract";
+import { FilasVirtuales } from "@/components/comunes/FilasVirtuales";
 import { Moneda } from "@/components/comunes/Moneda";
 import { Numero } from "@/components/comunes/Numero";
-import { formatearMoneda, formatearPuntosPorcentaje, type Decimal } from "@/lib/decimal";
+import { useDisplayPrecision } from "@/hooks/useDisplayConfig";
+import { atributosDeFila, useFilasVirtuales, type FilaMedible } from "@/hooks/useFilasVirtuales";
+import {
+  ESCALA_DINERO,
+  formatearMoneda,
+  formatearNumero,
+  formatearPuntosPorcentaje,
+  type Decimal,
+} from "@/lib/decimal";
+import { decimalesDe } from "@/lib/redondeo";
+import { cn } from "@/lib/utils";
 import { textoActividadesIncompletas } from "./actividadesIncompletas";
 import { etiquetaPeriodo } from "./etiquetaPeriodo";
 
@@ -16,6 +28,9 @@ import { etiquetaPeriodo } from "./etiquetaPeriodo";
 function hayBrecha(monto: Decimal): boolean {
   return /[1-9]/.test(monto);
 }
+
+/** La cantidad completa, como en el presupuesto. */
+const DECIMALES_CANTIDAD = { min: 2, max: ESCALA_DINERO };
 
 const PERIOD_WIDTH = 96;
 const IDENTITY_WIDTHS = {
@@ -30,7 +45,31 @@ const IDENTITY_WIDTHS = {
 const BASE_COLUMN_COUNT = Object.keys(IDENTITY_WIDTHS).length;
 const TABLE_MIN_WIDTH = Object.values(IDENTITY_WIDTHS).reduce((total, width) => total + width, 0);
 
+/**
+ * La columna Ítem crece con los códigos largos («2.10.3.15»), así que Descripción se fija donde
+ * esa columna termina de verdad. En pantallas estrechas solo se fija Ítem: las dos no dejarían
+ * sitio para los períodos.
+ */
+const ESTILO_DESCRIPCION: CSSProperties = {
+  left: `var(--ancho-item, ${IDENTITY_WIDTHS.item}px)`,
+  width: IDENTITY_WIDTHS.descripcion,
+};
+const FONDO_CAPITULO = "bg-[color-mix(in_oklab,var(--muted)_20%,var(--background))]";
+
+/** Ref de la cabecera Ítem: anota su ancho en la tabla, sin volver a pintar las filas. */
+function medirItem(celda: HTMLTableCellElement | null) {
+  const tabla = celda?.closest("table");
+  if (!celda || !tabla) return;
+  const medir = () =>
+    tabla.style.setProperty("--ancho-item", `${Math.floor(celda.getBoundingClientRect().width)}px`);
+  medir();
+  const observador = new ResizeObserver(medir);
+  observador.observe(celda);
+  return () => observador.disconnect();
+}
+
 type CronogramaValorizadoProps = {
+  regla?: ReglaRedondeo;
   valorizado: ValorizadoBloqueResponse;
   unidadTiempo: UnidadTiempo;
 };
@@ -45,12 +84,12 @@ const RESUMENES: Resumen[] = [
   {
     clave: "porcentaje-parcial",
     etiqueta: "Porcentaje parcial",
-    valor: (periodo) => periodo.porcentajeParcial,
+    valor: (periodo) => formatearPuntosPorcentaje(periodo.porcentajeParcial, 2),
   },
   {
     clave: "porcentaje-acumulado",
     etiqueta: "Porcentaje acumulado",
-    valor: (periodo) => periodo.porcentajeAcumulado,
+    valor: (periodo) => formatearPuntosPorcentaje(periodo.porcentajeAcumulado, 2),
   },
   {
     clave: "monto-parcial",
@@ -86,21 +125,145 @@ function celdasEstructurales(periodos: PeriodoValorizadoResponse[]) {
   ));
 }
 
-function filaCapitulo(
-  capitulo: CapituloCronogramaResponse,
-  periodos: PeriodoValorizadoResponse[],
-  nivel: number,
-): ReactElement[] {
-  return [
+type FilaValorizada = { clave: string; nivel: number } & (
+  | { tipo: "capitulo"; capitulo: CapituloCronogramaResponse }
+  | { tipo: "rubro"; rubro: RubroCronogramaResponse }
+);
+
+function filasDeCapitulos(capitulos: CapituloCronogramaResponse[], nivel = 0): FilaValorizada[] {
+  return capitulos.flatMap((capitulo) => [
+    { clave: `capitulo-valorizado-${capitulo.id}`, nivel, tipo: "capitulo" as const, capitulo },
+    ...filasDeCapitulos(capitulo.subcapitulos, nivel + 1),
+    ...capitulo.rubros.map((rubro) => ({
+      clave: `rubro-valorizado-${rubro.id}`,
+      nivel: nivel + 1,
+      tipo: "rubro" as const,
+      rubro,
+    })),
+  ]);
+}
+
+/** Alto aproximado de una fila según las líneas de su descripción; luego se mide. */
+function altoEstimado(fila: FilaValorizada | undefined): number {
+  if (!fila) return 37;
+  const texto =
+    fila.tipo === "capitulo" ? fila.capitulo.descripcion : `${fila.rubro.descripcion} Actividad`;
+  return Math.max(1, Math.ceil(texto.length / 30)) * 20 + 17;
+}
+
+const masLargo = (textos: string[]) =>
+  textos.reduce((largo, texto) => (texto.length > largo.length ? texto : largo), "");
+
+const palabrasDe = (texto: string) => texto.split(/\s+/);
+
+/** Los `n` textos que más sitio piden, contando la sangría (unos dos caracteres por nivel). */
+const masAnchos = (textos: { nivel: number; texto: string; negrita?: boolean }[], n: number) =>
+  textos
+    .toSorted((a, b) => b.texto.length + b.nivel * 2 - (a.texto.length + a.nivel * 2))
+    .slice(0, n);
+
+/**
+ * La tabla reparte el ancho según lo que ocupa cada columna. Si solo mirara las
+ * filas pintadas, las columnas cambiarían al desplazarse; esta fila sin alto
+ * lleva siempre lo más ancho de cada una.
+ */
+const FilaAnchos = memo(function FilaAnchos({
+  filas,
+  periodos,
+  regla,
+}: {
+  filas: FilaValorizada[];
+  periodos: PeriodoValorizadoResponse[];
+  regla?: ReglaRedondeo;
+}) {
+  const { precisionDinero } = useDisplayPrecision();
+  const rubros = filas.flatMap((fila) => (fila.tipo === "rubro" ? [fila.rubro] : []));
+  const items = filas.map((fila) => ({
+    nivel: fila.nivel,
+    texto: fila.tipo === "capitulo" ? fila.capitulo.item : fila.rubro.item,
+  }));
+  const palabras = filas.flatMap((fila) =>
+    palabrasDe(fila.tipo === "capitulo" ? fila.capitulo.descripcion : fila.rubro.descripcion).map(
+      (texto) => ({ nivel: fila.nivel, texto, negrita: fila.tipo === "capitulo" }),
+    ),
+  );
+  const numeros = [
+    rubros.map((rubro) => formatearNumero(rubro.cantidad, DECIMALES_CANTIDAD)),
+    rubros.map((rubro) =>
+      formatearMoneda(rubro.precioUnitario, decimalesDe(regla, "precioUnitario")),
+    ),
+    rubros.map((rubro) => formatearMoneda(rubro.precioTotal, decimalesDe(regla, "renglon"))),
+    rubros.map((rubro) => formatearMoneda(rubro.montoTotal, precisionDinero)),
+  ].map(masLargo);
+  const montos = periodos.map(({ periodo }) =>
+    masLargo(
+      rubros.map((rubro) =>
+        formatearMoneda(rubro.montoPorPeriodo?.[String(periodo)], precisionDinero),
+      ),
+    ),
+  );
+  return (
+    <tr aria-hidden="true" className="invisible">
+      <td className="border-r px-3">
+        <div className="h-0 overflow-hidden">
+          {masAnchos(items, 1).map(({ nivel, texto }) => (
+            <div key={texto} style={indentacion(nivel)} className="font-mono text-xs">
+              {texto}
+            </div>
+          ))}
+        </div>
+      </td>
+      <td className="border-r px-3">
+        <div className="h-0 overflow-hidden">
+          {masAnchos(palabras, 12).map(({ nivel, texto, negrita }, i) => (
+            <div key={i} style={indentacion(nivel)} className={negrita ? "font-semibold" : ""}>
+              {texto}
+            </div>
+          ))}
+        </div>
+      </td>
+      <td className="px-3">
+        <div className="h-0 overflow-hidden">
+          {masLargo(rubros.flatMap((rubro) => palabrasDe(rubro.unidad)))}
+        </div>
+      </td>
+      {numeros.map((texto, i) => (
+        <td key={i} className="px-3 font-mono text-xs">
+          <div className="h-0 overflow-hidden">{texto}</div>
+        </td>
+      ))}
+      {montos.map((texto, i) => (
+        <td key={i} className="border-l px-2 font-mono text-xs">
+          <div className="h-0 overflow-hidden">{texto}</div>
+        </td>
+      ))}
+    </tr>
+  );
+});
+
+const FilaCapitulo = memo(function FilaCapitulo({
+  capitulo,
+  periodos,
+  nivel,
+  ...medible
+}: FilaMedible & {
+  capitulo: CapituloCronogramaResponse;
+  periodos: PeriodoValorizadoResponse[];
+  nivel: number;
+}) {
+  return (
     <tr
-      key={`capitulo-valorizado-${capitulo.id}`}
+      {...atributosDeFila(medible)}
       data-level={nivel}
       data-row-kind="capitulo"
       className="border-t bg-muted/20"
     >
       <th
         scope="row"
-        className="sticky left-0 z-20 border-r bg-muted/20 px-3 py-2 text-left font-semibold"
+        className={cn(
+          "sticky left-0 z-20 border-r px-3 py-2 text-left font-semibold",
+          FONDO_CAPITULO,
+        )}
         style={{ width: IDENTITY_WIDTHS.item }}
       >
         <span
@@ -111,8 +274,8 @@ function filaCapitulo(
         </span>
       </th>
       <td
-        className="sticky z-20 border-r bg-muted/20 px-3 py-2 font-semibold"
-        style={{ left: IDENTITY_WIDTHS.item, width: IDENTITY_WIDTHS.descripcion }}
+        className={cn("sticky z-20 border-r px-3 py-2 font-semibold max-lg:static", FONDO_CAPITULO)}
+        style={ESTILO_DESCRIPCION}
       >
         <span style={indentacion(nivel)} className="inline-block">
           {capitulo.descripcion}
@@ -122,24 +285,24 @@ function filaCapitulo(
         —
       </td>
       {celdasEstructurales(periodos)}
-    </tr>,
-    ...capitulo.subcapitulos.flatMap((hijo) => filaCapitulo(hijo, periodos, nivel + 1)),
-    ...capitulo.rubros.flatMap((rubro) => filaRubro(rubro, periodos, nivel + 1)),
-  ];
-}
+    </tr>
+  );
+});
 
-function filaRubro(
-  rubro: RubroCronogramaResponse,
-  periodos: PeriodoValorizadoResponse[],
-  nivel: number,
-): ReactElement[] {
-  return [
-    <tr
-      key={`rubro-valorizado-${rubro.id}`}
-      data-level={nivel}
-      data-row-kind="rubro"
-      className="border-t"
-    >
+const FilaRubro = memo(function FilaRubro({
+  rubro,
+  periodos,
+  nivel,
+  regla,
+  ...medible
+}: FilaMedible & {
+  rubro: RubroCronogramaResponse;
+  periodos: PeriodoValorizadoResponse[];
+  nivel: number;
+  regla?: ReglaRedondeo;
+}) {
+  return (
+    <tr {...atributosDeFila(medible)} data-level={nivel} data-row-kind="rubro" className="border-t">
       <th
         scope="row"
         className="sticky left-0 z-20 border-r bg-background px-3 py-2 text-left font-normal"
@@ -153,8 +316,8 @@ function filaRubro(
         </span>
       </th>
       <td
-        className="sticky z-20 border-r bg-background px-3 py-2"
-        style={{ left: IDENTITY_WIDTHS.item, width: IDENTITY_WIDTHS.descripcion }}
+        className="sticky z-20 border-r bg-background px-3 py-2 max-lg:static"
+        style={ESTILO_DESCRIPCION}
       >
         <span style={indentacion(nivel)} className="inline-block">
           {rubro.descripcion}
@@ -167,13 +330,13 @@ function filaRubro(
       </td>
       <td className="px-3 py-2 text-muted-foreground">{rubro.unidad}</td>
       <td className="px-3 py-2 text-right font-mono text-xs tabular-nums">
-        <Numero valor={rubro.cantidad} min={2} max={2} />
+        <Numero valor={rubro.cantidad} {...DECIMALES_CANTIDAD} />
       </td>
       <td className="px-3 py-2 text-right font-mono text-xs tabular-nums">
-        <Moneda valor={rubro.precioUnitario} />
+        <Moneda valor={rubro.precioUnitario} dp={decimalesDe(regla, "precioUnitario")} />
       </td>
       <td className="px-3 py-2 text-right font-mono text-xs tabular-nums">
-        <Moneda valor={rubro.precioTotal} />
+        <Moneda valor={rubro.precioTotal} dp={decimalesDe(regla, "renglon")} />
       </td>
       <td className="px-3 py-2 text-right font-mono text-xs tabular-nums">
         <Moneda valor={rubro.montoTotal} />
@@ -187,31 +350,26 @@ function filaRubro(
           {montoDelPeriodo(rubro, periodo.periodo)}
         </td>
       ))}
-    </tr>,
-  ];
-}
+    </tr>
+  );
+});
 
-function filasDeCapitulos(
-  capitulos: CapituloCronogramaResponse[],
-  periodos: PeriodoValorizadoResponse[],
-): ReactElement[] {
-  return capitulos.flatMap((capitulo) => filaCapitulo(capitulo, periodos, 0));
-}
-
-function filasDeResumen(periodos: PeriodoValorizadoResponse[]) {
-  return RESUMENES.map((resumen) => (
+function filasDeResumen(periodos: PeriodoValorizadoResponse[], primera?: number) {
+  return RESUMENES.map((resumen, i) => (
     <tr
       key={resumen.clave}
       data-testid={`resumen-${resumen.clave}`}
+      aria-rowindex={primera === undefined ? undefined : primera + i}
       className="border-t bg-muted/30"
     >
       <th
         scope="row"
         colSpan={BASE_COLUMN_COUNT}
-        className="sticky left-0 z-20 border-r bg-muted/30 px-3 py-2 text-left text-xs font-medium"
+        className="border-r px-3 py-2 text-left text-xs font-medium"
         style={{ width: TABLE_MIN_WIDTH }}
       >
-        {resumen.etiqueta}
+        {/* Se fija el texto y no la celda, que abarca siete columnas y taparía los montos. */}
+        <span className="sticky left-3">{resumen.etiqueta}</span>
       </th>
       {periodos.map((periodo) => (
         <td
@@ -225,10 +383,21 @@ function filasDeResumen(periodos: PeriodoValorizadoResponse[]) {
   ));
 }
 
-export function CronogramaValorizado({ valorizado, unidadTiempo }: CronogramaValorizadoProps) {
+export function CronogramaValorizado({
+  valorizado,
+  regla,
+  unidadTiempo,
+}: CronogramaValorizadoProps) {
   const { periodos, capitulos, totales } = valorizado;
   const hayRubros = tieneRubros(capitulos);
-  const filas = periodos.length > 0 && hayRubros ? filasDeCapitulos(capitulos, periodos) : [];
+  const contenedor = useRef<HTMLDivElement>(null);
+  const filas = useMemo(() => filasDeCapitulos(capitulos), [capitulos]);
+  const claves = useMemo(() => filas.map((fila) => fila.clave), [filas]);
+  const lista = useFilasVirtuales({
+    claves,
+    contenedor,
+    altoEstimado: (indice) => altoEstimado(filas[indice]),
+  });
 
   return (
     <section aria-labelledby="cronograma-valorizado-titulo" className="space-y-3">
@@ -245,8 +414,13 @@ export function CronogramaValorizado({ valorizado, unidadTiempo }: CronogramaVal
           No hay rubros valorizados para mostrar.
         </p>
       ) : (
-        <div className="max-h-[min(70vh,42rem)] overflow-auto rounded-lg border">
+        <div
+          ref={contenedor}
+          className="max-h-[min(70vh,42rem)] overflow-auto rounded-lg border"
+          {...lista.propsContenedor}
+        >
           <table
+            aria-rowcount={lista.virtual ? filas.length + 1 + RESUMENES.length : undefined}
             className="border-collapse text-sm"
             style={{ minWidth: TABLE_MIN_WIDTH + periodos.length * PERIOD_WIDTH }}
           >
@@ -263,19 +437,20 @@ export function CronogramaValorizado({ valorizado, unidadTiempo }: CronogramaVal
               <col style={{ width: IDENTITY_WIDTHS.montoValorizado }} />
               <col span={periodos.length} style={{ width: PERIOD_WIDTH }} />
             </colgroup>
-            <thead className="sticky top-0 z-30 bg-muted/95">
-              <tr className="border-b">
+            <thead className="sticky top-0 z-30 bg-muted">
+              <tr className="border-b" aria-rowindex={lista.virtual ? 1 : undefined}>
                 <th
                   scope="col"
-                  className="sticky left-0 z-40 border-r bg-muted/95 px-3 py-2 text-left font-medium"
+                  ref={medirItem}
+                  className="sticky left-0 z-40 border-r bg-muted px-3 py-2 text-left font-medium"
                   style={{ width: IDENTITY_WIDTHS.item }}
                 >
                   Ítem
                 </th>
                 <th
                   scope="col"
-                  className="sticky z-40 border-r bg-muted/95 px-3 py-2 text-left font-medium"
-                  style={{ left: IDENTITY_WIDTHS.item, width: IDENTITY_WIDTHS.descripcion }}
+                  className="sticky z-40 border-r bg-muted px-3 py-2 text-left font-medium max-lg:static"
+                  style={ESTILO_DESCRIPCION}
                 >
                   Descripción
                 </th>
@@ -306,8 +481,24 @@ export function CronogramaValorizado({ valorizado, unidadTiempo }: CronogramaVal
               </tr>
             </thead>
             <tbody>
-              {filas}
-              {filasDeResumen(periodos)}
+              {lista.virtual && <FilaAnchos filas={filas} periodos={periodos} regla={regla} />}
+              <FilasVirtuales
+                filas={lista.filas}
+                final={lista.final}
+                columnas={BASE_COLUMN_COUNT + periodos.length}
+              >
+                {(indice) => {
+                  const fila = filas[indice];
+                  if (!fila) return null;
+                  const comun = { ...lista.medibleDe(indice), periodos, nivel: fila.nivel };
+                  return fila.tipo === "capitulo" ? (
+                    <FilaCapitulo {...comun} capitulo={fila.capitulo} />
+                  ) : (
+                    <FilaRubro {...comun} rubro={fila.rubro} regla={regla} />
+                  );
+                }}
+              </FilasVirtuales>
+              {filasDeResumen(periodos, lista.virtual ? filas.length + 2 : undefined)}
             </tbody>
           </table>
         </div>

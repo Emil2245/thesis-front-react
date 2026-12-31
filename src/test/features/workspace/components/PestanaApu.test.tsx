@@ -4,6 +4,7 @@ import { http, HttpResponse } from "msw";
 import { Route, Routes } from "react-router-dom";
 import { PestanaApu } from "@/features/workspace/components/PestanaApu";
 import { apuDetalleFixture } from "@/test/fixtures/apu";
+import { parametrosCiFixture } from "@/test/fixtures/proyectos";
 import { renderConProviders } from "@/test/render";
 import { server } from "@/test/server";
 
@@ -70,13 +71,13 @@ describe("PestanaApu", () => {
     expect(screen.getAllByText("h")).not.toHaveLength(0);
     expect(screen.getAllByText("1")).not.toHaveLength(0);
     expect(screen.getByText("0.05")).toBeInTheDocument();
-    expect(screen.getByText("45")).toBeInTheDocument();
-    expect(screen.getByText("400")).toBeInTheDocument();
-    expect(screen.getByText("Subtotal: 400")).toBeInTheDocument();
-    expect(screen.getByText("CD").closest("div")).toHaveTextContent("800");
-    expect(screen.getByText("CI").closest("div")).toHaveTextContent("120");
-    expect(screen.getByText("CT").closest("div")).toHaveTextContent("920");
-    expect(screen.getByText("CI ef.").closest("div")).toHaveTextContent("0.15");
+    expect(screen.getByText("$45.00")).toBeInTheDocument();
+    expect(screen.getByText("$400.00")).toBeInTheDocument();
+    expect(screen.getByText("Subtotal: $400.00")).toBeInTheDocument();
+    expect(screen.getByText("CD").closest("div")).toHaveTextContent("$800.00");
+    expect(screen.getByText("CI").closest("div")).toHaveTextContent("$120.00");
+    expect(screen.getByText("CT").closest("div")).toHaveTextContent("$920.00");
+    expect(screen.getByText("CI ef.").closest("div")).toHaveTextContent("15.00%");
     expect(screen.getByText("CD").closest("dl")).toHaveClass("shrink-0", "flex-wrap");
     await user.hover(screen.getByText("CD"));
     expect(await screen.findByRole("tooltip")).toHaveTextContent("Costo directo");
@@ -150,8 +151,47 @@ describe("PestanaApu", () => {
     );
     await user.click(within(dialog).getByRole("button", { name: "Cerrar" }));
     expect(await screen.findByText("Updated APU")).toBeInTheDocument();
-    expect(await screen.findByText("987.654321")).toBeInTheDocument();
+    expect(await screen.findByText("$987.65")).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("Escape en una celda cancela la edición sin cerrar el diálogo; fuera de ella, lo cierra", async () => {
+    const guardar = vi.fn();
+    server.use(
+      http.patch("*/api/v1/apus/:id/detalles/:detalleId", () => {
+        guardar();
+        return HttpResponse.json(apuDetalleFixture);
+      }),
+    );
+    const { user } = renderApu();
+    await user.click(await screen.findByRole("button", { name: "Editar APU completo" }));
+    const dialog = await screen.findByRole("dialog", { name: "Editar APU" });
+    const row = await within(dialog).findByRole("row", { name: /Retroexcavadora/ });
+    await user.click(within(row).getByRole("button", { name: "Editar valor 1" }));
+    await user.type(within(row).getByRole("textbox"), "9");
+    await user.keyboard("{Escape}");
+    expect(screen.getByRole("dialog", { name: "Editar APU" })).toBe(dialog);
+    expect(within(row).getByRole("button", { name: "Editar valor 1" })).toBeInTheDocument();
+    expect(guardar).not.toHaveBeenCalled();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it("Escape en un porcentaje cancela su edición sin cerrar el diálogo", async () => {
+    server.use(
+      http.get("*/api/v1/proyectos/:id/ci", () =>
+        HttpResponse.json({ ...parametrosCiFixture, ciIndividualHabilitado: true }),
+      ),
+    );
+    const { user } = renderApu();
+    await user.click(await screen.findByRole("button", { name: "Editar APU completo" }));
+    const dialog = await screen.findByRole("dialog", { name: "Editar APU" });
+    for (const nombre of ["porcentaje de herramienta menor", "porcentaje de indirectos"]) {
+      await user.click(await within(dialog).findByRole("button", { name: `Editar ${nombre}` }));
+      await user.type(within(dialog).getByRole("textbox"), "9{Escape}");
+      expect(screen.getByRole("dialog", { name: "Editar APU" })).toBe(dialog);
+      expect(within(dialog).queryByRole("textbox")).not.toBeInTheDocument();
+    }
   });
 
   it("protects an unsaved header draft on close", async () => {
@@ -166,26 +206,14 @@ describe("PestanaApu", () => {
     expect(within(dialog).getByLabelText("Descripción")).toHaveValue("Excavación a máquina draft");
   });
 
-  it("loads the server specification and protects its draft", async () => {
-    server.use(
-      http.get("*/api/v1/apus/:id/especificacion-tecnica", () =>
-        HttpResponse.json({ apuId: apuDetalleFixture.id, contenido: "Existing specification" }),
-      ),
-    );
+  it("leaves the specification to its own tab and keeps the unit price in view", async () => {
     const { user } = renderApu();
     await user.click(await screen.findByRole("button", { name: "Editar APU completo" }));
     const dialog = await screen.findByRole("dialog", { name: "Editar APU" });
-    const toggle = await within(dialog).findByRole("button", { name: "Especificación técnica" });
-    if (!within(dialog).queryByRole("textbox", { name: "Especificación técnica" })) {
-      await user.click(toggle);
-    }
-    const specification = within(dialog).getByRole("textbox", { name: "Especificación técnica" });
-    await waitFor(() => expect(specification).toHaveValue("Existing specification"));
-    await user.type(specification, " draft");
-    await user.click(within(dialog).getByRole("button", { name: "Cerrar" }));
-    expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Seguir editando" }));
-    expect(specification).toHaveValue("Existing specification draft");
+    await within(dialog).findByRole("button", { name: "Editar encabezado" });
+    expect(within(dialog).queryByText("Especificación técnica")).not.toBeInTheDocument();
+    const pie = within(dialog).getByRole("button", { name: "Cerrar" }).closest("footer")!;
+    expect(await within(pie).findByText("Precio unitario")).toBeInTheDocument();
   });
 
   it.each([

@@ -90,8 +90,9 @@ export function AsistenteImportCsv({
   };
 
   return (
-    <Dialog open={abierto} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-2xl">
+    // Mientras importa no se cierra: se perdería la lista de filas con error.
+    <Dialog open={abierto} onOpenChange={(o) => !o && !importar.isPending && onClose()}>
+      <DialogContent className="sm:max-w-2xl" showCloseButton={!importar.isPending}>
         <DialogHeader>
           <DialogTitle>Importar insumos desde CSV</DialogTitle>
           <DialogDescription>
@@ -105,7 +106,8 @@ export function AsistenteImportCsv({
                 (CsvInsumoParser), no las que el texto anterior inventaba. */}
             <p className="text-sm text-muted-foreground">
               Selecciona un archivo CSV con las columnas codigo, descripcion, precio, tipo y unidad,
-              en cualquier orden. Solo tipo y unidad son opcionales.
+              en cualquier orden. Solo tipo y unidad son opcionales. Los datos pueden ir separados
+              por comas o por punto y coma (así los guarda Excel en español, con coma decimal).
             </p>
             <p className="text-sm text-muted-foreground">
               El tipo puede ser MATERIAL, MANO_OBRA, EQUIPO o TRANSPORTE; si falta, el insumo se

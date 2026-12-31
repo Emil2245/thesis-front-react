@@ -1,14 +1,23 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StrictMode } from "react";
-import { render, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { delay, http, HttpResponse } from "msw";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { toast } from "sonner";
 
+import { queryClient } from "@/api/queryClient";
 import { getAccessToken, http as cliente, setAccessToken } from "@/api/client";
 import { useBootstrapSesion } from "@/features/auth/hooks/useSesion";
+import { LoginPage } from "@/features/auth/pages/LoginPage";
 import { useSesionStore } from "@/features/auth/sesion";
+import { RutaPrivada } from "@/routes/Guards";
+import { crearQueryClient } from "@/test/render";
 import { tokenFixture } from "@/test/fixtures/auth";
 import { problema } from "@/test/handlers";
 import { server } from "@/test/server";
+
+vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 
 const API = "*/api/v1";
 
@@ -165,6 +174,25 @@ describe("sesión recordada en varias pestañas", () => {
     expect(useSesionStore.getState().usuario).toBeNull();
   });
 
+  it("si el servidor rechaza la contraseña de prueba, cierra la sesión, dice por qué y no insiste", async () => {
+    const mensaje = "Esta cuenta de administrador tiene una contraseña de prueba, que es pública.";
+    abrir("de-prueba");
+    let renovaciones = 0;
+    server.use(
+      protegido("acceso-1"),
+      http.post(`${API}/auth/refresh`, () => {
+        renovaciones += 1;
+        return problema(403, "clave-publica", mensaje);
+      }),
+    );
+
+    await expect(cliente.get("/protegido")).rejects.toMatchObject({ status: 401 });
+    expect(renovaciones).toBe(1);
+    expect(localStorage.getItem("apu.refresh")).toBeNull();
+    expect(useSesionStore.getState().usuario).toBeNull();
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith(mensaje, expect.anything());
+  });
+
   it("un 500 al refrescar no borra el token que comparten las demás", async () => {
     abrir("vigente");
     server.use(
@@ -200,5 +228,82 @@ describe("sesión recordada en varias pestañas", () => {
 
     await waitFor(() => expect(useSesionStore.getState().usuario).toBeNull());
     otra.close();
+  });
+
+  describe("cuenta dada de baja con la sesión abierta", () => {
+    const rechazar = (codigo: string, mensaje: string) =>
+      server.use(
+        http.get(`${API}/protegido/:n`, async ({ params }) => {
+          if (params.n === "2") await delay(30);
+          return problema(403, codigo, mensaje);
+        }),
+      );
+
+    async function abrir() {
+      render(
+        <QueryClientProvider client={crearQueryClient()}>
+          <MemoryRouter initialEntries={["/proyectos"]}>
+            <Arranque />
+            <Routes>
+              <Route element={<RutaPrivada />}>
+                <Route path="/proyectos" element={<p>Mis proyectos</p>} />
+              </Route>
+              <Route path="/login" element={<LoginPage />} />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
+      // Al arrancar se renueva el acceso; a partir de ahí manda el que se ponga aquí.
+      await waitFor(() => expect(getAccessToken()).toBe(tokenFixture.accessToken));
+      setAccessToken("acceso");
+    }
+
+    beforeEach(() => useSesionStore.getState().iniciar(tokenFixture.usuario, "refresco", true));
+
+    it("cierra la sesión una sola vez y /login dice por qué", async () => {
+      await abrir();
+      rechazar("cuenta-desactivada", "La cuenta está desactivada");
+      const cierres = vi.spyOn(useSesionStore.getState(), "expirar");
+      queryClient.setQueryData(["proyectos"], "datos de la cuenta");
+
+      const fallos = await Promise.allSettled([
+        cliente.get("/protegido/1"),
+        cliente.get("/protegido/3"),
+        cliente.get("/protegido/2"),
+      ]);
+
+      expect(fallos.every((f) => f.status === "rejected")).toBe(true);
+      expect(cierres).toHaveBeenCalledTimes(1);
+      cierres.mockRestore();
+      expect(getAccessToken()).toBeNull();
+      expect(localStorage.getItem("apu.refresh")).toBeNull();
+      // Quien entre después en este navegador no ve lo de la cuenta anterior.
+      expect(queryClient.getQueryCache().getAll()).toEqual([]);
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Tu cuenta ha sido desactivada. Contacta al administrador.",
+      );
+    });
+
+    it("una respuesta tardía no cierra la sesión de quien entró después", async () => {
+      await abrir();
+      rechazar("cuenta-desactivada", "La cuenta está desactivada");
+      const tardia = cliente.get("/protegido/2");
+      await new Promise((listo) => setTimeout(listo, 5));
+      useSesionStore.getState().iniciar(tokenFixture.usuario, "otro-refresco", true);
+      setAccessToken("otro-acceso");
+
+      await expect(tardia).rejects.toBeDefined();
+      expect(getAccessToken()).toBe("otro-acceso");
+      expect(screen.getByText("Mis proyectos")).toBeInTheDocument();
+    });
+
+    it("un 403 por permisos no cierra nada", async () => {
+      await abrir();
+      rechazar("acceso-denegado", "No posee los permisos necesarios");
+
+      await expect(cliente.get("/protegido/1")).rejects.toBeDefined();
+      expect(getAccessToken()).toBe("acceso");
+      expect(screen.getByText("Mis proyectos")).toBeInTheDocument();
+    });
   });
 });

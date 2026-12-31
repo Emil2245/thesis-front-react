@@ -5,7 +5,11 @@ import { describe, expect, it } from "vitest";
 
 import { qk } from "@/api/queryKeys";
 import { useApuEditor } from "@/features/apu-editor/hooks/useApuEditor";
-import { useCrearCronograma } from "@/features/cronograma/hooks/useCronograma";
+import {
+  useConfigurarCronograma,
+  useCrearCronograma,
+  useRevisarCronograma,
+} from "@/features/cronograma/hooks/useCronograma";
 import { destinoProyecto } from "@/features/insumos/destino";
 import { useImportarCsv } from "@/features/insumos/hooks/useImportCsv";
 import { useCopiarBase, useEditarInsumo } from "@/features/insumos/hooks/useInsumoMutaciones";
@@ -105,6 +109,23 @@ describe("lo que muestra costos se recarga cuando el servidor recalcula", () => 
     expect(pendientes).toEqual([]);
   });
 
+  it("cambiar la regla de redondeo recarga también los totales de las versiones", async () => {
+    const cliente = crearQueryClient();
+    cliente.setDefaultOptions({ queries: { retry: false, gcTime: Infinity } });
+    const claves = [...TODAS.map((c) => CLAVES[c]), qk.versiones(PROYECTO_1)];
+    claves.forEach((clave) => cliente.setQueryData(clave, { anterior: true }));
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={cliente}>{children}</QueryClientProvider>
+    );
+    const { result } = renderHook(() => useActualizarParametros(PROYECTO_1), { wrapper });
+    await result.current.mutateAsync({
+      porcentajeHerramientaMenor: 0.05,
+      iva: 0.12,
+      reglaRedondeo: { ...parametrosFixture.reglaRedondeo, costoFila: 4 },
+    });
+    expect(claves.filter((clave) => !cliente.getQueryState(clave)?.isInvalidated)).toEqual([]);
+  });
+
   it.each([
     [
       "una celda",
@@ -174,6 +195,24 @@ describe("lo que muestra costos se recarga cuando el servidor recalcula", () => 
       (m) => m.eliminar.mutateAsync(CAPITULO_1_1),
     );
     expect(pendientes.filter((c) => c !== "apu" && c !== "calculo")).toEqual([]);
+  });
+
+  it("marcar el cronograma como revisado quita el aviso de las tres descargas", async () => {
+    const pendientes = await anterioresTras(
+      () => useRevisarCronograma(CRONOGRAMA_ID, PRESUPUESTO_V2),
+      (m) => m.mutateAsync(),
+    );
+    expect(pendientes).not.toContain("previaCronograma");
+    expect(pendientes).not.toContain("previaDocumento");
+  });
+
+  it("cambiar el plazo del cronograma renueva la comprobación previa de las descargas", async () => {
+    const pendientes = await anterioresTras(
+      () => useConfigurarCronograma(CRONOGRAMA_ID, PRESUPUESTO_V2),
+      (m) => m.mutateAsync({ unidadTiempo: "MES", numeroPeriodos: 6 }),
+    );
+    expect(pendientes).not.toContain("previaCronograma");
+    expect(pendientes).not.toContain("previaDocumento");
   });
 
   it("crear el cronograma deja de señalar rubros sin actividad (H-8.4)", async () => {

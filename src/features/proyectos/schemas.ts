@@ -1,6 +1,8 @@
 import { z } from "zod";
 import {
   MENSAJE_DECIMALES_PORCENTAJE,
+  MENSAJE_DECIMALES_PORCENTAJE_CALCULO,
+  cabeEnPorcentajeCalculo,
   cabeEnPorcentajeGuardado,
   porcentajeAFraccion,
 } from "@/lib/decimal";
@@ -13,17 +15,17 @@ export const proyectoSchema = z.object({
   // un cuerpo que el backend rechaza con 400.
   anio: z
     .number({ message: "El año es obligatorio" })
-    .int()
+    .int("Año inválido")
     .min(2000, "Año inválido")
     .max(2100, "Año inválido"),
   fechaInicio: z.string().optional(),
   plazoEjecucion: z
-    .number({ message: "El plazo es obligatorio" })
-    .int()
-    .min(1, "Plazo inválido")
-    .max(600, "Plazo inválido"),
-  plazoUnidad: z.enum(["SEMANA", "MES"], { message: "La unidad de plazo es obligatoria" }),
-  direccionInstitucional: z.string().min(1, "La dirección es obligatoria").max(200),
+    .number({ message: "La duración es obligatoria" })
+    .int("Escribe un número entero")
+    .min(1, "Debe ser al menos 1")
+    .max(600, "No puede pasar de 600"),
+  plazoUnidad: z.enum(["SEMANA", "MES"]),
+  direccionInstitucional: z.string().min(1, "La entidad contratante es obligatoria").max(200),
   subdireccionInstitucional: z.string().max(200).optional(),
 });
 
@@ -46,7 +48,7 @@ export function crearParametrosSchema(r: RangosValidacion = RANGOS_DEFAULT) {
         .number()
         .min(0, "Mínimo 0 %")
         .max(r.hmMax, `Máximo ${r.hmMax} %`)
-        .refine(cabeEnPorcentajeGuardado, MENSAJE_DECIMALES_PORCENTAJE),
+        .refine(cabeEnPorcentajeCalculo, MENSAJE_DECIMALES_PORCENTAJE_CALCULO),
       porcentajeIndirecto: z
         .number()
         .min(0, "Mínimo 0 %")
@@ -64,7 +66,7 @@ export function crearParametrosSchema(r: RangosValidacion = RANGOS_DEFAULT) {
       mostrarSubtotalesPie: z.boolean(),
       mostrarNombreProyectoHeader: z.boolean(),
       enumerarApus: z.boolean(),
-      mensajeFooter: z.string().max(200).optional(),
+      mensajeFooter: z.string().max(200, "Máximo 200 caracteres").optional(),
       modoCodigoRubro: z.enum(["AUTOGENERADO", "MANUAL"]),
     })
     .transform((v) => ({

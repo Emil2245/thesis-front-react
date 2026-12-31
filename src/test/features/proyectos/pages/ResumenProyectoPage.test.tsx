@@ -9,6 +9,7 @@ import { useSesionStore } from "@/features/auth/sesion";
 import { problema } from "@/test/handlers";
 import { server } from "@/test/server";
 import { usuarioFixture } from "@/test/fixtures/auth";
+import { presupuestoFixture } from "@/test/fixtures/presupuesto";
 import { PROYECTO_1, parametrosFixture } from "@/test/fixtures/proyectos";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -97,26 +98,54 @@ describe("ResumenProyectoPage", () => {
     });
   });
 
-  it("abre el diálogo de guardar como plantilla desde el menú de más acciones", async () => {
-    const { user } = renderConProviders(
+  it("cuenta los rubros de cada capítulo con los de sus subcapítulos, a cualquier nivel", async () => {
+    // El 1.2, con su rubro, pasa a estar dentro del 1.1.
+    const [preliminares, obra] = presupuestoFixture.capitulos;
+    const [campamento, cerramiento] = preliminares.subcapitulos;
+    const anidado = {
+      ...preliminares,
+      subcapitulos: [{ ...campamento, subcapitulos: [cerramiento] }],
+    };
+    server.use(
+      http.get(`*/api/v1/presupuestos/:id`, () =>
+        HttpResponse.json({ ...presupuestoFixture, capitulos: [anidado, obra] }),
+      ),
+    );
+    renderConProviders(
       <Routes>
         <Route path="/proyectos/:id" element={<ResumenProyectoPage />} />
       </Routes>,
-      { ruta: "/proyectos/01927f4e-1a2b-7c3d-8e4f-000000000001" },
+      { ruta: `/proyectos/${PROYECTO_1}` },
     );
 
-    await waitFor(() => {
-      expect(screen.getByText("Puente Ambato")).toBeInTheDocument();
+    // «Preliminares» no tiene rubros propios: 2 están en su subcapítulo y 1 en el de este.
+    expect(await screen.findByRole("row", { name: /^1 Preliminares 3 / })).toBeInTheDocument();
+    expect(screen.getByRole("row", { name: /^2 Obra civil 1 / })).toBeInTheDocument();
+  });
+
+  it("mientras llega el presupuesto no dice que falten capítulos", async () => {
+    let responder!: () => void;
+    const espera = new Promise<void>((resolve) => {
+      responder = resolve;
     });
+    server.use(
+      http.get("*/api/v1/presupuestos/:id", async () => {
+        await espera;
+        return HttpResponse.json({ ...presupuestoFixture, capitulos: [] });
+      }),
+    );
+    renderConProviders(
+      <Routes>
+        <Route path="/proyectos/:id" element={<ResumenProyectoPage />} />
+      </Routes>,
+      { ruta: `/proyectos/${PROYECTO_1}` },
+    );
 
-    await user.click(screen.getByLabelText("Más acciones"));
-    await user.click(screen.getByText("Guardar como plantilla"));
-
-    expect(
-      screen.getByText(
-        "Guarda este proyecto como plantilla para crear nuevos proyectos a partir de él.",
-      ),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/Versión 2/)).toBeInTheDocument();
+    expect(screen.queryByText(/aún no tiene capítulos/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/no hay desglose/)).not.toBeInTheDocument();
+    responder();
+    expect(await screen.findByText(/aún no tiene capítulos/)).toBeInTheDocument();
   });
 
   // Plan 067: el botón Editar navegaba a `?editar=true` y nadie leía el

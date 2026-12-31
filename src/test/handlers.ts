@@ -2,17 +2,19 @@ import { asDecimal } from "@/lib/decimal";
 import { http, HttpResponse } from "msw";
 import type {
   FormatoExportCronograma,
+  CopiaProyectoResponse,
   ProyectoResponse,
   PresupuestoVersionResponse,
-  PlantillaProyectoResponse,
-  ProyectoDesdePlantillaResponse,
 } from "@/api/contract";
 import type { Problem } from "@/api/problem";
 import { tokenFixture, usuarioFixture, perfilFixture } from "./fixtures/auth";
+import { reglaRedondeoSchema } from "@/api/schemas";
 import {
   proyectosFixture,
   proyectoDetalleFixture,
+  proyectosEjemploFixture,
   parametrosFixture,
+  perfilesRedondeoFixture,
   parametrosCiFixture,
   firmantesFixture,
 } from "./fixtures/proyectos";
@@ -52,7 +54,6 @@ import {
 import {
   parametrosSistemaFixture,
   basesCentralesFixtureAdmin,
-  plantillasProyectoAdminFixture,
   usuariosAdminFixture,
   plantillasAdminFixture,
   valoresReferenciaFixture,
@@ -61,8 +62,8 @@ import {
 
 const API = "*/api/v1";
 
-// Los ids de la fila de Herramienta Menor y del proyecto creado desde plantilla
-// eran numéricos y ningún test podía ver que el seam los manda como UUID.
+// El id de la fila de Herramienta Menor era numérico y ningún test podía ver que
+// el seam lo manda como UUID.
 export const DETALLE_HM = "018f8a50-0000-7000-8000-000000000200";
 // Estas dos ramas de 409 comparaban `Number(params.id)` contra 99 y 2: con
 // UUIDs eso es NaN y nunca entraban. Eran handlers de error inalcanzables.
@@ -85,7 +86,7 @@ export const VALOR_INEXISTENTE = "ZZZ_NO_EXISTE";
 // false` y 409 en la descarga).
 export const PRESUPUESTO_AJENO = "018f8a60-0000-7000-8000-000000000404";
 export const PRESUPUESTO_BLOQUEADO = "018f8a60-0000-7000-8000-000000000409";
-export const PROYECTO_DESDE_PLANTILLA = "018f8a10-0000-7000-8000-000000000099";
+export const PROYECTO_COPIADO = "018f8a10-0000-7000-8000-000000000098";
 
 const esRegistro = (valor: unknown): valor is Record<string, unknown> =>
   valor !== null && typeof valor === "object" && !Array.isArray(valor);
@@ -344,6 +345,46 @@ const ultimoAdministrador = (id: unknown) =>
       )
     : undefined;
 
+/** Como `ReglaRedondeoRequest`: si va la regla, los ocho campos son obligatorios. */
+const reglaRedondeoIncompleta = async (request: Request) => {
+  const { reglaRedondeo } = (await request.clone().json()) as { reglaRedondeo?: unknown };
+  return reglaRedondeo === undefined || reglaRedondeoSchema.safeParse(reglaRedondeo).success
+    ? undefined
+    : problema(400, "validacion", "reglaRedondeo: falta un campo o no es válido");
+};
+
+/** Las dos rutas de copia aceptan el mismo cuerpo y responden igual: aquí, sin precios cambiados. */
+async function responderCopia(
+  request: Request,
+  original: { nombreProyecto: string; codigo?: string | null } | undefined,
+  noEncontrado: string,
+) {
+  const cuerpo: unknown = await request.json().catch(() => null);
+  if (!esRegistro(cuerpo) || !camposExactos(cuerpo, ["nombre", "contenido"]))
+    return problema(400, "validacion", "Cuerpo de copia inválido");
+  const { nombre, contenido } = cuerpo;
+  if (nombre !== undefined && (typeof nombre !== "string" || nombre.length > 200))
+    return problema(400, "validacion", "nombre: máximo 200 caracteres");
+  if (contenido !== undefined && contenido !== "TODO" && contenido !== "ESTRUCTURA")
+    return problema(400, "validacion", "contenido: valor no permitido");
+  if (!original) return problema(404, "no-encontrado", noEncontrado);
+  return HttpResponse.json<CopiaProyectoResponse>(
+    {
+      proyecto: {
+        ...proyectoDetalleFixture,
+        id: PROYECTO_COPIADO,
+        nombreProyecto: nombre?.trim() || original.nombreProyecto,
+        codigo: original.codigo ?? "",
+        estado: "BORRADOR",
+        disponibleParaCopiar: false,
+      },
+      preciosActualizados: 0,
+      insumosSinBaseCentral: 0,
+    },
+    { status: 201 },
+  );
+}
+
 export const handlers = [
   // El backend expone lectura y escritura en /proyectos/parametros-sistema,
   // fuera de /admin: la lectura sin rol, el PUT como SUPER_ADMIN.
@@ -400,86 +441,41 @@ export const handlers = [
   http.put(
     `${API}/proyectos/:id`,
     async ({ request }) =>
-      (await soloCampos(request, ...CAMPOS_PROYECTO)) ?? HttpResponse.json(proyectoDetalleFixture),
+      (await soloCampos(request, ...CAMPOS_PROYECTO, "estado")) ??
+      HttpResponse.json(proyectoDetalleFixture),
   ),
+  http.put(`${API}/proyectos/:id/disponible-para-copiar`, async ({ request, params }) => {
+    const cuerpo: unknown = await request.json().catch(() => null);
+    if (
+      !esRegistro(cuerpo) ||
+      !camposExactos(cuerpo, ["disponible"]) ||
+      typeof cuerpo.disponible !== "boolean"
+    )
+      return problema(400, "validacion", "disponible es obligatorio");
+    const proyecto = proyectosFixture.find((p) => p.id === params.id);
+    if (!proyecto) return problema(404, "no-encontrado", "Proyecto no encontrado");
+    return HttpResponse.json({ ...proyecto, disponibleParaCopiar: cuerpo.disponible });
+  }),
   http.delete(`${API}/proyectos/:id`, () => new HttpResponse(null, { status: 204 })),
 
-  // ———— Plantillas de proyecto (plan 049) ————
-  // `snapshotEstructura` es un JsonNode opaco y va en la respuesta de main; es
-  // lo que necesita el preview del snapshot (S-36/S-40).
-  http.get(`${API}/plantillas-proyecto`, () =>
-    HttpResponse.json<PlantillaProyectoResponse[]>([
-      // Plan 044 del backend: el listado trae SISTEMA + PERSONALES del caller.
-      {
-        id: "018f8a60-0000-7000-8000-000000000003",
-        nombre: "Edificio tipo",
-        tipo: "SISTEMA",
-        descripcion: "Plantilla del sistema",
-        snapshotEstructura: {
-          cabecera: { codigo: "ED-01", plazoEjecucion: 6, plazoUnidad: "MES" },
-          parametros: { porcentajeIndirecto: 0.18, iva: 0.15, moneda: "USD" },
-          capitulos: [
-            {
-              item: "1",
-              descripcion: "Obras preliminares",
-              hijos: [],
-              rubros: [
-                {
-                  item: "1.1",
-                  codigo: "R-001",
-                  descripcion: "Replanteo y nivelación",
-                  unidad: "m2",
-                  apu: { codigo: "R-001", filas: [{ seccionTipo: "MANO_OBRA" }] },
-                },
-              ],
-            },
-          ],
-        },
-        fechaCreacion: "2026-01-01T00:00:00Z",
-      },
-      {
-        id: "018f8a60-0000-7000-8000-000000000001",
-        nombre: "Plantilla proyecto",
-        tipo: "PERSONAL",
-        descripcion: "Plantilla de prueba",
-        snapshotEstructura: { capitulos: [{ item: "1", descripcion: "Preliminares" }] },
-        fechaCreacion: "2026-01-01T00:00:00Z",
-      },
-    ]),
-  ),
-  // El snapshot lo construye el backend: `proyectoId` va en la ruta y el cuerpo
-  // solo lleva `nombre` y `descripcion?` (PlantillaProyectoGuardarResource).
-  http.post(
-    `${API}/proyectos/:proyectoId/guardar-plantilla`,
-    async ({ request }) =>
-      (await soloCampos(request, "nombre", "descripcion")) ??
-      HttpResponse.json(
-        {
-          id: "018f8a60-0000-7000-8000-000000000002",
-          nombre: "Nueva plantilla",
-          tipo: "PERSONAL",
-          snapshotEstructura: { capitulos: [] },
-          fechaCreacion: "2026-01-02T00:00:00Z",
-        } satisfies PlantillaProyectoResponse,
-        { status: 201 },
+  // ———— Copias de un ejemplo y de un proyecto propio ————
+  http.get(`${API}/proyectos-ejemplo`, () => HttpResponse.json(proyectosEjemploFixture)),
+  http.post<{ id: string }, never, CopiaProyectoResponse | Problem>(
+    `${API}/proyectos-ejemplo/:id/copias`,
+    ({ request, params }) =>
+      responderCopia(
+        request,
+        proyectosEjemploFixture.find((e) => e.id === params.id),
+        "Proyecto de ejemplo no encontrado",
       ),
   ),
-  http.delete(`${API}/plantillas-proyecto/:id`, () => new HttpResponse(null, { status: 204 })),
-  // 201 sin advertencias / 200 con ellas, y siempre el envoltorio
-  // `ProyectoDesdePlantillaResponse{proyecto, advertencias?}`, no el proyecto a secas.
-  http.post(
-    `${API}/proyectos/desde-plantilla/:id`,
-    async ({ request }) =>
-      (await soloCampos(request, "nombre")) ??
-      HttpResponse.json(
-        {
-          proyecto: {
-            ...proyectoDetalleFixture,
-            id: PROYECTO_DESDE_PLANTILLA,
-            nombreProyecto: "Nuevo desde plantilla",
-          },
-        } satisfies ProyectoDesdePlantillaResponse,
-        { status: 201 },
+  http.post<{ id: string }, never, CopiaProyectoResponse | Problem>(
+    `${API}/proyectos/:id/copias`,
+    ({ request, params }) =>
+      responderCopia(
+        request,
+        proyectosFixture.find((p) => p.id === params.id),
+        "Proyecto no encontrado",
       ),
   ),
 
@@ -538,6 +534,7 @@ export const handlers = [
   http.put(
     `${API}/proyectos/:id/parametros`,
     async ({ request }) =>
+      (await reglaRedondeoIncompleta(request)) ??
       (await soloCampos(
         request,
         "porcentajeHerramientaMenor",
@@ -552,7 +549,9 @@ export const handlers = [
         "enumerarApus",
         "mensajeFooter",
         "modoCodigoRubro",
-      )) ?? HttpResponse.json(parametrosFixture),
+        "reglaRedondeo",
+      )) ??
+      HttpResponse.json(parametrosFixture),
   ),
 
   http.get(`${API}/proyectos/:id/presupuestos`, () => HttpResponse.json(versionesStub)),
@@ -654,7 +653,7 @@ export const handlers = [
   http.put(
     `${API}/proyectos/:id/insumos/:iid`,
     async ({ request }) =>
-      (await soloCampos(request, "descripcion", "unidad", "precioUnitario")) ??
+      (await soloCampos(request, "codigo", "tipo", "descripcion", "unidad", "precioUnitario")) ??
       HttpResponse.json(insumosFixture[0]),
   ),
   http.delete(`${API}/proyectos/:id/insumos/:iid`, ({ params }) => {
@@ -718,7 +717,7 @@ export const handlers = [
   http.put(
     `${API}/bases-personales/:id/insumos/:iid`,
     async ({ request }) =>
-      (await soloCampos(request, "descripcion", "unidad", "precioUnitario")) ??
+      (await soloCampos(request, "codigo", "tipo", "descripcion", "unidad", "precioUnitario")) ??
       HttpResponse.json(insumosFixture[0]),
   ),
   http.delete(
@@ -748,6 +747,13 @@ export const handlers = [
   // El body es el decimal desnudo. Mandar `{ porcentajeIndirecto: … }` era el
   // bug del plan 054: Jackson lo rechaza, no lo desenvuelve.
   http.patch(`${API}/apus/:id/porcentaje-indirecto`, async ({ request }) => {
+    const cuerpo = await request.json().catch(() => null);
+    if (cuerpo !== null && typeof cuerpo === "object") {
+      return problema(400, "cuerpo-invalido", "Se espera un decimal, no un objeto");
+    }
+    return HttpResponse.json(apuConHmFixture);
+  }),
+  http.patch(`${API}/apus/:id/porcentaje-herramienta-menor`, async ({ request }) => {
     const cuerpo = await request.json().catch(() => null);
     if (cuerpo !== null && typeof cuerpo === "object") {
       return problema(400, "cuerpo-invalido", "Se espera un decimal, no un objeto");
@@ -784,7 +790,14 @@ export const handlers = [
       .catch(() => ({}))) as Record<string, unknown>;
     const faltan = ["seccionTipo", "insumoId", "cantidad"].filter((c) => cuerpo[c] == null);
     return (
-      (await soloCampos(request, "seccionTipo", "insumoId", "cantidad", "rendimiento")) ??
+      (await soloCampos(
+        request,
+        "seccionTipo",
+        "insumoId",
+        "cantidad",
+        "rendimiento",
+        "usarPrecio",
+      )) ??
       (faltan.length
         ? problema(400, "campo-requerido", `Campos obligatorios: ${faltan.join(", ")}`)
         : HttpResponse.json(apuConHmFixture, { status: 201 }))
@@ -1099,7 +1112,13 @@ export const handlers = [
       cuerpo.detalles.some(
         (detalle) =>
           !esRegistro(detalle) ||
-          !camposExactos(detalle, ["seccionTipo", "insumoId", "cantidad", "rendimiento"]) ||
+          !camposExactos(detalle, [
+            "seccionTipo",
+            "insumoId",
+            "cantidad",
+            "rendimiento",
+            "usarPrecio",
+          ]) ||
           !["EQUIPO", "MANO_OBRA", "MATERIAL", "TRANSPORTE"].includes(
             String(detalle.seccionTipo),
           ) ||
@@ -1117,6 +1136,7 @@ export const handlers = [
   }),
 
   // ———— Display config ————
+  http.get(`${API}/config/perfiles-redondeo`, () => HttpResponse.json(perfilesRedondeoFixture)),
   http.get(`${API}/config/display`, () =>
     HttpResponse.json({ precisionDinero: 2, precisionPorcentaje: 4 }),
   ),
@@ -1144,17 +1164,16 @@ export const handlers = [
     if (sobra) return sobra;
     const invalido = validarConfiguracion(cuerpo);
     if (invalido) return invalido;
-    // Reducir períodos o cambiar la unidad borra avances: el backend exige
-    // confirmación explícita y devuelve la lista de lo que se va a perder.
-    const pierde =
-      Number(cuerpo.numeroPeriodos) < cronogramaFixture.numeroPeriodos ||
-      cuerpo.unidadTiempo !== cronogramaFixture.unidadTiempo;
-    if (pierde && cuerpo.confirmarPerdida !== true) {
+    // Reducir períodos borra avances y cambiar la unidad no, pero el backend pide
+    // confirmar los dos y solo enumera lo que se borra.
+    const reduce = Number(cuerpo.numeroPeriodos) < cronogramaFixture.numeroPeriodos;
+    const cambiaUnidad = cuerpo.unidadTiempo !== cronogramaFixture.unidadTiempo;
+    if ((reduce || cambiaUnidad) && cuerpo.confirmarPerdida !== true) {
       return errorCronograma(
         409,
         "configuracion-cronograma-requiere-confirmacion",
         "La reconfiguración requiere confirmación explícita antes de perder datos o cambiar la unidad de tiempo",
-        { perdidas: perdidasFixture },
+        { perdidas: reduce ? perdidasFixture : [] },
       );
     }
     return reconfigurado(cuerpo, 200);
@@ -1283,7 +1302,7 @@ export const handlers = [
   http.put(
     `${API}/admin/bases-centrales/:id/insumos/:iid`,
     async ({ request }) =>
-      (await soloCampos(request, "descripcion", "unidad", "precioUnitario")) ??
+      (await soloCampos(request, "codigo", "tipo", "descripcion", "unidad", "precioUnitario")) ??
       HttpResponse.json(insumosFixture[0]),
   ),
   http.delete(
@@ -1417,48 +1436,6 @@ export const handlers = [
     });
   }),
   http.delete(`${API}/admin/plantillas-apu/:id`, () => new HttpResponse(null, { status: 204 })),
-
-  // ———— Admin: plantillas de proyecto de sistema (plan 044 del backend) ————
-  http.get(`${API}/admin/plantillas-proyecto`, ({ request }) => {
-    const params = new URL(request.url).searchParams;
-    const q = params.get("q")?.toLowerCase();
-    const page = Number(params.get("page") ?? 0);
-    const size = Number(params.get("size") ?? 25);
-    let items = plantillasProyectoAdminFixture;
-    if (q) items = items.filter((p) => p.nombre.toLowerCase().includes(q));
-    return HttpResponse.json({
-      items: items.slice(page * size, (page + 1) * size),
-      total: items.length,
-      page,
-      size,
-      totalPaginas: items.length === 0 ? 0 : Math.ceil(items.length / size),
-    });
-  }),
-  http.post(
-    `${API}/admin/plantillas-proyecto`,
-    async ({ request }) =>
-      (await soloCampos(request, "desdeProyectoId", "nombre", "descripcion")) ??
-      HttpResponse.json(
-        { ...plantillasProyectoAdminFixture[0], id: "0192f6c4-7c8a-7abc-8000-000000003099" },
-        { status: 201 },
-      ),
-  ),
-  http.put(`${API}/admin/plantillas-proyecto/:id`, async ({ request, params }) => {
-    const cuerpo = (await request.json().catch(() => ({}))) as Record<string, unknown>;
-    const sobran = Object.keys(cuerpo).filter((k) => !["nombre", "descripcion"].includes(k));
-    if (sobran.length > 0) {
-      return problema(400, "campo-desconocido", `El backend no acepta: ${sobran.join(", ")}`);
-    }
-    return HttpResponse.json({
-      ...plantillasProyectoAdminFixture[0],
-      id: String(params.id),
-      ...cuerpo,
-    });
-  }),
-  http.delete(
-    `${API}/admin/plantillas-proyecto/:id`,
-    () => new HttpResponse(null, { status: 204 }),
-  ),
 
   // ———— Admin: valores de referencia (Plan 079) ————
   // `ValorReferenciaAdminResource`. El gate `admin-valores` sigue cerrado

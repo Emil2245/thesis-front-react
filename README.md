@@ -49,8 +49,10 @@ informative: the POST rechecks access and exportability.
 
 Retry a failed request with the same key so Core can reissue a one-use ticket
 without rendering again. If Core responds `idempotencia-conflicto` (changed
-revision/options) or `exportacion-expirada`, the next explicit click starts a
-new operation with a new key. Cronograma accepts XLSX, PDF (`papel` only for
+revision/options), `exportacion-expirada` or `documentos-no-disponible` (503: the
+export did not happen, but Core keeps the key reserved for 2 minutes), the next
+explicit click starts a new operation with a new key. Without a network response, or
+with `exportacion-en-curso`, the key is kept: the export may have finished. Cronograma accepts XLSX, PDF (`papel` only for
 PDF), and MSPDI XML; its captured stale warning remains visible. Since stage 05
 Core's legacy byte-serving GETs (`GET /documentos/{documento}/{id}`) are retired and
 answer 404: the only download path is `POST /documentos/{documento}/{id}/exportaciones`
@@ -82,7 +84,8 @@ Tres reglas que se derivan:
 1. **El frontend no hace aritmética de dinero.** Guarda automática: `pnpm run guard:adr9`, dentro
    de `verify`. `toFixed`/`parseFloat` solo en `src/lib/decimal.ts`.
 2. **Se cuantiza una sola vez, al entrar** — `parsearEntradaNumerica(entrada, escala)`.
-3. **Escalas fijas:** dinero 6 decimales, porcentajes y avances 4.
+3. **Escalas fijas:** dinero 6 decimales, porcentajes 4 y avances 8. El redondeo de los
+   cálculos lo elige cada proyecto y lo aplica el backend: aquí solo se muestra.
 
 > La doctrina anterior —«money travels as decimal strings … never parse to `number` and send it
 > back»— **era falsa** desde que existe el backend real. Si la encuentras en algún sitio, es
@@ -129,8 +132,8 @@ de romperse. El inventario vive en `src/lib/disponibilidad.ts` y **el gate es po
 por módulo**: `MODULOS_SIN_BACKEND` queda **vacío desde el plan 081**, así que las cuatro
 páginas `/admin/*` (`/admin/usuarios`, `/admin/plantillas`, `/admin/valores`, `/admin/logs`)
 están **activas** y consumen el backend real. La búsqueda de plantillas y el alta manual
-completa de APU están integradas en el workspace. Las operaciones sin contrato consolidado —duplicar proyecto, subir
-logo y descuento global— **siguen retiradas del frontend por decisión de producto**; el uso
+completa de APU están integradas en el workspace. Las operaciones sin contrato consolidado —subir logo y
+descuento global— **siguen retiradas del frontend por decisión de producto**; el uso
 de insumo (`GET /proyectos/{id}/insumos/{id}/usos`) devuelve los APU reales y alimenta
 `DialogoUsoInsumo`. Las pendientes de producto
 conocidas están en [`plans/pendientes2/bugs-pendientes.md`](plans/pendientes2/bugs-pendientes.md).

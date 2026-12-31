@@ -1,13 +1,23 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ChipEstado } from "@/components/comunes/ChipEstado";
-import { ConfirmarDestructivo } from "@/components/comunes/ConfirmarDestructivo";
+import { ErrorDeCarga } from "@/components/comunes/ErrorDeCarga";
 import { EstadoVacio } from "@/components/comunes/EstadoVacio";
 import { CargandoTabla } from "@/components/comunes/CargandoTabla";
 import { EncabezadoPagina } from "@/components/comunes/EncabezadoPagina";
 import { TarjetaTabla } from "@/components/comunes/TarjetaTabla";
-import { useEliminarProyecto, useProyectos } from "../hooks/useProyectos";
-import { AsistenteCrearProyecto } from "../components/AsistenteCrearProyecto";
+import type { ProyectoResponse } from "@/api/contract";
+import { ESTADOS_PROYECTO, useEliminarProyecto, useProyectos } from "../hooks/useProyectos";
+import { useProyectosEjemplo } from "../hooks/useProyectosEjemplo";
+import { DialogoCopiarProyecto } from "../components/DialogoCopiarProyecto";
+import { DialogoCrearProyecto } from "../components/DialogoCrearProyecto";
+import {
+  AccionDisponibleParaCopiar,
+  DialogoDisponibleParaCopiar,
+  InsigniaDisponibleParaCopiar,
+} from "../components/DisponibleParaCopiar";
+import { AccionEliminarProyecto, OpcionesEstado } from "../components/EstadoProyecto";
+import { ProyectosEjemplo } from "../components/ProyectosEjemplo";
 import {
   Table,
   TableBody,
@@ -20,6 +30,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
@@ -36,14 +47,15 @@ import { Pagination, PaginationContent, PaginationItem } from "@/components/ui/p
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
+  CopyIcon,
+  CopyPlusIcon,
   MoreHorizontalIcon,
   PlusIcon,
   ExternalLinkIcon,
-  Trash2Icon,
   SearchIcon,
 } from "lucide-react";
 
-type EstadoFiltro = "" | "BORRADOR" | "EN_PROCESO" | "FINALIZADO";
+type EstadoFiltro = "" | ProyectoResponse["estado"];
 
 function useDebounce<T>(valor: T, retardoMs: number): T {
   const [debounced, setDebounced] = useState(valor);
@@ -70,10 +82,13 @@ export function ListaProyectosPage() {
     return f;
   }, [qBuscado, estado, page]);
 
-  const { data, isPending } = useProyectos(filtros);
+  const { data, isPending, isPlaceholderData, refetch } = useProyectos(filtros);
+  const { data: ejemplos } = useProyectosEjemplo();
 
   const eliminar = useEliminarProyecto();
-  const [asistenteAbierto, setAsistenteAbierto] = useState(false);
+  const [crearAbierto, setCrearAbierto] = useState(false);
+  const [duplicando, setDuplicando] = useState<ProyectoResponse | null>(null);
+  const [marcandoId, setMarcandoId] = useState<string | null>(null);
 
   const manejarCambioBusqueda = (valor: string) => {
     setQ(valor);
@@ -91,11 +106,24 @@ export function ListaProyectosPage() {
     setPage(0);
   };
 
-  if (isPending) return <CargandoTabla />;
+  // La última página se queda vacía al eliminar su único proyecto o cambiarle el estado con el filtro puesto.
+  const paginaVacia = !!data && !data.contenido.length && data.totalElementos > 0;
+  if (paginaVacia && !isPlaceholderData && page >= data.totalPaginas) {
+    setPage(data.totalPaginas - 1);
+  }
+
+  if (isPending || paginaVacia) return <CargandoTabla />;
+  if (!data)
+    return (
+      <ErrorDeCarga
+        titulo="No se pudieron cargar los proyectos"
+        onReintentar={() => void refetch()}
+      />
+    );
 
   const hayFiltros = q !== "" || estado !== "";
 
-  if (!data?.contenido.length) {
+  if (!data.contenido.length) {
     return (
       <>
         {hayFiltros ? (
@@ -109,34 +137,42 @@ export function ListaProyectosPage() {
             }
           />
         ) : (
-          <EstadoVacio
-            titulo="No hay proyectos"
-            descripcion="Crea tu primer proyecto para empezar."
-            accion={
-              <Button onClick={() => setAsistenteAbierto(true)}>
-                <PlusIcon /> Crear proyecto
-              </Button>
-            }
-          />
+          <>
+            <EstadoVacio
+              titulo="No hay proyectos"
+              descripcion="Crea tu primer proyecto para empezar. Después podrás duplicarlo desde su menú ⋯."
+              accion={
+                <Button onClick={() => setCrearAbierto(true)}>
+                  <PlusIcon /> Crear proyecto
+                </Button>
+              }
+            />
+            <ProyectosEjemplo titulo="O empieza con un proyecto de ejemplo" />
+          </>
         )}
-        <AsistenteCrearProyecto
-          abierto={asistenteAbierto}
-          onClose={() => setAsistenteAbierto(false)}
-        />
+        <DialogoCrearProyecto abierto={crearAbierto} onClose={() => setCrearAbierto(false)} />
       </>
     );
   }
 
-  const total = data.contenido.length;
-  const enProceso = data.contenido.filter((p) => p.estado === "EN_PROCESO").length;
+  const total = data.totalElementos;
+  const marcando = data.contenido.find((p) => p.id === marcandoId);
 
   return (
     <>
       <EncabezadoPagina
         titulo="Proyectos"
-        descripcion={`${total} ${total === 1 ? "proyecto" : "proyectos"} · ${enProceso} en proceso`}
+        descripcion={`${total} ${total === 1 ? "proyecto" : "proyectos"}`}
         acciones={
           <>
+            {/* Sin ejemplos publicados, el botón llevaría a una página vacía. */}
+            {!!ejemplos?.length && (
+              <Button variant="outline" asChild>
+                <Link to="/proyectos-ejemplo">
+                  <CopyIcon data-icon="inline-start" /> Proyectos de ejemplo
+                </Link>
+              </Button>
+            )}
             <InputGroup className="w-64">
               <InputGroupAddon>
                 <SearchIcon />
@@ -156,13 +192,15 @@ export function ListaProyectosPage() {
               <SelectContent>
                 <SelectGroup>
                   <SelectItem value="">Todos</SelectItem>
-                  <SelectItem value="BORRADOR">Borrador</SelectItem>
-                  <SelectItem value="EN_PROCESO">En proceso</SelectItem>
-                  <SelectItem value="FINALIZADO">Finalizado</SelectItem>
+                  {Object.entries(ESTADOS_PROYECTO).map(([valor, etiqueta]) => (
+                    <SelectItem key={valor} value={valor}>
+                      {etiqueta}
+                    </SelectItem>
+                  ))}
                 </SelectGroup>
               </SelectContent>
             </Select>
-            <Button onClick={() => setAsistenteAbierto(true)}>
+            <Button onClick={() => setCrearAbierto(true)}>
               <PlusIcon data-icon="inline-start" /> Nuevo proyecto
             </Button>
           </>
@@ -223,10 +261,13 @@ export function ListaProyectosPage() {
                 <TableCell className="font-mono text-xs text-muted-foreground">
                   {p.codigo}
                 </TableCell>
-                <TableCell>
-                  <Link to={`/proyectos/${p.id}`} className="font-medium hover:underline">
-                    {p.nombreProyecto}
-                  </Link>
+                <TableCell className="whitespace-normal">
+                  <span className="flex items-center gap-2">
+                    <Link to={`/proyectos/${p.id}`} className="font-medium hover:underline">
+                      {p.nombreProyecto}
+                    </Link>
+                    <InsigniaDisponibleParaCopiar proyecto={p} />
+                  </span>
                 </TableCell>
                 <TableCell>
                   <ChipEstado estado={p.estado} />
@@ -237,27 +278,32 @@ export function ListaProyectosPage() {
                 <TableCell>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon-sm">
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={`Acciones de ${p.nombreProyecto}`}
+                      >
                         <MoreHorizontalIcon />
                       </Button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
+                    <DropdownMenuContent align="end" className="w-auto">
                       <DropdownMenuItem onClick={() => navigate(`/proyectos/${p.id}`)}>
                         <ExternalLinkIcon /> Abrir
                       </DropdownMenuItem>
-                      <ConfirmarDestructivo
-                        titulo="Eliminar proyecto"
-                        descripcion={`¿Eliminar "${p.nombreProyecto}"? Esta acción no se puede deshacer.`}
-                        textoConfirmar="Eliminar"
-                        onConfirmar={() => eliminar.mutate(p.id)}
-                      >
-                        <DropdownMenuItem
-                          className="text-destructive"
-                          onSelect={(e) => e.preventDefault()}
-                        >
-                          <Trash2Icon /> Eliminar
-                        </DropdownMenuItem>
-                      </ConfirmarDestructivo>
+                      <DropdownMenuItem onClick={() => setDuplicando(p)}>
+                        <CopyPlusIcon /> Duplicar
+                      </DropdownMenuItem>
+                      <AccionDisponibleParaCopiar
+                        proyecto={p}
+                        onElegir={() => setMarcandoId(p.id)}
+                      />
+                      <DropdownMenuSeparator />
+                      <OpcionesEstado proyecto={p} />
+                      <DropdownMenuSeparator />
+                      <AccionEliminarProyecto
+                        proyecto={p}
+                        onEliminar={() => eliminar.mutate(p.id)}
+                      />
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </TableCell>
@@ -267,10 +313,15 @@ export function ListaProyectosPage() {
         </Table>
       </TarjetaTabla>
 
-      <AsistenteCrearProyecto
-        abierto={asistenteAbierto}
-        onClose={() => setAsistenteAbierto(false)}
-      />
+      {duplicando && (
+        <DialogoCopiarProyecto proyecto={duplicando} onClose={() => setDuplicando(null)} />
+      )}
+
+      {marcando && (
+        <DialogoDisponibleParaCopiar proyecto={marcando} onClose={() => setMarcandoId(null)} />
+      )}
+
+      <DialogoCrearProyecto abierto={crearAbierto} onClose={() => setCrearAbierto(false)} />
     </>
   );
 }

@@ -85,8 +85,13 @@ backend y se verifica como tal**.
 - **No aritmética de dinero en el cliente:** todo cálculo viene del servidor
   (ADR 9). `toFixed`/`parseFloat` sólo dentro de `src/lib/decimal.ts`, con la
   guarda `pnpm run guard:adr9` encadenada dentro de `verify`. Los porcentajes
-  viajan como fracción (`0.1800` = 18 %); dinero a escala 6, porcentajes y
-  avances a escala 4
+  viajan como fracción (`0.1800` = 18 %); dinero a escala 6, herramienta menor e
+  indirectos a escala 6, IVA y rangos a escala 4, avances a escala 8
+- **Redondeo por proyecto** (plan 048 del backend): la regla viaja en
+  `GET/PUT /proyectos/{id}/parametros` (`reglaRedondeo`) y el catálogo, en
+  `GET /config/perfiles-redondeo`. El cliente no redondea: `decimalesDe` (`src/lib/redondeo.ts`)
+  da los decimales con que se **muestra** cada paso y `useReglaRedondeo` lee la regla. El precio
+  de un APU es `precioUnitario`, nunca `costoTotal`
 - **Módulos sin backend:** el inventario está en `src/lib/disponibilidad.ts`. Las
   páginas pendientes que tienen contrato backend aprobado se degradan con
   `ModuloNoDisponible` y conservan su implementación real exportada como
@@ -111,21 +116,21 @@ backend y se verifica como tal**.
 | Module      | Routes                                                                                                                           | Key files                                                                           |
 | ----------- | -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | auth        | `/login`, `/registro`, `/recuperar`, `/restablecer/:token`, `/verificar-email`, `/perfil`                                        | `sesion.ts`, `useAuthMutaciones.ts`                                                 |
-| proyectos   | `/proyectos`, `/proyectos/:id`, `/proyectos/:id/parametros`                                                                      | `AsistenteCrearProyecto.tsx`, `TabFirmantes.tsx`                                    |
+| proyectos   | `/proyectos`, `/proyectos-ejemplo`, `/proyectos/:id`, `/proyectos/:id/parametros`                                                | `AsistenteCrearProyecto.tsx`, `TabFirmantes.tsx`, `ProyectosEjemplo.tsx`            |
 | insumos     | `/proyectos/:id/insumos`                                                                                                         | `TablaInsumos.tsx`, `DialogoInsumo.tsx`, `AsistenteImportCsv.tsx`                   |
 | apu-editor  | `/proyectos/:id/apus`, `/proyectos/:id/apus/:apuId`                                                                              | `useApuEditor.ts`, `GridSeccion.tsx`, `PieTotales.tsx`                              |
 | presupuesto | `/proyectos/:id/presupuesto`, `/proyectos/:id/versiones`                                                                         | `ArbolPresupuesto.tsx`, `ComparadorVersiones.tsx`                                   |
 | cronograma  | `/proyectos/:id/cronograma`                                                                                                      | `TablaActividades.tsx`, `GanttChart.tsx`                                            |
 | exportar    | `/proyectos/:id/documentos`                                                                                                      | `ExportPage.tsx`, `hooks/useExportar.ts`                                            |
 | workspace   | `/proyectos/:id/workspace`                                                                                                       | `WorkspacePage.tsx`                                                                 |
-| plantillas  | `/plantillas`, `/plantillas-proyecto`                                                                                            | `MisPlantillasPage.tsx`, `PlantillasProyectoPage.tsx`                               |
+| plantillas  | `/plantillas`                                                                                                                    | `MisPlantillasPage.tsx`                                                             |
 | legal       | `/privacidad`                                                                                                                    | `PrivacidadPage.tsx`                                                                |
 | admin       | `/admin/usuarios`, `/admin/bases`, `/admin/bases/:id`, `/admin/plantillas`, `/admin/parametros`, `/admin/valores`, `/admin/logs` | One page per route. `/admin/bases/:id` es el detalle de una base central (plan 050) |
 
 ## Exportación de documentos
 
 - Presupuesto, APUs, especificaciones técnicas y cronograma se descargan con `POST /documentos/{documento}/{presupuestoId}/exportaciones` (`solicitarExportacion` en `src/api/exportaciones.ts`, orquestado por `src/features/exportar/hooks/useExportar.ts`). No existen GET de bytes: se retiraron en la etapa 05 y responden 404; no los reintroduzcas.
-- Cada operación lleva un `Idempotency-Key` UUIDv7 (`generarClaveExportacion`). Reintentar con la misma clave reemite el ticket sin renderizar de nuevo; `idempotencia-conflicto` o `exportacion-expirada` obligan a una operación nueva con otra clave.
+- Cada operación lleva un `Idempotency-Key` UUIDv7 (`generarClaveExportacion`). Reintentar con la misma clave reemite el ticket sin renderizar de nuevo; `idempotencia-conflicto`, `exportacion-expirada` o `documentos-no-disponible` (503) obligan a una operación nueva con otra clave. Sin respuesta de red o con `exportacion-en-curso` la clave se conserva.
 - La respuesta se valida con Zod (`exportacionResponseSchema`): `downloadUrl` es una ruta relativa de Core `/api/v1/documentos/descargas/{ticket}` de un solo uso. El navegador solo la abre tras un clic explícito (`navegarDescarga`); nunca ve una URL de S3 ni guarda el ticket antes del clic.
 - Un 409 con preflight (`DocumentoPreflightError`) o bloqueo de cronograma (`CronogramaBloqueadoError`) significa «no exportable»; los GET de preflight siguen siendo solo informativos.
 
@@ -140,6 +145,8 @@ revienta. **En MSW no**, y esta línea decía lo contrario hasta el plan 077:
 los handlers de`src/test/handlers.ts`lo lleva —se comprobó: **0 de 51**— y
 añadirlo sería contraproducente, porque`\`${API}/admin/usuarios*\``capturaría
 también`/admin/usuarios/:id` y las rutas de acción
+- En Playwright, `proyectos*` también casa con `/proyectos-ejemplo`: si la prueba usa los ejemplos,
+  registra su ruta después (gana la última)
 - Query by accessible role/label in Spanish
 - Shared test render wrapper in `src/test/render.tsx` (providers: QueryClient, Router, TooltipProvider)
 - Fixtures in `src/test/fixtures/`, handlers in `src/test/handlers.ts`
@@ -159,7 +166,11 @@ también`/admin/usuarios/:id` y las rutas de acción
 - `src/lib/decimal.ts` — `Decimal` branded type and formatters
 - `src/routes/index.tsx` — todas las rutas
 - `src/lib/disponibilidad.ts` — qué módulos aún no tienen backend
+- `src/hooks/useFilasVirtuales.ts` — desde 100 filas, una tabla pinta solo las cercanas (Gantt,
+  valorizado y workspace). En las pruebas, `simularMedidas` (`src/test/medidas.ts`) da las alturas
+  que JSDOM no tiene, y `src/test/fixtures/grandes.ts`, un presupuesto de 800 rubros
 - `src/components/comunes/EncabezadoPagina.tsx` / `TarjetaTabla.tsx` — encabezado
   y contenedor de tabla que usan todas las páginas; el padding y el espaciado los
-  pone el shell (`main` con `flex flex-col gap-5 p-6`), no la página
+  pone el shell (`main` con `flex flex-col gap-5 p-6`), no la página. Un hijo directo
+  del `main` con `overflow-*` lleva `shrink-0`, o una página larga lo encoge y lo recorta
 - `src/features/apu-editor/hooks/useApuEditor.ts` — deep module (4 methods, cell commit cycle, HM protection)

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useApuEditor } from "../hooks/useApuEditor";
-import { useParametrosCi } from "@/features/proyectos/hooks/useParametros";
+import { useParametrosCi, useReglaRedondeo } from "@/features/proyectos/hooks/useParametros";
 import { EncabezadoApu } from "./EncabezadoApu";
 import { GridSeccion } from "./GridSeccion";
 import { SelectorInsumo } from "./SelectorInsumo";
@@ -9,10 +9,8 @@ import { DialogoGuardarPlantilla } from "./DialogoGuardarPlantilla";
 import { PopoverDesglose } from "./PopoverDesglose";
 import { PanelEspecificacionTecnica } from "./PanelEspecificacionTecnica";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Button } from "@/components/ui/button";
 import type { SeccionTipo } from "@/api/contract";
 import { cn } from "@/lib/utils";
-import { SaveIcon } from "lucide-react";
 
 export function EditorApu({
   apuId: parsedApuId,
@@ -28,6 +26,7 @@ export function EditorApu({
   onEstadoCambio?: (estado: { borrador: boolean; guardando: boolean }) => void;
 }) {
   const ciProyecto = useParametrosCi(proyectoId || null);
+  const regla = useReglaRedondeo(proyectoId);
   const [encabezadoBorrador, setEncabezadoBorrador] = useState(false);
   const [etBorrador, setEtBorrador] = useState(false);
   const {
@@ -44,6 +43,7 @@ export function EditorApu({
     eliminarFila,
     editarEncabezado,
     editarPorcentajeCi,
+    editarPorcentajeHm,
     guardarEspecificacionTecnica,
   } = useApuEditor(parsedApuId, presupuestoId || undefined);
 
@@ -102,17 +102,22 @@ export function EditorApu({
           apu={apu}
           onEditar={editarEncabezado}
           onBorradorChange={setEncabezadoBorrador}
+          onGuardarPlantilla={() => abrirDialogo(() => setGuardarPlantillaDialogAbierto(true))}
         />
       </div>
 
       <div className={cn("flex flex-col", compact ? "gap-3" : "gap-5 xl:flex-row xl:items-start")}>
         {/* Las secciones se editan a la izquierda; los totales quedan a la vista
             a la derecha en vez de al final del scroll. */}
-        <div className={cn("flex min-w-0 flex-1 flex-col", compact ? "gap-2" : "gap-4")}>
+        <div
+          data-rejilla-apu
+          className={cn("flex min-w-0 flex-1 flex-col", compact ? "gap-2" : "gap-4")}
+        >
           {secciones.map((seccion) => (
             <GridSeccion
               key={seccion.tipo}
               seccion={seccion}
+              regla={regla}
               onEditarCelda={editarCelda}
               onRestaurarHerencia={restaurarHerencia}
               onEliminarFila={eliminarFila}
@@ -121,27 +126,22 @@ export function EditorApu({
             />
           ))}
 
-          <PanelEspecificacionTecnica
-            texto={especificacionTecnica}
-            onBorradorChange={setEtBorrador}
-            onGuardar={guardarEspecificacionTecnica}
-          />
-
-          <div className="flex justify-end">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => abrirDialogo(() => setGuardarPlantillaDialogAbierto(true))}
-            >
-              <SaveIcon data-icon="inline-start" /> Guardar como plantilla
-            </Button>
-          </div>
+          {/* En el workspace la especificación técnica tiene su propia pestaña. */}
+          {!compact && (
+            <PanelEspecificacionTecnica
+              texto={especificacionTecnica}
+              onBorradorChange={setEtBorrador}
+              onGuardar={guardarEspecificacionTecnica}
+            />
+          )}
         </div>
 
         <div className={cn("w-full shrink-0", !compact && "xl:sticky xl:top-19 xl:w-80")}>
           <PieTotales
             apu={apu}
+            regla={regla}
             onEditarPorcentajeCi={editarPorcentajeCi}
+            onEditarPorcentajeHm={editarPorcentajeHm}
             onAbrirDesglose={() => abrirDialogo(() => setDesgloseAbierto(true))}
             ciIndividualHabilitado={
               !ciProyecto.isFetching &&
@@ -176,6 +176,7 @@ export function EditorApu({
         onClose={() => setDesgloseAbierto(false)}
         onRestaurarFoco={restaurarFoco}
         apuId={parsedApuId}
+        regla={regla}
       />
     </>
   );

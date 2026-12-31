@@ -14,9 +14,9 @@ import { SelectorProyecto } from "./SelectorProyecto";
 
 const NOMBRES: Record<string, string> = {
   proyectos: "Proyectos",
+  "proyectos-ejemplo": "Proyectos de ejemplo",
   perfil: "Perfil",
   plantillas: "Plantillas",
-  "plantillas-proyecto": "Plantillas de proyecto",
   parametros: "Parámetros",
   insumos: "Insumos",
   sistema: "Sistema",
@@ -61,7 +61,7 @@ export function Breadcrumbs() {
   });
 
   return (
-    <Breadcrumb className="min-w-0">
+    <Breadcrumb className="min-w-0 flex-1">
       <BreadcrumbList className="flex-nowrap">
         {dentroDeProyecto && (
           <>

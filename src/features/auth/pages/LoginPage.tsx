@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Link } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { CampoContrasena } from "@/components/comunes/CampoContrasena";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -11,6 +12,7 @@ import { Field } from "@/components/ui/field";
 import { ApiError } from "@/api/problem";
 import { mensajeDeError } from "@/lib/manejoErrores";
 import { loginSchema } from "../schemas";
+import { useSesionStore } from "../sesion";
 import { useLogin } from "../hooks/useAuthMutaciones";
 
 export function LoginPage() {
@@ -21,7 +23,9 @@ export function LoginPage() {
   const login = useLogin();
   const [errorGeneral, setErrorGeneral] = useState("");
   const [emailNoVerificado, setEmailNoVerificado] = useState(false);
-  const [cuentaDesactivada, setCuentaDesactivada] = useState(false);
+  const [cuentaDesactivada, setCuentaDesactivada] = useState(
+    () => useSesionStore.getState().cuentaDesactivada,
+  );
 
   async function onSubmit(data: { email: string; password: string; recordarSesion: boolean }) {
     setErrorGeneral("");
@@ -50,7 +54,11 @@ export function LoginPage() {
         </CardHeader>
         <CardContent>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            {errorGeneral ? <p className="text-sm text-peligro">{errorGeneral}</p> : null}
+            {errorGeneral ? (
+              <p role="alert" className="text-sm text-peligro">
+                {errorGeneral}
+              </p>
+            ) : null}
             {emailNoVerificado ? (
               <p className="text-sm text-advertencia">
                 Tu correo no ha sido verificado.{" "}
@@ -63,7 +71,7 @@ export function LoginPage() {
               </p>
             ) : null}
             {cuentaDesactivada ? (
-              <p className="text-sm text-peligro">
+              <p role="alert" className="text-sm text-peligro">
                 Tu cuenta ha sido desactivada. Contacta al administrador.
               </p>
             ) : null}
@@ -78,7 +86,7 @@ export function LoginPage() {
 
             <Field>
               <Label htmlFor="password">Contraseña</Label>
-              <Input id="password" type="password" {...form.register("password")} />
+              <CampoContrasena id="password" {...form.register("password")} />
               {form.formState.errors.password && (
                 <p className="text-sm text-peligro">{form.formState.errors.password.message}</p>
               )}

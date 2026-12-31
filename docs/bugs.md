@@ -44,8 +44,9 @@ Lee el record de Java.
 2. **Se cuantiza una sola vez, en la frontera de entrada.** Cuando el usuario teclea, se convierte
    a número con la escala del campo y no se vuelve a tocar. El helper es
    `parsearEntradaNumerica(entrada, escala)` en `src/lib/decimal.ts`.
-3. **Escalas fijas:** dinero **6** decimales (`ESCALA_DINERO`), porcentajes y avances **4**
-   (`ESCALA_PORCENTAJE`). El backend cuantiza a esas escalas y rechaza más.
+3. **Escalas fijas:** dinero **6** decimales (`ESCALA_DINERO`), porcentajes **4**
+   (`ESCALA_PORCENTAJE`; en la fracción son **6** para herramienta menor e indirectos y **4** para el
+   IVA y los rangos), pesos y avances del cronograma **8** (`ESCALA_AVANCE`). El backend cuantiza a esas escalas y rechaza más.
 
 `toFixed` y `parseFloat` **solo** dentro de `src/lib/decimal.ts`. Cualquier otro sitio es un
 segundo motor de cálculo naciendo.
@@ -319,3 +320,44 @@ fixture sin revisar.** Parte de la fixture canónica y cambia sólo lo que el ca
 (`{ ...parametrosFixture, modoCodigoRubro: "AUTOGENERADO" }`). Escrito desde cero, se le olvida un
 campo obligatorio, la validación lo rechaza y el test acaba probando el camino de error mientras su
 nombre promete el feliz.
+
+---
+
+## 7. Los interruptores no mostraban si estaban activados (2026-12-22)
+
+**Síntoma.** En los parámetros del proyecto, un interruptor activo y uno inactivo se veían igual: solo
+el círculo, sin fondo y sin moverse.
+
+**Causa.** Los componentes de `src/components/ui/` usan clases como `data-checked:bg-primary`. Radix
+emite `data-state="checked"`, y Tailwind por sí solo traduce `data-checked:` a `[data-checked]`, un
+atributo que no existe. La traducción la da `shadcn/tailwind.css`, que `src/index.css` nunca importó:
+falta desde el andamiaje (`31a3a95`, 2026-07-23), aunque el paquete ya era dependencia. `523562e`
+cambió los colores del interruptor, pero en clases que no se aplicaban.
+
+**Arreglo.** Importar `shadcn/tailwind.css` en `src/index.css`. Se retiró de `tabs.tsx` un parche del
+mismo fallo (emitía `data-horizontal` a mano).
+
+**Qué más cambia:**
+
+| Componente                                        | Antes                         | Ahora                                            |
+| ------------------------------------------------- | ----------------------------- | ------------------------------------------------ |
+| Interruptor y casilla                             | sin fondo según el estado     | fondo y posición correctos                       |
+| Separador                                         | medía 0 px: no se veía        | línea de 1 px                                    |
+| Diálogos, menús, paneles y globos de ayuda        | aparecían de golpe            | entran y salen con una animación de 100 a 200 ms |
+| Submenú abierto                                   | sin resaltar al salir el foco | sigue resaltado                                  |
+| Pestañas, elementos deshabilitados y menú lateral | ya funcionaban                | igual                                            |
+
+**Por qué no lo vio ninguna prueba.** jsdom no carga el CSS, y las pruebas miraban `aria-checked`, que
+estaba bien. `src/test/lib/variantesCss.test.ts` compila ahora `src/index.css` y comprueba que cada
+variante reconoce el atributo de Radix.
+
+---
+
+## 8. Lo que jsdom no ve: el foco y el tamaño (2026-12-30)
+
+| Qué estaba roto                                                                                     | Causa                                                                                                                                                                                                      |
+| --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| En el diálogo «Editar APU», Tab dejaba el foco en el diálogo y no en el control siguiente           | La celda quitaba su campo al perder el foco. En ese instante el foco no es de nadie, y el diálogo de Radix se lo queda si ve desaparecer un elemento                                                       |
+| En Presupuesto, con muchos capítulos abiertos no se llegaba a los últimos y el desglose desaparecía | Las páginas son hijas de un `main` en columna flexible. Un hijo con `overflow-hidden` o `overflow-auto` puede encoger hasta 0, así que en vez de alargarse la página se recortaba. Se evita con `shrink-0` |
+
+Las pruebas de `e2e/apu-teclado.spec.ts` y `e2e/presupuesto-telefono.spec.ts` lo comprueban en un navegador real.

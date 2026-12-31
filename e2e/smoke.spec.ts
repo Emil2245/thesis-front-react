@@ -42,7 +42,7 @@ test.describe("smoke", () => {
     );
     await page.goto("/login", { waitUntil: "networkidle" });
     await page.getByLabel(/correo/i).fill("bad@test.com");
-    await page.getByLabel(/contraseña/i).fill("wrong");
+    await page.getByLabel("Contraseña", { exact: true }).fill("wrong");
     await page.getByRole("button", { name: /ingresar/i }).click();
     await expect(page.getByText("Correo o contraseña incorrectos")).toBeVisible({
       timeout: 10000,

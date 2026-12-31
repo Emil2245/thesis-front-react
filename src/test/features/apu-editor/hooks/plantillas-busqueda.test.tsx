@@ -1,10 +1,11 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
 import { ApiError } from "@/api/problem";
+import { useBuscadorPlantillas } from "@/features/apu-editor/hooks/useBuscadorPlantillas";
 import {
   useBusquedaPlantillas,
   usePlantillaDetalle,
@@ -56,6 +57,18 @@ describe("búsqueda paginada de plantillas", () => {
     expect(
       ultima(peticiones, "GET", "/plantillas-apu/busqueda")?.url.searchParams.getAll("tipo"),
     ).toEqual(["PERSONAL"]);
+  });
+
+  it("de un texto muy largo busca los primeros 300 caracteres", async () => {
+    const peticiones = espiar();
+    const { result } = renderHook(() => useBuscadorPlantillas(), { wrapper });
+
+    act(() => result.current.cambiarBusqueda("a".repeat(400)));
+    await waitFor(() =>
+      expect(ultima(peticiones, "GET", "/plantillas-apu/busqueda")?.url.searchParams.get("q")).toBe(
+        "a".repeat(300),
+      ),
+    );
   });
 
   it("queda deshabilitada con cero fuentes", async () => {

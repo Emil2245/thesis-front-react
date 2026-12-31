@@ -3,24 +3,10 @@ import { SearchIcon } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import type { BuscadorPlantillas } from "@/features/apu-editor/hooks/useBuscadorPlantillas";
 
-interface BuscadorFiltrosPlantillasProps {
-  busqueda: string;
-  onBusquedaChange: (valor: string) => void;
-  sistema: boolean;
-  onSistemaChange: (activo: boolean) => void;
-  personal: boolean;
-  onPersonalChange: (activo: boolean) => void;
-}
-
-export function BuscadorFiltrosPlantillas({
-  busqueda,
-  onBusquedaChange,
-  sistema,
-  onSistemaChange,
-  personal,
-  onPersonalChange,
-}: BuscadorFiltrosPlantillasProps) {
+export function BuscadorFiltrosPlantillas({ buscador }: { buscador: BuscadorPlantillas }) {
+  const { busqueda, cambiarBusqueda, sistema, personal, cambiarFuente } = buscador;
   return (
     <div className="space-y-3">
       <div className="relative">
@@ -30,7 +16,7 @@ export function BuscadorFiltrosPlantillas({
           aria-label="Buscar plantillas"
           placeholder="Buscar plantillas…"
           value={busqueda}
-          onChange={(event) => onBusquedaChange(event.target.value)}
+          onChange={(event) => cambiarBusqueda(event.target.value)}
           className="pl-9"
         />
       </div>
@@ -39,7 +25,7 @@ export function BuscadorFiltrosPlantillas({
         <Label className="gap-2">
           <Checkbox
             checked={sistema}
-            onCheckedChange={(checked) => onSistemaChange(checked === true)}
+            onCheckedChange={(checked) => cambiarFuente("SISTEMA", checked === true)}
             aria-label="Incluir plantillas del sistema"
           />
           Sistema
@@ -47,7 +33,7 @@ export function BuscadorFiltrosPlantillas({
         <Label className="gap-2">
           <Checkbox
             checked={personal}
-            onCheckedChange={(checked) => onPersonalChange(checked === true)}
+            onCheckedChange={(checked) => cambiarFuente("PERSONAL", checked === true)}
             aria-label="Incluir plantillas personales"
           />
           Personales

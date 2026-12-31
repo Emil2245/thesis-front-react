@@ -1,51 +1,54 @@
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
-  type CSSProperties,
-  type KeyboardEvent as ReactKeyboardEvent,
-  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  AlertTriangleIcon,
-  CheckIcon,
-  ChevronDownIcon,
-  ChevronRightIcon,
-  Loader2,
-  PlusIcon,
-} from "lucide-react";
+import { CheckIcon, Loader2 } from "lucide-react";
 
+import { FilasVirtuales } from "@/components/comunes/FilasVirtuales";
+import { useFilasVirtuales } from "@/hooks/useFilasVirtuales";
 import type {
   ActividadCronogramaResponse,
-  CapituloCronogramaResponse,
   GanttBloqueResponse,
-  RubroCronogramaResponse,
   SegmentoResponse,
 } from "@/api/contract";
 import { qk } from "@/api/queryKeys";
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuSeparator,
-  ContextMenuTrigger,
-} from "@/components/ui/context-menu";
-import {
-  aUnidadesPorcentaje,
-  cuantizar,
-  esCero,
-  formatearPuntosPorcentaje,
-  ESCALA_PORCENTAJE,
-  type Decimal,
-} from "@/lib/decimal";
-import { cn } from "@/lib/utils";
+import { aUnidadesPorcentaje } from "@/lib/decimal";
 import { useProgramarActividad } from "../hooks/useCronograma";
+import { BuscadorGantt } from "./BuscadorGantt";
 import { DescargaCronograma } from "./DescargaCronograma";
 import { DialogoRepartoMes } from "./DialogoRepartoMes";
 import { etiquetaPeriodo } from "./etiquetaPeriodo";
+import {
+  FilaActividad,
+  FilaCapitulo,
+  FilaRubro,
+  SummaryTimeline,
+  type AccionesSegmento,
+  type GestosGantt,
+} from "./FilasGantt";
+import {
+  altoEstimado,
+  buscarFilas,
+  claveActividad,
+  filasDe,
+  filasLocalizables,
+  idsDeCapitulos,
+  pesosDeCapitulos,
+  rangosDeCapitulos,
+} from "./jerarquiaGantt";
+import {
+  estiloGrilla,
+  IDENTITY_WIDTH,
+  IDENTITY_WIDTHS,
+  limitar,
+  PERIOD_MIN_WIDTH,
+} from "./medidasGantt";
 import {
   agregarRango,
   cuerpoProgramacion,
@@ -60,47 +63,15 @@ import {
   periodosDeSegmentos,
   quitarPeriodo,
   redimensionarSegmento,
-  segmentosDePeriodos,
   unirSegmentos,
   type Fijos,
 } from "./programacionGantt";
-
-// Ancho mínimo legible de una columna de período; se ensancha para llenar el
-// contenedor cuando sobra espacio (ver `useAnchoPeriodo`).
-const PERIOD_MIN_WIDTH = 64;
-const IDENTITY_WIDTHS = {
-  item: 64,
-  descripcion: 230,
-  peso: 80,
-} as const;
-const IDENTITY_WIDTH = Object.values(IDENTITY_WIDTHS).reduce((total, width) => total + width, 0);
 
 type GanttJerarquicoInteractivoProps = {
   gantt: GanttBloqueResponse;
   cronogramaId: string;
   presupuestoId: string;
 };
-
-type Fila =
-  | {
-      tipo: "capitulo";
-      clave: string;
-      capitulo: CapituloCronogramaResponse;
-      nivel: number;
-      tieneHijos: boolean;
-    }
-  | {
-      tipo: "rubro";
-      clave: string;
-      rubro: RubroCronogramaResponse;
-      nivel: number;
-    }
-  | {
-      tipo: "actividad";
-      clave: string;
-      actividad: ActividadCronogramaResponse;
-      nivel: number;
-    };
 
 /**
  * Un gesto de puntero en curso. `base` son los períodos visibles al empezar:
@@ -144,105 +115,6 @@ function periodosDe(numeroPeriodos: number) {
   return Array.from({ length: numeroPeriodos }, (_, index) => index + 1);
 }
 
-function limitar(valor: number, minimo: number, maximo: number) {
-  return Math.min(Math.max(valor, minimo), maximo);
-}
-
-function idsDeCapitulos(capitulos: CapituloCronogramaResponse[]): string[] {
-  return capitulos.flatMap((capitulo) => [capitulo.id, ...idsDeCapitulos(capitulo.subcapitulos)]);
-}
-
-/** Capítulos que hay que abrir para que se vea la fila de la actividad. */
-function ancestrosDe(capitulos: CapituloCronogramaResponse[], actividadId: string): string[] {
-  for (const capitulo of capitulos) {
-    if (capitulo.rubros.some((rubro) => rubro.actividad?.id === actividadId)) return [capitulo.id];
-    const dentro = ancestrosDe(capitulo.subcapitulos, actividadId);
-    if (dentro.length > 0) return [capitulo.id, ...dentro];
-  }
-  return [];
-}
-
-function actividadesDeRubro(rubro: RubroCronogramaResponse): ActividadCronogramaResponse[] {
-  return rubro.actividad ? [rubro.actividad] : [];
-}
-
-function actividadesDeCapitulo(
-  capitulo: CapituloCronogramaResponse,
-): ActividadCronogramaResponse[] {
-  return [
-    ...capitulo.rubros.flatMap(actividadesDeRubro),
-    ...capitulo.subcapitulos.flatMap(actividadesDeCapitulo),
-  ];
-}
-
-/**
- * Barra resumen de un grupo: una sola barra desde el primer período con
- * actividad de sus descendientes hasta el último —como la tarea resumen de
- * MS Project—. Un mes en que ningún hijo trabaja no abre un hueco: el
- * capítulo sigue en ejecución entre su inicio y su fin.
- */
-function segmentoResumen(periodos: number[]): SegmentoResponse[] {
-  if (periodos.length === 0) return [];
-  return [{ inicio: Math.min(...periodos), fin: Math.max(...periodos) }];
-}
-
-/**
- * Peso agregado de un grupo (capítulo o subcapítulo): la suma del peso
- * ponderado de todas sus actividades descendientes — cuánto representa ese
- * grupo, de punta a punta, sobre el total del proyecto.
- */
-function pesoAgregado(actividades: ActividadCronogramaResponse[]): number {
-  const suma = actividades.reduce((total, actividad) => total + Number(actividad.pesoPonderado), 0);
-  return cuantizar(suma, ESCALA_PORCENTAJE);
-}
-
-function filasDe(
-  capitulos: CapituloCronogramaResponse[],
-  expandidos: Set<string>,
-  nivel = 0,
-): Fila[] {
-  return capitulos.flatMap((capitulo) => {
-    const tieneHijos = capitulo.subcapitulos.length > 0 || capitulo.rubros.length > 0;
-    const filas: Fila[] = [
-      {
-        tipo: "capitulo",
-        clave: `capitulo-${capitulo.id}`,
-        capitulo,
-        nivel,
-        tieneHijos,
-      },
-    ];
-    if (!expandidos.has(capitulo.id)) return filas;
-
-    const descendientes = filasDe(capitulo.subcapitulos, expandidos, nivel + 1);
-    for (const rubro of capitulo.rubros) {
-      // Un rubro con actividad se pinta como una sola fila (la de la actividad,
-      // con su barra editable): mostrar además la fila de rubro sería un
-      // duplicado idéntico sin la barra interactiva.
-      filas.push(
-        rubro.actividad
-          ? {
-              tipo: "actividad",
-              clave: `actividad-${rubro.actividad.id}`,
-              actividad: rubro.actividad,
-              nivel: nivel + 1,
-            }
-          : { tipo: "rubro", clave: `rubro-${rubro.id}`, rubro, nivel: nivel + 1 },
-      );
-    }
-    return [...filas, ...descendientes];
-  });
-}
-
-/** Indentación de los títulos de capítulo/subcapítulo, según su profundidad. */
-function indentacionTitulo(nivel: number): CSSProperties | undefined {
-  return nivel === 0 ? undefined : { paddingLeft: `${nivel * 12}px` };
-}
-
-function nombreSegmento(segmento: SegmentoResponse) {
-  return `${segmento.inicio}–${segmento.fin}`;
-}
-
 /**
  * Ancho de columna de período que llena el contenedor cuando sobra espacio
  * (pocos períodos, pantalla ancha) y cae al mínimo legible cuando no alcanza
@@ -281,355 +153,33 @@ function useAnchoPeriodo(numeroPeriodos: number) {
   return { scrollerRef, anchoPeriodo };
 }
 
-function estiloGrilla(periodos: number[], periodWidth: number): CSSProperties {
-  return {
-    gridTemplateColumns: `repeat(${periodos.length}, ${periodWidth}px)`,
-    minWidth: periodos.length * periodWidth,
-  };
-}
-
-type AccionesSegmento = {
-  onPointerDown: (
-    event: ReactPointerEvent<HTMLElement>,
-    segmento: SegmentoResponse,
-    operacion: "mover" | "inicio" | "fin",
-  ) => void;
-  onKeyDown: (event: ReactKeyboardEvent<HTMLDivElement>, segmento: SegmentoResponse) => void;
-  onCortar: (periodo: number) => void;
-  onUnir: (anterior: SegmentoResponse, siguiente: SegmentoResponse) => void;
-  onEliminar: (segmento: SegmentoResponse) => void;
-  onEditar: (periodo: number) => void;
-};
-
 /**
- * Línea de tiempo editable de una actividad. Los meses vacíos son botones con
- * una barra fantasma «+» que late al pasar el cursor; las barras se arrastran,
- * se estiran por sus bordes y ofrecen cortar/unir con clic derecho.
+ * El mismo objeto en todos los pintados, para que las filas con `memo` no se
+ * repinten; cada llamada usa los gestos del último pintado.
  */
-function TimelineActividad({
-  periodos,
-  periodWidth,
-  actividad,
-  periodosActivos,
-  fijos,
-  pendiente,
-  unidadTiempo,
-  onCrearPointerDown,
-  onPointerMove,
-  onPointerUp,
-  onCeldaClick,
-  acciones,
-}: {
-  periodos: number[];
-  periodWidth: number;
-  actividad: ActividadCronogramaResponse;
-  periodosActivos: number[];
-  fijos: Fijos;
-  pendiente: boolean;
-  unidadTiempo: GanttBloqueResponse["cronograma"]["unidadTiempo"];
-  onCrearPointerDown: (event: ReactPointerEvent<HTMLButtonElement>, periodo: number) => void;
-  onPointerMove: (event: ReactPointerEvent<HTMLElement>) => void;
-  onPointerUp: (event: ReactPointerEvent<HTMLElement>) => void;
-  onCeldaClick: (periodo: number) => void;
-  acciones: AccionesSegmento;
-}) {
-  const activos = new Set(periodosActivos);
-  const segmentos = segmentosDePeriodos(periodosActivos);
-  // Período bajo el clic derecho: decide si «Cortar aquí» tiene sentido.
-  const [periodoMenu, setPeriodoMenu] = useState<number | null>(null);
-
-  const periodoEnPuntero = (event: ReactMouseEvent<HTMLElement>, segmento: SegmentoResponse) => {
-    const rect = event.currentTarget.getBoundingClientRect();
-    const indice = Math.floor((event.clientX - rect.left) / periodWidth);
-    return limitar(segmento.inicio + indice, segmento.inicio, segmento.fin);
-  };
-
-  return (
-    <div className="relative grid min-h-10" style={estiloGrilla(periodos, periodWidth)}>
-      {/* Siempre el mismo elemento por período: si la celda de origen de un
-          arrastre cambiara de tipo al activarse, se desmontaría y el navegador
-          perdería la captura del puntero a mitad del gesto. */}
-      {periodos.map((periodo) => {
-        const activo = activos.has(periodo);
-        return (
-          <button
-            key={periodo}
-            type="button"
-            tabIndex={activo ? -1 : undefined}
-            aria-hidden={activo || undefined}
-            aria-label={
-              activo
-                ? undefined
-                : `Agregar ${etiquetaPeriodo(unidadTiempo, periodo)} a ${actividad.descripcion}`
-            }
-            className={cn(
-              "group/celda relative min-h-10 touch-none border-l border-dashed border-border/50 outline-none",
-              !activo && "cursor-copy",
-            )}
-            onPointerDown={activo ? undefined : (event) => onCrearPointerDown(event, periodo)}
-            onPointerMove={onPointerMove}
-            onPointerUp={onPointerUp}
-            onPointerCancel={onPointerUp}
-            onClick={activo ? undefined : () => onCeldaClick(periodo)}
-            // En un mes vacío el primer clic ya crea la barra; el segundo abre
-            // el editor de peso de ese mes, igual que sobre una barra.
-            onDoubleClick={() => acciones.onEditar(periodo)}
-          >
-            {!activo && (
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-[3px] top-1.5 flex h-7 items-center justify-center rounded border border-dashed border-foreground/40 bg-foreground/5 text-foreground/70 opacity-0 transition-opacity group-hover/celda:animate-pulse group-hover/celda:opacity-100 group-focus-visible/celda:opacity-100 group-focus-visible/celda:ring-2 group-focus-visible/celda:ring-ring"
-              >
-                <PlusIcon className="size-4" />
-              </span>
-            )}
-          </button>
-        );
-      })}
-      {segmentos.map((segmento, index) => {
-        const left = (segmento.inicio - 1) * periodWidth + 3;
-        const width = (segmento.fin - segmento.inicio + 1) * periodWidth - 6;
-        const anterior = segmentos[index - 1];
-        const siguiente = segmentos[index + 1];
-        const etiqueta = `Segmento ${nombreSegmento(segmento)} de ${actividad.descripcion}`;
-        const mesesDelSegmento = periodos.slice(segmento.inicio - 1, segmento.fin);
-        const puedeCortar =
-          periodoMenu !== null && periodoMenu >= segmento.inicio && periodoMenu <= segmento.fin
-            ? segmento.fin > segmento.inicio
-            : false;
-        return (
-          // La clave es el índice, no el rango: al mover con el teclado la
-          // barra conserva su nodo y, con él, el foco.
-          <ContextMenu key={index}>
-            <ContextMenuTrigger asChild>
-              <div
-                role="button"
-                tabIndex={0}
-                aria-label={etiqueta}
-                aria-keyshortcuts="ArrowLeft ArrowRight Shift+ArrowLeft Shift+ArrowRight Delete"
-                title={`${etiquetaPeriodo(unidadTiempo, segmento.inicio)}–${etiquetaPeriodo(unidadTiempo, segmento.fin)} · arrastra para mover, estira los bordes, clic derecho para cortar o unir`}
-                data-testid={`segmento-${actividad.id}-${segmento.inicio}-${segmento.fin}`}
-                className={cn(
-                  "group/seg absolute top-1.5 z-10 flex h-7 cursor-grab touch-none items-stretch rounded text-[10px] text-background shadow-sm outline-none transition-[left,width] duration-150 focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing",
-                  pendiente ? "bg-foreground/55" : "bg-foreground/75",
-                )}
-                style={{ left, width }}
-                onPointerDown={(event) => acciones.onPointerDown(event, segmento, "mover")}
-                onPointerMove={onPointerMove}
-                onPointerUp={onPointerUp}
-                onPointerCancel={onPointerUp}
-                onKeyDown={(event) => acciones.onKeyDown(event, segmento)}
-                onContextMenu={(event) => setPeriodoMenu(periodoEnPuntero(event, segmento))}
-                // Atajo del menú «Editar peso»: doble clic sobre el mes.
-                onDoubleClick={(event) => acciones.onEditar(periodoEnPuntero(event, segmento))}
-              >
-                {/* El reparto lo hace el servidor; mientras guarda no hay cifra que enseñar. */}
-                {mesesDelSegmento.map((periodo) => (
-                  <span
-                    key={periodo}
-                    className={cn(
-                      "flex flex-1 items-center justify-center truncate font-mono tabular-nums",
-                      fijos[periodo] !== undefined && "font-bold underline underline-offset-2",
-                    )}
-                    title={fijos[periodo] !== undefined ? "Valor fijado a mano" : undefined}
-                  >
-                    {pendiente
-                      ? "…"
-                      : formatearPuntosPorcentaje(actividad.avancePorPeriodo[String(periodo)], 2)}
-                  </span>
-                ))}
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-y-0 -left-1 w-2.5 cursor-ew-resize rounded-l bg-foreground opacity-0 transition-opacity group-hover/seg:opacity-100"
-                  onPointerDown={(event) => {
-                    event.stopPropagation();
-                    acciones.onPointerDown(event, segmento, "inicio");
-                  }}
-                  onPointerMove={onPointerMove}
-                  onPointerUp={onPointerUp}
-                  onPointerCancel={onPointerUp}
-                />
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-y-0 -right-1 w-2.5 cursor-ew-resize rounded-r bg-foreground opacity-0 transition-opacity group-hover/seg:opacity-100"
-                  onPointerDown={(event) => {
-                    event.stopPropagation();
-                    acciones.onPointerDown(event, segmento, "fin");
-                  }}
-                  onPointerMove={onPointerMove}
-                  onPointerUp={onPointerUp}
-                  onPointerCancel={onPointerUp}
-                />
-              </div>
-            </ContextMenuTrigger>
-            <ContextMenuContent>
-              {periodoMenu !== null &&
-                periodoMenu >= segmento.inicio &&
-                periodoMenu <= segmento.fin && (
-                  <>
-                    <ContextMenuItem onSelect={() => acciones.onEditar(periodoMenu)}>
-                      Editar peso de {etiquetaPeriodo(unidadTiempo, periodoMenu)}…
-                    </ContextMenuItem>
-                    <ContextMenuSeparator />
-                  </>
-                )}
-              {anterior && (
-                <ContextMenuItem onSelect={() => acciones.onUnir(anterior, segmento)}>
-                  Unir con la barra anterior ({nombreSegmento(anterior)} → {anterior.inicio}–
-                  {segmento.fin})
-                </ContextMenuItem>
-              )}
-              {siguiente && (
-                <ContextMenuItem onSelect={() => acciones.onUnir(segmento, siguiente)}>
-                  Unir con la barra siguiente ({nombreSegmento(siguiente)} → {segmento.inicio}–
-                  {siguiente.fin})
-                </ContextMenuItem>
-              )}
-              {puedeCortar && periodoMenu !== null && (
-                <ContextMenuItem onSelect={() => acciones.onCortar(periodoMenu)}>
-                  {periodoMenu > segmento.inicio && periodoMenu < segmento.fin
-                    ? `Cortar en ${etiquetaPeriodo(unidadTiempo, periodoMenu)}`
-                    : `Quitar ${etiquetaPeriodo(unidadTiempo, periodoMenu)}`}
-                </ContextMenuItem>
-              )}
-              {(anterior || siguiente || puedeCortar) && <ContextMenuSeparator />}
-              <ContextMenuItem variant="destructive" onSelect={() => acciones.onEliminar(segmento)}>
-                Eliminar barra
-              </ContextMenuItem>
-            </ContextMenuContent>
-          </ContextMenu>
-        );
-      })}
-      {segmentos.map((segmento) => (
-        <span key={`sr-${segmento.inicio}-${segmento.fin}`} className="sr-only">
-          {etiquetaPeriodo(unidadTiempo, segmento.inicio)} a{" "}
-          {etiquetaPeriodo(unidadTiempo, segmento.fin)}
-        </span>
-      ))}
-    </div>
-  );
-}
-
-function TimelineResumen({
-  periodos,
-  periodWidth,
-  segmentos,
-  etiqueta,
-}: {
-  periodos: number[];
-  periodWidth: number;
-  segmentos: SegmentoResponse[];
-  etiqueta: string;
-}) {
-  return (
-    <div className="relative grid min-h-10" style={estiloGrilla(periodos, periodWidth)}>
-      {periodos.map((periodo) => (
-        <div key={periodo} className="border-l border-dashed border-border/50" aria-hidden="true" />
-      ))}
-      {segmentos.map((segmento, index) => {
-        const left = (segmento.inicio - 1) * periodWidth + 3;
-        const width = (segmento.fin - segmento.inicio + 1) * periodWidth - 6;
-        return (
-          <div
-            key={`${segmento.inicio}-${segmento.fin}-${index}`}
-            aria-hidden="true"
-            data-testid="barra-resumen"
-            className="absolute top-2.5 z-10 h-5 rounded bg-foreground/40 transition-[left,width] duration-150"
-            style={{ left, width }}
-          />
-        );
-      })}
-      <span className="sr-only">
-        {etiqueta}:{" "}
-        {segmentos.length > 0
-          ? segmentos.map((segmento) => nombreSegmento(segmento)).join(", ")
-          : "sin actividad programada"}
-      </span>
-    </div>
-  );
-}
-
-/**
- * Barra de porcentaje animada: el relleno transiciona en ancho cada vez que
- * `valor` cambia (al montar o tras guardar), en vez de saltar de golpe.
- */
-function BarraPorcentaje({ valor, claro }: { valor: number; claro?: boolean }) {
-  const porcentaje = Math.min(100, Math.max(0, valor));
-  return (
-    // El <progress> nativo no se puede animar ni colorear de forma
-    // consistente entre navegadores; div + role="progressbar" es el patrón
-    // estándar (Radix/shadcn lo usan igual) para una barra a medida.
-    <div
-      className={cn(
-        "h-1.5 w-full overflow-hidden rounded-full",
-        claro ? "bg-background/60" : "bg-muted",
-      )}
-      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
-      role="progressbar"
-      aria-valuenow={Math.round(porcentaje)}
-      aria-valuemin={0}
-      aria-valuemax={100}
-    >
-      <div
-        className="h-full rounded-full bg-primary transition-[width] duration-700 ease-out"
-        style={{ width: `${porcentaje}%` }}
-      />
-    </div>
-  );
-}
-
-/**
- * Rojo–amarillo–verde para 0–100 %: el matiz HSL recorre 0→120 en línea
- * recta, así que el amarillo (60) cae justo en el 50 % sin tabla de paradas.
- */
-function colorAvance(porcentaje: number): string {
-  const acotado = Math.min(100, Math.max(0, porcentaje));
-  return `hsl(${acotado * 1.2}deg 75% 45% / 0.35)`;
-}
-
-/**
- * Un solo `linear-gradient` para toda la fila en vez de un color plano por
- * celda: la parada de cada período va en su centro, así el color se funde
- * con el de sus vecinos en vez de cortar en seco en cada borde de columna.
- */
-function gradienteAvance(valores: Decimal[]): string {
-  if (valores.length === 0) return "transparent";
-  const paradas = valores.map((valor, indice) => {
-    const posicion = ((indice + 0.5) / valores.length) * 100;
-    return `${colorAvance(Number(valor))} ${posicion}%`;
+function useGestosEstables(actuales: GestosGantt): GestosGantt {
+  const ultimos = useRef(actuales);
+  useLayoutEffect(() => {
+    ultimos.current = actuales;
   });
-  return `linear-gradient(to right, ${paradas.join(", ")})`;
-}
-
-function SummaryTimeline({
-  periodos,
-  periodWidth,
-  valores,
-  coloreado,
-}: {
-  periodos: number[];
-  periodWidth: number;
-  valores: Decimal[];
-  coloreado?: boolean;
-}) {
-  return (
-    <div
-      className="grid min-h-10"
-      style={{
-        ...estiloGrilla(periodos, periodWidth),
-        backgroundImage: coloreado ? gradienteAvance(valores) : undefined,
-      }}
-    >
-      {periodos.map((periodo, index) => (
-        <div
-          key={periodo}
-          className="flex items-center justify-center border-l border-dashed border-border/50 px-1 text-[10px] font-mono tabular-nums"
-        >
-          {formatearPuntosPorcentaje(valores[index], 2)}
-        </div>
-      ))}
-    </div>
-  );
+  const [estables] = useState<GestosGantt>(() => ({
+    crear: (...args) => ultimos.current.crear(...args),
+    moverPuntero: (event) => ultimos.current.moverPuntero(event),
+    soltarPuntero: (event) => ultimos.current.soltarPuntero(event),
+    clicCelda: (...args) => ultimos.current.clicCelda(...args),
+    accionesDe: (actividad) => {
+      const acciones = () => ultimos.current.accionesDe(actividad);
+      return {
+        onPointerDown: (...args) => acciones().onPointerDown(...args),
+        onKeyDown: (...args) => acciones().onKeyDown(...args),
+        onCortar: (periodo) => acciones().onCortar(periodo),
+        onUnir: (...args) => acciones().onUnir(...args),
+        onEliminar: (segmento) => acciones().onEliminar(segmento),
+        onEditar: (periodo) => acciones().onEditar(periodo),
+      };
+    },
+  }));
+  return estables;
 }
 
 export function GanttJerarquicoInteractivo({
@@ -639,7 +189,7 @@ export function GanttJerarquicoInteractivo({
 }: GanttJerarquicoInteractivoProps) {
   const { cronograma, capitulos } = gantt;
   const numeroPeriodos = cronograma.numeroPeriodos;
-  const periodos = periodosDe(numeroPeriodos);
+  const periodos = useMemo(() => periodosDe(numeroPeriodos), [numeroPeriodos]);
   const { scrollerRef, anchoPeriodo } = useAnchoPeriodo(numeroPeriodos);
   const [expandidos, setExpandidos] = useState<Set<string>>(
     () => new Set(idsDeCapitulos(capitulos)),
@@ -657,6 +207,11 @@ export function GanttJerarquicoInteractivo({
     periodo: number;
   } | null>(null);
   const [resaltada, setResaltada] = useState<string | null>(null);
+  const [busqueda, setBusqueda] = useState("");
+  const [hallada, setHallada] = useState<string | null>(null);
+  const campoBusqueda = useRef<HTMLInputElement>(null);
+  // Fila a la que hay que ir en cuanto esté desplegado su capítulo.
+  const [destino, setDestino] = useState<{ clave: string; foco: "fila" | "barra" } | null>(null);
   const arrastre = useRef<Arrastre | null>(null);
   const ultimoArrastre = useRef<ResultadoArrastre | null>(null);
   const omitirClick = useRef(false);
@@ -669,7 +224,29 @@ export function GanttJerarquicoInteractivo({
   const queryClient = useQueryClient();
   const { mutateAsync: programar } = useProgramarActividad(cronogramaId, presupuestoId);
 
-  const filas = filasDe(capitulos, expandidos);
+  const filas = useMemo(() => filasDe(capitulos, expandidos), [capitulos, expandidos]);
+  const claves = useMemo(() => filas.map((fila) => fila.clave), [filas]);
+  const lista = useFilasVirtuales({
+    claves,
+    contenedor: scrollerRef,
+    altoEstimado: (indice) => altoEstimado(filas[indice]),
+  });
+  const localizables = useMemo(() => filasLocalizables(capitulos), [capitulos]);
+  const coincidencias = useMemo(
+    () => buscarFilas(localizables, busqueda),
+    [localizables, busqueda],
+  );
+  const posicion = coincidencias.findIndex((fila) => fila.clave === hallada);
+  const pesos = useMemo(() => pesosDeCapitulos(capitulos), [capitulos]);
+  const rangos = useMemo(
+    () =>
+      rangosDeCapitulos(capitulos, (actividad) =>
+        vistaArrastre?.actividadId === actividad.id
+          ? vistaArrastre.periodos
+          : borradores[actividad.id],
+      ),
+    [capitulos, borradores, vistaArrastre],
+  );
   const unidad = cronograma.unidadTiempo === "SEMANA" ? "semana" : "mes";
 
   const periodosGuardados = (actividad: ActividadCronogramaResponse) =>
@@ -683,14 +260,14 @@ export function GanttJerarquicoInteractivo({
   const fijosDe = (actividad: ActividadCronogramaResponse) =>
     fijosSesion[actividad.id] ?? detectarFijos(actividad.avancePorPeriodo);
 
-  const alternarCapitulo = (id: string) => {
+  const alternarCapitulo = useCallback((id: string) => {
     setExpandidos((actuales) => {
       const siguientes = new Set(actuales);
       if (siguientes.has(id)) siguientes.delete(id);
       else siguientes.add(id);
       return siguientes;
     });
-  };
+  }, []);
 
   // Un aviso pendiente no debe saltar después de salir del Gantt.
   useEffect(() => () => clearTimeout(aviso.current), []);
@@ -750,7 +327,12 @@ export function GanttJerarquicoInteractivo({
     );
 
     const cerrar = async (fallo: ErrorGuardado) => {
-      await queryClient.invalidateQueries({ queryKey: qk.cronogramaVistas(cronogramaId) });
+      // Al guardar bien, `useProgramarActividad` ya pidió las vistas: se espera
+      // a esa petición en vez de repetirla. Si falló, se piden aquí.
+      await queryClient.invalidateQueries(
+        { queryKey: qk.cronogramaVistas(cronogramaId) },
+        { cancelRefetch: false },
+      );
       enCurso.current -= 1;
       if (versiones.current.get(id) === version) {
         setBorradores(({ [id]: _descartado, ...resto }) => resto);
@@ -770,18 +352,60 @@ export function GanttJerarquicoInteractivo({
     );
   };
 
+  const irAFila = (clave: string, foco: "fila" | "barra") => {
+    const ancestros = localizables.find((fila) => fila.clave === clave)?.ancestros ?? [];
+    setExpandidos((actuales) =>
+      ancestros.every((id) => actuales.has(id)) ? actuales : new Set([...actuales, ...ancestros]),
+    );
+    setDestino({ clave, foco });
+  };
+
+  // Ya desplegado el capítulo: centra la fila y le da el foco. Si estaba lejos
+  // aún no está pintada, y aparece uno o dos cuadros después de acercarse.
+  useEffect(() => {
+    if (!destino) return;
+    lista.acercar(destino.clave);
+    let intentos = 30;
+    let cuadro = 0;
+    const enfocar = () => {
+      const fila = document.getElementById(`gantt-${destino.clave}`);
+      if (!fila) {
+        intentos -= 1;
+        if (intentos > 0) cuadro = requestAnimationFrame(enfocar);
+        return;
+      }
+      fila.scrollIntoView({ block: "center", behavior: lista.virtual ? "auto" : "smooth" });
+      const barra = fila.querySelector<HTMLElement>(
+        "button[aria-label^='Agregar'], [role='button']",
+      );
+      (destino.foco === "barra" ? barra : fila)?.focus({ preventScroll: true });
+    };
+    enfocar();
+    return () => cancelAnimationFrame(cuadro);
+    // Solo cuando se pide ir a una fila; `lista` es nueva en cada pintado.
+    // oxlint-disable-next-line react/exhaustive-deps
+  }, [destino]);
+
   /** Desde la lista de pendientes: abre su capítulo, la centra y la resalta. */
   const irAActividad = (actividad: ActividadCronogramaResponse) => {
-    setExpandidos((actuales) => new Set([...actuales, ...ancestrosDe(capitulos, actividad.id)]));
+    irAFila(claveActividad(actividad.id), "barra");
     setResaltada(actividad.id);
-    setTimeout(() => {
-      const fila = document.getElementById(`gantt-actividad-${actividad.id}`);
-      fila?.scrollIntoView?.({ block: "center", behavior: "smooth" });
-      fila
-        ?.querySelector<HTMLElement>("button[aria-label^='Agregar'], [role='button']")
-        ?.focus({ preventScroll: true });
-    }, 0);
     setTimeout(() => setResaltada((actual) => (actual === actividad.id ? null : actual)), 2500);
+  };
+
+  const cambiarBusqueda = (texto: string) => {
+    setBusqueda(texto);
+    setHallada(null);
+  };
+
+  /** Va a la coincidencia siguiente o anterior; al llegar al final, da la vuelta. */
+  const irACoincidencia = (paso: 1 | -1) => {
+    const total = coincidencias.length;
+    const desde = posicion < 0 && paso < 0 ? 0 : posicion;
+    const fila = coincidencias[(desde + paso + total) % total];
+    if (!fila) return;
+    setHallada(fila.clave);
+    irAFila(fila.clave, "fila");
   };
 
   const capturar = (event: ReactPointerEvent<HTMLElement>) => {
@@ -867,7 +491,13 @@ export function GanttJerarquicoInteractivo({
       }
     }
     ultimoArrastre.current = resultado;
-    setVistaArrastre({ actividadId: actual.actividad.id, periodos: resultado.periodos });
+    // El puntero manda decenas de eventos por período: solo se repinta al cambiar.
+    setVistaArrastre((previa) =>
+      previa?.actividadId === actual.actividad.id &&
+      mismosPeriodos(previa.periodos, resultado.periodos)
+        ? previa
+        : { actividadId: actual.actividad.id, periodos: resultado.periodos },
+    );
   };
 
   const finalizarArrastre = (event: ReactPointerEvent<HTMLElement>) => {
@@ -925,6 +555,20 @@ export function GanttJerarquicoInteractivo({
       onEditar: (periodo) => setEdicion({ actividad, periodo }),
     };
   };
+
+  const gestos = useGestosEstables({
+    crear: iniciarCreacion,
+    moverPuntero: moverArrastre,
+    soltarPuntero: finalizarArrastre,
+    clicCelda: (actividad, periodo) => {
+      if (omitirClick.current) {
+        omitirClick.current = false;
+        return;
+      }
+      guardar(actividad, agregarRango(periodosGuardados(actividad), periodo, periodo));
+    },
+    accionesDe,
+  });
 
   return (
     <section aria-labelledby="gantt-jerarquico-titulo" className="space-y-3">
@@ -990,8 +634,31 @@ export function GanttJerarquicoInteractivo({
         />
       )}
 
-      <div ref={scrollerRef} className="max-h-[min(78vh,50rem)] overflow-auto rounded-lg border">
+      <BuscadorGantt
+        campo={campoBusqueda}
+        texto={busqueda}
+        onTexto={cambiarBusqueda}
+        total={coincidencias.length}
+        posicion={posicion}
+        onIr={irACoincidencia}
+      />
+
+      <div
+        ref={scrollerRef}
+        className="max-h-[min(78vh,50rem)] overflow-auto rounded-lg border"
+        {...lista.propsContenedor}
+      >
+        {/* Las teclas llegan desde la fila que tiene el foco, que sí es enfocable. */}
+        {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
         <table
+          // Cabecera, filas y los dos avances del pie.
+          aria-rowcount={lista.virtual ? filas.length + 3 : undefined}
+          // Con el foco en la coincidencia: la fila (`tabIndex`), no una de sus barras.
+          onKeyDown={(event) => {
+            if (!(event.target instanceof HTMLTableRowElement)) return;
+            if (event.key === "Enter") irACoincidencia(event.shiftKey ? -1 : 1);
+            else if (event.key === "Escape") campoBusqueda.current?.focus();
+          }}
           className="mx-auto table-fixed border-collapse text-sm select-none"
           // `width` explícito (no `minWidth`): con `table-layout: fixed` y
           // `width: auto`, el navegador usa el ancho del contenedor en vez
@@ -1010,7 +677,7 @@ export function GanttJerarquicoInteractivo({
             <col span={periodos.length} style={{ width: anchoPeriodo }} />
           </colgroup>
           <thead className="sticky top-0 z-30 bg-muted/95">
-            <tr className="border-b">
+            <tr className="border-b" aria-rowindex={lista.virtual ? 1 : undefined}>
               <th
                 scope="col"
                 className="sticky left-0 z-40 border-r bg-muted px-2 py-1.5 text-left font-medium"
@@ -1047,207 +714,61 @@ export function GanttJerarquicoInteractivo({
             </tr>
           </thead>
           <tbody>
-            {filas.map((fila) => {
-              if (fila.tipo === "capitulo") {
-                const { capitulo } = fila;
-                const expandido = expandidos.has(capitulo.id);
-                const actividades = actividadesDeCapitulo(capitulo);
-                const peso = pesoAgregado(actividades);
-                return (
-                  <tr key={fila.clave} data-level={fila.nivel} className="border-b bg-muted/20">
-                    <th
-                      scope="row"
-                      className="sticky left-0 z-20 border-r bg-[color-mix(in_oklab,var(--muted)_20%,var(--background))] px-2 py-1.5 text-left font-semibold"
-                      style={{ width: IDENTITY_WIDTHS.item }}
-                    >
-                      <div className="flex items-center gap-1">
-                        {fila.tieneHijos ? (
-                          <button
-                            type="button"
-                            aria-label={`${expandido ? "Contraer" : "Expandir"} capítulo ${capitulo.item}`}
-                            aria-expanded={expandido}
-                            className="shrink-0 rounded p-0.5 focus-visible:ring-2 focus-visible:ring-ring"
-                            onClick={() => alternarCapitulo(capitulo.id)}
-                          >
-                            {expandido ? (
-                              <ChevronDownIcon className="size-4" aria-hidden="true" />
-                            ) : (
-                              <ChevronRightIcon className="size-4" aria-hidden="true" />
-                            )}
-                          </button>
-                        ) : (
-                          <span className="size-4 shrink-0" aria-hidden="true" />
-                        )}
-                        <span className="min-w-0 truncate font-mono text-xs text-muted-foreground">
-                          {capitulo.item}
-                        </span>
-                      </div>
-                    </th>
-                    <td
-                      className={cn(
-                        "sticky z-20 border-r bg-[color-mix(in_oklab,var(--muted)_20%,var(--background))] px-3 py-1.5 font-semibold",
-                        fila.nivel > 0 && "text-xs",
-                      )}
-                      style={{ left: IDENTITY_WIDTHS.item, width: IDENTITY_WIDTHS.descripcion }}
-                    >
-                      <span style={indentacionTitulo(fila.nivel)} className="inline-block">
-                        {capitulo.descripcion}
-                      </span>
-                    </td>
-                    <td
-                      className="sticky z-20 border-r bg-[color-mix(in_oklab,var(--muted)_20%,var(--background))] px-2 py-1.5"
-                      style={{
-                        left: IDENTITY_WIDTHS.item + IDENTITY_WIDTHS.descripcion,
-                        width: IDENTITY_WIDTHS.peso,
-                      }}
-                    >
-                      <div className="flex flex-col gap-1">
-                        <span className="text-right font-mono text-xs font-semibold tabular-nums">
-                          {formatearPuntosPorcentaje(peso, 2)}
-                        </span>
-                        <BarraPorcentaje valor={peso} />
-                      </div>
-                    </td>
-                    <td colSpan={periodos.length} className="p-0">
-                      <TimelineResumen
-                        periodos={periodos}
-                        periodWidth={anchoPeriodo}
-                        segmentos={segmentoResumen(actividades.flatMap(periodosVisibles))}
-                        etiqueta={`Resumen del capítulo ${capitulo.item}`}
-                      />
-                    </td>
-                  </tr>
-                );
-              }
-
-              if (fila.tipo === "rubro") {
-                const { rubro } = fila;
-                return (
-                  <tr key={fila.clave} data-level={fila.nivel} className="border-b">
-                    <th
-                      scope="row"
-                      className="sticky left-0 z-20 border-r bg-background px-2 py-1.5 text-left font-medium"
-                      style={{ width: IDENTITY_WIDTHS.item }}
-                    >
-                      <span className="block truncate font-mono text-xs text-muted-foreground">
-                        {rubro.item}
-                      </span>
-                    </th>
-                    <td
-                      className="sticky z-20 border-r bg-background px-3 py-1.5"
-                      style={{ left: IDENTITY_WIDTHS.item, width: IDENTITY_WIDTHS.descripcion }}
-                    >
-                      <span className="inline-block">
-                        {rubro.descripcion}
-                        <span className="ml-2 text-xs text-muted-foreground">Sin actividad</span>
-                      </span>
-                    </td>
-                    <td
-                      className="sticky z-20 border-r bg-background px-2 py-1.5 text-right text-muted-foreground"
-                      style={{
-                        left: IDENTITY_WIDTHS.item + IDENTITY_WIDTHS.descripcion,
-                        width: IDENTITY_WIDTHS.peso,
-                      }}
-                    >
-                      —
-                    </td>
-                    <td colSpan={periodos.length} className="p-0">
-                      <TimelineResumen
-                        periodos={periodos}
-                        periodWidth={anchoPeriodo}
-                        segmentos={[]}
-                        etiqueta={`Rubro ${rubro.item} sin actividad`}
-                      />
-                    </td>
-                  </tr>
-                );
-              }
-
-              const { actividad } = fila;
-              return (
-                <tr
-                  key={fila.clave}
-                  id={`gantt-actividad-${actividad.id}`}
-                  data-level={fila.nivel}
-                  className={cn(
-                    "border-b transition-colors duration-700 hover:bg-muted/20",
-                    resaltada === actividad.id && "bg-advertencia/20",
-                  )}
-                >
-                  <th
-                    scope="row"
-                    className="sticky left-0 z-20 border-r bg-background px-2 py-1.5 text-left font-normal"
-                    style={{ width: IDENTITY_WIDTHS.item }}
-                  >
-                    <span className="block truncate font-mono text-xs text-muted-foreground">
-                      {actividad.item}
-                    </span>
-                  </th>
-                  <td
-                    className="sticky z-20 border-r bg-background px-3 py-1.5 text-xs"
-                    style={{ left: IDENTITY_WIDTHS.item, width: IDENTITY_WIDTHS.descripcion }}
-                  >
-                    <span style={indentacionTitulo(fila.nivel - 1)} className="inline-block">
-                      {actividad.descripcion}
-                      {/* La desviación la calcula el servidor: distinta de cero es
-                          justo lo que bloquea la exportación. */}
-                      {!esCero(actividad.desviacion) && (
-                        <span className="ml-2 inline-flex items-center gap-1 rounded bg-advertencia/15 px-1.5 text-xs text-advertencia-texto">
-                          <AlertTriangleIcon className="size-3" aria-hidden="true" />
-                          Sin asignar
-                        </span>
-                      )}
-                    </span>
-                  </td>
-                  <td
-                    className="sticky z-20 border-r bg-background px-2 py-1.5"
-                    style={{
-                      left: IDENTITY_WIDTHS.item + IDENTITY_WIDTHS.descripcion,
-                      width: IDENTITY_WIDTHS.peso,
-                    }}
-                  >
-                    <div className="flex flex-col gap-1">
-                      <span className="text-right font-mono text-xs tabular-nums">
-                        {formatearPuntosPorcentaje(actividad.pesoPonderado, 2)}
-                      </span>
-                      <BarraPorcentaje valor={Number(actividad.pesoPonderado)} />
-                    </div>
-                  </td>
-                  <td colSpan={periodos.length} className="p-0">
-                    <TimelineActividad
-                      periodos={periodos}
-                      periodWidth={anchoPeriodo}
-                      actividad={actividad}
-                      periodosActivos={periodosVisibles(actividad)}
-                      fijos={fijosEn(fijosDe(actividad), periodosVisibles(actividad))}
-                      pendiente={
-                        vistaArrastre?.actividadId === actividad.id ||
-                        borradores[actividad.id] !== undefined
-                      }
-                      unidadTiempo={cronograma.unidadTiempo}
-                      onCrearPointerDown={(event, periodo) =>
-                        iniciarCreacion(event, actividad, periodo)
-                      }
-                      onPointerMove={moverArrastre}
-                      onPointerUp={finalizarArrastre}
-                      onCeldaClick={(periodo) => {
-                        if (omitirClick.current) {
-                          omitirClick.current = false;
-                          return;
-                        }
-                        guardar(
-                          actividad,
-                          agregarRango(periodosGuardados(actividad), periodo, periodo),
-                        );
-                      }}
-                      acciones={accionesDe(actividad)}
+            <FilasVirtuales filas={lista.filas} final={lista.final} columnas={4}>
+              {(indice) => {
+                const fila = filas[indice];
+                if (!fila) return null;
+                const comun = {
+                  ...lista.medibleDe(indice),
+                  nivel: fila.nivel,
+                  periodos,
+                  anchoPeriodo,
+                  hallada: hallada === fila.clave,
+                };
+                if (fila.tipo === "capitulo") {
+                  const { capitulo } = fila;
+                  const rango = rangos.get(capitulo.id);
+                  return (
+                    <FilaCapitulo
+                      {...comun}
+                      capitulo={capitulo}
+                      tieneHijos={fila.tieneHijos}
+                      expandido={expandidos.has(capitulo.id)}
+                      peso={pesos.get(capitulo.id) ?? 0}
+                      inicio={rango?.inicio}
+                      fin={rango?.fin}
+                      onAlternar={alternarCapitulo}
                     />
-                  </td>
-                </tr>
-              );
-            })}
+                  );
+                }
+                if (fila.tipo === "rubro") {
+                  return <FilaRubro {...comun} rubro={fila.rubro} />;
+                }
+                const { actividad } = fila;
+                return (
+                  <FilaActividad
+                    {...comun}
+                    actividad={actividad}
+                    unidadTiempo={cronograma.unidadTiempo}
+                    resaltada={resaltada === actividad.id}
+                    borrador={borradores[actividad.id]}
+                    arrastrados={
+                      vistaArrastre?.actividadId === actividad.id
+                        ? vistaArrastre.periodos
+                        : undefined
+                    }
+                    fijosSesion={fijosSesion[actividad.id]}
+                    gestos={gestos}
+                  />
+                );
+              }}
+            </FilasVirtuales>
             {(["Avance por período", "Avance acumulado"] as const).map((titulo, index) => (
-              <tr key={titulo} className="border-b bg-muted/30">
+              <tr
+                key={titulo}
+                aria-rowindex={lista.virtual ? filas.length + 2 + index : undefined}
+                className="border-b bg-muted/30"
+              >
                 <th
                   scope="row"
                   colSpan={3}

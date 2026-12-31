@@ -9,7 +9,9 @@ import {
   validacionPresupuestoSchema,
 } from "@/api/schemas";
 import { ApiError } from "@/api/problem";
+import { mensajeDeError } from "@/lib/manejoErrores";
 import { toast } from "sonner";
+import { textoDeExportacion } from "@/lib/textosExportacion";
 import {
   CronogramaBloqueadoError,
   generarClaveExportacion,
@@ -130,14 +132,16 @@ export function usePreflightDocumento(contexto: ContextoPreflightDocumento) {
 }
 
 /**
- * ¿Es un error que **el backend** describió, o uno que se inventó el cliente?
- * Cuando el cuerpo no era `{codigo, mensaje}`, `client.ts` sintetiza un
- * `Problem` con `codigo: "sin-respuesta"` y un `mensaje` que viene de axios
- * **en inglés**. Enseñarlo llevaría «Request failed with status code 500» a una
- * UI que es es-EC, así que ahí se usa texto propio (el `catch` del cronograma).
+ * Errores tras los que repetir con la misma clave no sirve. Con `documentos-no-disponible` la
+ * exportación no se hizo, pero Core reserva la clave 2 minutos y respondería `exportacion-en-curso`.
+ * Sin respuesta (se cortó la red) y con `exportacion-en-curso` la clave se conserva: la exportación
+ * pudo terminar, o terminará, y repetir con ella entrega ese documento sin generarlo otra vez.
  */
-const esErrorDeContrato = (e: unknown): e is ApiError =>
-  e instanceof ApiError && e.problem.codigo !== "sin-respuesta";
+const CLAVE_INSERVIBLE = new Set([
+  "idempotencia-conflicto",
+  "exportacion-expirada",
+  "documentos-no-disponible",
+]);
 
 export function useExportar() {
   const cliente = useQueryClient();
@@ -177,11 +181,7 @@ export function useExportar() {
         navegarDescarga(respuesta.downloadUrl);
         return respuesta;
       } catch (error) {
-        if (
-          error instanceof ApiError &&
-          (error.problem.codigo === "idempotencia-conflicto" ||
-            error.problem.codigo === "exportacion-expirada")
-        ) {
+        if (error instanceof ApiError && CLAVE_INSERVIBLE.has(error.slug)) {
           claves.current.delete(identidad);
         }
         throw error;
@@ -201,7 +201,11 @@ export function useExportar() {
           ...(formato === "pdf" && papel !== undefined ? { papel } : {}),
         });
         respuesta?.warnings.forEach((warning) => {
-          if ("detalle" in warning) toast.warning(warning.detalle, { duration: Infinity });
+          if ("detalle" in warning) {
+            toast.warning(textoDeExportacion(warning.codigo, warning.detalle), {
+              duration: Infinity,
+            });
+          }
         });
       } catch (e) {
         // El 409 `export-bloqueado` trae el recuento de bloqueos en `mensaje`:
@@ -210,9 +214,7 @@ export function useExportar() {
         toast.error(
           e instanceof CronogramaBloqueadoError
             ? e.detalle.mensaje
-            : esErrorDeContrato(e)
-              ? e.problem.mensaje
-              : "Error al descargar",
+            : mensajeDeError(e, "Error al descargar"),
         );
         if (e instanceof CronogramaBloqueadoError) {
           await cliente.invalidateQueries({
