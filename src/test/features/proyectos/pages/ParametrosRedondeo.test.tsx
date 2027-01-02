@@ -69,7 +69,6 @@ describe("ParametrosPage — redondeo de los cálculos", () => {
       "2 decimales",
       "Sin redondear",
     ]);
-    expect(screen.queryByText(/formulario de licitación/i)).not.toBeInTheDocument();
   });
 
   it("elegir un perfil conserva el modo de empate del proyecto y pide confirmar", async () => {
@@ -161,16 +160,80 @@ describe("ParametrosPage — redondeo de los cálculos", () => {
     expect(perfil).toHaveTextContent("Costo hora y cada costo a 2");
   });
 
-  it("avisa, sin bloquear, cuando el precio lleva más de 2 decimales", async () => {
-    const { elegir, guardar } = montar();
+  describe("modelo del SERCOP de 2026", () => {
+    const CUMPLE = "Modelo SERCOP 2026 (dos decimales): esta regla cumple";
+    const NO_CUMPLE = "Modelo SERCOP 2026 (dos decimales): esta regla no cumple";
 
-    await elegir("Perfil de redondeo", "Precio a 5 decimales");
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "El formulario de licitación de obras del SERCOP de 2026 pide 2 decimales.",
-    );
-    await guardar();
+    it("la regla por defecto no cumple, lo dice sin alarmar y deja guardar", async () => {
+      const { enviados, guardar } = montar();
 
-    expect(await screen.findByRole("button", { name: "Cambiar y recalcular" })).toBeEnabled();
+      const estado = await screen.findByRole("status");
+      expect(estado).toHaveTextContent(NO_CUMPLE);
+      expect(screen.getByText(/anteriores a diciembre de 2026/)).toBeInTheDocument();
+      const tarjeta = estado.closest<HTMLElement>("[data-slot=card]")!;
+      expect(within(tarjeta).queryByRole("alert")).not.toBeInTheDocument();
+      await guardar();
+      await waitFor(() => expect(enviados).toHaveLength(1));
+    });
+
+    it("«Usar dos decimales» elige el perfil, conserva los empates y se guarda confirmando", async () => {
+      const { user, enviados, guardar, confirmar } = montar({
+        reglaRedondeo: { ...parametrosFixture.reglaRedondeo, empates: "HALF_EVEN" },
+      });
+
+      await user.click(await screen.findByRole("button", { name: "Usar dos decimales" }));
+
+      const estado = screen.getByRole("status");
+      expect(estado).toHaveTextContent(CUMPLE);
+      expect(estado).toHaveFocus();
+      expect(screen.queryByRole("button", { name: "Usar dos decimales" })).not.toBeInTheDocument();
+      expect(screen.getByRole("combobox", { name: "Perfil de redondeo" })).toHaveTextContent(
+        "Costo hora y cada costo a 2",
+      );
+      expect(enviados).toEqual([]);
+
+      await guardar();
+      await screen.findByRole("dialog");
+      await confirmar();
+      await waitFor(() =>
+        expect(enviados[0]?.reglaRedondeo).toEqual({
+          ...perfilesRedondeoFixture[1].reglaRedondeo,
+          empates: "HALF_EVEN",
+        }),
+      );
+    });
+
+    it("sigue a la regla personalizada paso a paso", async () => {
+      const { user, elegir } = montar({
+        reglaRedondeo: perfilesRedondeoFixture[1].reglaRedondeo,
+        perfilRedondeo: "COSTO_HORA_Y_CADA_COSTO_A_2",
+      });
+      const estado = await screen.findByRole("status");
+      expect(estado).toHaveTextContent(CUMPLE);
+
+      await elegir("Perfil de redondeo", "Personalizado");
+      await elegir("Costo directo", "2 decimales");
+      expect(estado).toHaveTextContent(CUMPLE);
+      await elegir("Total de cada rubro", "3 decimales");
+      expect(estado).toHaveTextContent(NO_CUMPLE);
+
+      // También sale de «Personalizado», no solo cambia los decimales.
+      await user.click(screen.getByRole("button", { name: "Usar dos decimales" }));
+      expect(screen.getByRole("combobox", { name: "Perfil de redondeo" })).toHaveTextContent(
+        "Costo hora y cada costo a 2",
+      );
+    });
+
+    it("sin catálogo enseña el estado, sin un botón que no podría elegir el perfil", async () => {
+      server.use(
+        http.get(`${API}/config/perfiles-redondeo`, () => new HttpResponse(null, { status: 500 })),
+      );
+      montar();
+
+      expect(await screen.findByRole("status")).toHaveTextContent(NO_CUMPLE);
+      await screen.findByText(/no se pudieron cargar los perfiles de redondeo/i);
+      expect(screen.queryByRole("button", { name: "Usar dos decimales" })).not.toBeInTheDocument();
+    });
   });
 
   it("sin cambiar la regla guarda sin preguntar y no la envía", async () => {
