@@ -1,13 +1,13 @@
 import { describe, expect, it, beforeEach } from "vitest";
 import { renderConProviders } from "@/test/render";
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import { Route, Routes } from "react-router-dom";
 import { ParametrosPage } from "@/features/proyectos/pages/ParametrosPage";
 import { useSesionStore } from "@/features/auth/sesion";
 import { usuarioFixture } from "@/test/fixtures/auth";
 import { server } from "@/test/server";
 import { http, HttpResponse } from "msw";
-import { parametrosCiFixture, parametrosFixture } from "@/test/fixtures/proyectos";
+import { PROYECTO_1, parametrosCiFixture, parametrosFixture } from "@/test/fixtures/proyectos";
 
 const API = "*/api/v1";
 
@@ -334,6 +334,144 @@ describe("ParametrosPage", () => {
         politicaOverrides: "RESTABLECER",
       }),
     );
+  });
+
+  describe("CI cambiado y sin guardar", () => {
+    const AVISO = /cambiaste los costos indirectos y no los has guardado/i;
+
+    async function montar(ci: Partial<typeof parametrosCiFixture> = {}) {
+      const enviados = { ci: [] as unknown[], parametros: [] as unknown[] };
+      let guardado = { ...parametrosCiFixture, ...ci };
+      server.use(
+        http.get(`${API}/proyectos/:id/parametros`, () =>
+          HttpResponse.json({
+            ...parametrosFixture,
+            porcentajeIndirecto: guardado.porcentajeIndirecto,
+          }),
+        ),
+        http.get(`${API}/proyectos/:id/ci`, () => HttpResponse.json(guardado)),
+        http.put(`${API}/proyectos/:id/ci`, async ({ request }) => {
+          const { politicaOverrides: _, ...cuerpo } = (await request.json()) as Record<
+            string,
+            unknown
+          >;
+          enviados.ci.push(cuerpo);
+          guardado = { ...guardado, ...cuerpo };
+          return HttpResponse.json(guardado);
+        }),
+        http.put(`${API}/proyectos/:id/parametros`, async ({ request }) => {
+          enviados.parametros.push(await request.json());
+          return HttpResponse.json(parametrosFixture);
+        }),
+      );
+      const { user, client } = renderConProviders(
+        <Routes>
+          <Route path="/proyectos/:id/parametros" element={<ParametrosPage />} />
+          <Route path="/proyectos/:id" element={<p>Resumen del proyecto</p>} />
+        </Routes>,
+        { ruta: `/proyectos/${PROYECTO_1}/parametros` },
+      );
+      const campo = await screen.findByLabelText(/CI del proyecto/i);
+      const escribir = async (texto: string) => {
+        await user.clear(campo);
+        if (texto) await user.type(campo, texto);
+      };
+      const guardar = () => user.click(screen.getByRole("button", { name: "Guardar parámetros" }));
+      /** El servidor cambia por otro lado y la consulta se repite, como al recuperar la conexión. */
+      const recargarCon = async (cambio: Partial<typeof parametrosCiFixture>) => {
+        guardado = { ...guardado, ...cambio };
+        await act(() => client.invalidateQueries());
+      };
+      return { user, enviados, campo, escribir, guardar, recargarCon };
+    }
+
+    it("no guarda ni sale: avisa, lleva el foco a «Guardar CI» y conserva lo demás", async () => {
+      const { user, enviados, escribir, guardar } = await montar();
+      const hm = screen.getByDisplayValue("5");
+      await user.clear(hm);
+      await user.type(hm, "7");
+      await escribir("22");
+      expect(screen.queryByText(AVISO)).not.toBeInTheDocument();
+      await guardar();
+
+      expect(await screen.findByText(AVISO)).toHaveRole("alert");
+      const guardarCi = screen.getByRole("button", { name: "Guardar CI" });
+      expect(guardarCi).toHaveFocus();
+      expect(enviados).toEqual({ ci: [], parametros: [] });
+
+      await user.click(guardarCi);
+      await waitFor(() => expect(screen.queryByText(AVISO)).not.toBeInTheDocument());
+      await waitFor(() => expect(guardarCi).toBeEnabled());
+      await guardar();
+      expect(await screen.findByText("Resumen del proyecto")).toBeInTheDocument();
+      expect(enviados.ci).toEqual([{ porcentajeIndirecto: 0.22, ciIndividualHabilitado: false }]);
+      expect(enviados.parametros).toEqual([
+        expect.objectContaining({ porcentajeHerramientaMenor: 0.07, porcentajeIndirecto: 0.22 }),
+      ]);
+    });
+
+    it("también cuenta el permiso de CI individual, y deshacerlo quita el aviso", async () => {
+      const { user, enviados, guardar } = await montar();
+      const permiso = screen.getByRole("switch", { name: /CI individual por APU/ });
+      await user.click(permiso);
+      await guardar();
+      expect(await screen.findByText(AVISO)).toBeInTheDocument();
+
+      await user.click(permiso);
+      expect(screen.queryByText(AVISO)).not.toBeInTheDocument();
+      // Otro cambio no avisa hasta que se vuelva a pulsar «Guardar parámetros».
+      await user.click(permiso);
+      expect(screen.queryByText(AVISO)).not.toBeInTheDocument();
+      await user.click(permiso);
+      await guardar();
+      await waitFor(() => expect(enviados.parametros).toHaveLength(1));
+    });
+
+    it.each([
+      [0.12, "12.0"],
+      [0.12, "12,0"],
+      [null, ""],
+      [0, "0.00"],
+    ])("con %s guardado, escribir «%s» es el mismo valor", async (porcentajeIndirecto, texto) => {
+      const { enviados, escribir, guardar } = await montar({ porcentajeIndirecto });
+      await escribir("3");
+      await escribir(texto);
+      await guardar();
+      await waitFor(() => expect(enviados.parametros).toHaveLength(1));
+    });
+
+    it.each([
+      [0, ""],
+      [null, "0"],
+      [0.15, "quince"],
+    ])("con %s guardado, escribir «%s» es un cambio", async (porcentajeIndirecto, texto) => {
+      const { enviados, escribir, guardar } = await montar({ porcentajeIndirecto });
+      await escribir(texto);
+      await guardar();
+      expect(await screen.findByText(AVISO)).toBeInTheDocument();
+      expect(enviados.parametros).toEqual([]);
+    });
+
+    it("volver a cargar el CI no pisa lo escrito, y sin tocarlo sí se actualiza", async () => {
+      const { campo, escribir, recargarCon } = await montar();
+      await recargarCon({ porcentajeIndirecto: 0.18 });
+      await waitFor(() => expect(campo).toHaveValue("18"));
+
+      await escribir("22");
+      await recargarCon({ porcentajeIndirecto: 0.19, ciIndividualHabilitado: true });
+      await waitFor(() =>
+        expect(screen.getByRole("switch", { name: /CI individual por APU/ })).toBeChecked(),
+      );
+      expect(campo).toHaveValue("22");
+    });
+
+    it("«Cancelar» sigue saliendo sin guardar", async () => {
+      const { user, enviados, escribir } = await montar();
+      await escribir("22");
+      await user.click(screen.getByRole("button", { name: "Cancelar" }));
+      expect(await screen.findByText("Resumen del proyecto")).toBeInTheDocument();
+      expect(enviados).toEqual({ ci: [], parametros: [] });
+    });
   });
 
   it.each([

@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -90,24 +90,35 @@ export function ParametrosPage() {
   const actualizar = useActualizarParametros(proyectoId);
   const ciQuery = useParametrosCi(proyectoId);
   const guardarCi = useGuardarParametrosCi(proyectoId);
-  const [ciValor, setCiValor] = useState("");
-  const [ciIndividual, setCiIndividual] = useState(false);
+  // `null` es «sin tocar»: se ve lo guardado, y volver a cargarlo no pisa lo escrito.
+  const [ciValorEditado, setCiValor] = useState<string | null>(null);
+  const [ciIndividualEditado, setCiIndividual] = useState<boolean | null>(null);
   const [ciError, setCiError] = useState("");
+  const [avisarCi, setAvisarCi] = useState(false);
+  const botonCi = useRef<HTMLButtonElement>(null);
   const [confirmacion, setConfirmacion] = useState<ParametrosProyectoCiRequest | null>(null);
   const [reglaEditada, setReglaEditada] = useState<ReglaRedondeo | null>(null);
   // Parámetros listos para enviar, a la espera de confirmar el recálculo.
   const [porConfirmar, setPorConfirmar] = useState<ParametrosProyectoEditarRequest | null>(null);
 
-  useEffect(() => {
-    if (ciQuery.data) {
-      setCiValor(
-        ciQuery.data.porcentajeIndirecto == null
-          ? ""
-          : String(fraccionAPorcentaje(ciQuery.data.porcentajeIndirecto)),
-      );
-      setCiIndividual(ciQuery.data.ciIndividualHabilitado);
-    }
-  }, [ciQuery.data]);
+  const ciGuardado = ciQuery.data;
+  const ciValorGuardado =
+    ciGuardado?.porcentajeIndirecto == null
+      ? ""
+      : String(fraccionAPorcentaje(ciGuardado.porcentajeIndirecto));
+  const ciValor = ciValorEditado ?? ciValorGuardado;
+  const ciIndividual = ciIndividualEditado ?? ciGuardado?.ciIndividualHabilitado ?? false;
+  const ciSinGuardar =
+    ciGuardado !== undefined &&
+    (aPorcentajeNullable(ciValor) !== aPorcentajeNullable(ciValorGuardado) ||
+      ciIndividual !== ciGuardado.ciIndividualHabilitado);
+  if (avisarCi && !ciSinGuardar) setAvisarCi(false);
+
+  const enviarCi = async (solicitud: ParametrosProyectoCiRequest) => {
+    await guardarCi.mutateAsync(solicitud);
+    setCiValor(null);
+    setCiIndividual(null);
+  };
 
   const rangos = useMemo<RangosValidacion>(
     () => ({
@@ -161,7 +172,11 @@ export function ParametrosPage() {
     navigate(`/proyectos/${proyectoId}`);
   };
 
-  const handleGuardar = form.handleSubmit(async (values) => {
+  const enviarParametros = form.handleSubmit(async (values) => {
+    if (ciSinGuardar) {
+      botonCi.current?.focus();
+      return;
+    }
     if (!mismaRegla(regla, params.reglaRedondeo)) {
       actualizar.reset();
       setPorConfirmar({ ...values, reglaRedondeo: regla });
@@ -173,6 +188,11 @@ export function ParametrosPage() {
       notificarError(error, "Error al guardar parámetros");
     }
   });
+
+  const handleGuardar = () => {
+    setAvisarCi(ciSinGuardar);
+    return enviarParametros();
+  };
 
   return (
     <>
@@ -234,7 +254,7 @@ export function ParametrosPage() {
           <CardContent className="space-y-4">
             {ciQuery.isPending ? (
               <p className="text-sm text-muted-foreground">Cargando configuración de CI…</p>
-            ) : ciQuery.isError || !ciQuery.data ? (
+            ) : !ciQuery.data ? (
               <p role="alert" className="text-sm text-destructive">
                 No se pudo cargar la configuración de CI. Recarga la página para editarla.
               </p>
@@ -250,6 +270,7 @@ export function ParametrosPage() {
                     inputMode="decimal"
                     value={ciValor}
                     aria-invalid={!!ciError}
+                    disabled={guardarCi.isPending}
                     onChange={(event) => {
                       setCiValor(event.target.value);
                       setCiError("");
@@ -276,8 +297,16 @@ export function ParametrosPage() {
                     No se pudo guardar el CI del proyecto. Revisa el valor e inténtalo de nuevo.
                   </p>
                 )}
+                {avisarCi && (
+                  <p id="ci-sin-guardar" role="alert" className="text-sm text-destructive">
+                    Cambiaste los costos indirectos y no los has guardado. Pulsa «Guardar CI» o
+                    deshaz el cambio.
+                  </p>
+                )}
                 <Button
+                  ref={botonCi}
                   type="button"
+                  aria-describedby={avisarCi ? "ci-sin-guardar" : undefined}
                   disabled={guardarCi.isPending}
                   onClick={async () => {
                     const porcentaje = aPorcentajeNullable(ciValor);
@@ -316,7 +345,7 @@ export function ParametrosPage() {
                       return;
                     }
                     try {
-                      await guardarCi.mutateAsync({ ...solicitud, politicaOverrides: "PRESERVAR" });
+                      await enviarCi({ ...solicitud, politicaOverrides: "PRESERVAR" });
                       toast.success("CI del proyecto actualizado");
                     } catch {
                       // The inline alert exposes the failed save without losing the input.
@@ -356,7 +385,7 @@ export function ParametrosPage() {
                   onClick={async () => {
                     if (!confirmacion) return;
                     try {
-                      await guardarCi.mutateAsync({
+                      await enviarCi({
                         ...confirmacion,
                         politicaOverrides: "PRESERVAR",
                       });
@@ -377,7 +406,7 @@ export function ParametrosPage() {
                 onClick={async () => {
                   if (!confirmacion) return;
                   try {
-                    await guardarCi.mutateAsync({
+                    await enviarCi({
                       ...confirmacion,
                       politicaOverrides: "RESTABLECER",
                     });

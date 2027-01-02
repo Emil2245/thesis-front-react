@@ -43,7 +43,9 @@ export function useGuardarParametrosCi(proyectoId: string) {
   return useMutation({
     mutationFn: (body: ParametrosProyectoCiRequest) =>
       putValidado(`/proyectos/${proyectoId}/ci`, parametrosProyectoCiSchema, body),
-    onSuccess: async () => {
+    onSuccess: async (ci) => {
+      // Lo guardado ya se ve aunque falle la recarga de abajo.
+      qc.setQueryData(qk.parametrosProyectoCi(proyectoId), ci);
       await Promise.all([
         ...FAMILIAS_DE_COSTOS.map((queryKey) => qc.invalidateQueries({ queryKey })),
         qc.invalidateQueries({ queryKey: qk.parametrosProyecto(proyectoId) }),
