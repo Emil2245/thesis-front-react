@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import type { CodigoPerfilRedondeo, ReglaRedondeo } from "@/api/contract";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field } from "@/components/ui/field";
+import { Field, FieldDescription } from "@/components/ui/field";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -69,7 +69,9 @@ export function RedondeoCalculos({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-sm font-medium">Redondeo de los cálculos</CardTitle>
+        <CardTitle className="text-sm font-medium">
+          <h3>Redondeo de los cálculos</h3>
+        </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         {perfiles.isPending ? (
@@ -134,7 +136,7 @@ export function RedondeoCalculos({
             {PASOS_REDONDEO.map(({ paso, etiqueta }) => (
               <div key={paso} className="flex justify-between gap-4">
                 <dt className="text-muted-foreground">{etiqueta}</dt>
-                <dd>{textoDecimales(regla[paso])}</dd>
+                <dd className="shrink-0">{textoDecimales(regla[paso])}</dd>
               </div>
             ))}
           </dl>
@@ -148,7 +150,7 @@ export function RedondeoCalculos({
               onChange({ ...regla, empates: valor as ReglaRedondeo["empates"] })
             }
           >
-            <SelectTrigger id="redondeo-empates">
+            <SelectTrigger id="redondeo-empates" aria-describedby="redondeo-empates-ayuda">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -156,6 +158,9 @@ export function RedondeoCalculos({
               <SelectItem value="HALF_EVEN">Al par: 15.425 → 15.42</SelectItem>
             </SelectContent>
           </Select>
+          <FieldDescription id="redondeo-empates-ayuda">
+            Cambiar de perfil no modifica esta elección.
+          </FieldDescription>
         </Field>
 
         <div className="space-y-2 border-t pt-4">

@@ -1,6 +1,6 @@
 import { describe, expect, it, beforeEach } from "vitest";
 import { renderConProviders } from "@/test/render";
-import { act, screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { Route, Routes } from "react-router-dom";
 import { ParametrosPage } from "@/features/proyectos/pages/ParametrosPage";
 import { useSesionStore } from "@/features/auth/sesion";
@@ -40,7 +40,7 @@ describe("ParametrosPage", () => {
 
     await waitFor(() => {
       expect(
-        screen.getByText(/de cada APU están en la tarjeta «Costos indirectos del proyecto»/),
+        screen.getByText(/los costos indirectos se guardan con su propio botón/i),
       ).toBeInTheDocument();
     });
   });
@@ -241,17 +241,63 @@ describe("ParametrosPage", () => {
     await screen.findByDisplayValue("5");
     for (const nombre of [
       "Mostrar secciones vacías",
-      "Sufijos de sección activos",
+      "Letra de cada sección (M, N, O, P)",
       "Subtotales por sección",
       "Subtotales al pie",
-      "Nombre del proyecto en header",
-      "Enumerar APUs",
+      "Nombre del proyecto en el encabezado",
+      "Numerar los APU",
     ]) {
       const interruptor = screen.getByRole("switch", { name: nombre });
       const antes = interruptor.getAttribute("aria-checked");
       await user.click(screen.getByText(nombre));
       expect(interruptor).toHaveAttribute("aria-checked", antes === "true" ? "false" : "true");
     }
+  });
+
+  it("agrupa las opciones por lo que cambian, con sus títulos en orden", async () => {
+    renderConProviders(
+      <Routes>
+        <Route path="/proyectos/:id/parametros" element={<ParametrosPage />} />
+      </Routes>,
+      { ruta: `/proyectos/${PROYECTO_1}/parametros` },
+    );
+    await screen.findByDisplayValue("5");
+
+    const opciones = (bloque: string) =>
+      within(screen.getByRole("region", { name: bloque }))
+        .getAllByRole("heading", { level: 3 })
+        .map((h) => h.textContent);
+    expect(opciones("Cambian los precios")).toEqual([
+      "Cálculo",
+      "Costos indirectos (CI)",
+      "Redondeo de los cálculos",
+    ]);
+    expect(opciones("Cambian solo los documentos")).toEqual(["Presentación"]);
+    expect(opciones("Cambia solo los APU nuevos")).toEqual(["Codificación"]);
+    expect(screen.getAllByRole("heading").map((h) => h.tagName)).toEqual([
+      ...["H1", "H2", "H3", "H3", "H3", "H2", "H3", "H2", "H3"],
+    ]);
+  });
+
+  it("cada opción tiene nombre y una ayuda enlazada", async () => {
+    renderConProviders(
+      <Routes>
+        <Route path="/proyectos/:id/parametros" element={<ParametrosPage />} />
+      </Routes>,
+      { ruta: `/proyectos/${PROYECTO_1}/parametros` },
+    );
+    await screen.findByLabelText(/CI del proyecto/i);
+    await screen.findByRole("combobox", { name: "Perfil de redondeo" });
+
+    for (const rol of ["textbox", "combobox", "switch"]) {
+      for (const control of screen.getAllByRole(rol)) {
+        expect(control).toHaveAccessibleName();
+        expect(control).toHaveAccessibleDescription();
+      }
+    }
+    expect(screen.getByLabelText(/^IVA/)).toHaveAccessibleDescription(/no cambia los precios/);
+    expect(screen.getByRole("combobox", { name: "Moneda" })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Código de los APU nuevos" })).toBeInTheDocument();
   });
 
   it("permite cambiar o vaciar el mensaje al pie, de 200 caracteres como máximo", async () => {
