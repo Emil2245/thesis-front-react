@@ -646,7 +646,7 @@ export function ParametrosPage() {
           <Button variant="outline" onClick={() => navigate(`/proyectos/${proyectoId}`)}>
             Cancelar
           </Button>
-          <Button onClick={handleGuardar} disabled={actualizar.isPending}>
+          <Button onClick={handleGuardar} disabled={actualizar.isPending || guardarCi.isPending}>
             {actualizar.isPending ? "Guardando…" : "Guardar parámetros"}
           </Button>
         </div>

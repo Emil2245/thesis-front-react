@@ -49,13 +49,14 @@ describe("cumpleModelo2026", () => {
     expect(cumpleModelo2026({ ...dosDecimales, precioUnitario: 3 })).toBe(false);
   });
 
-  it("subtotales y costo directo suman filas de 2 decimales: cualquier valor cumple", () => {
-    for (const decimales of [null, 2, 3, 5]) {
-      expect(
-        cumpleModelo2026({ ...dosDecimales, subtotales: decimales, costoDirecto: decimales }),
-      ).toBe(true);
-    }
-  });
+  it.each(["subtotales", "costoDirecto"] as const)(
+    "%s cumple sin redondear o a 2; a 3 se imprimiría 10.120",
+    (paso) => {
+      expect(cumpleModelo2026({ ...dosDecimales, [paso]: null })).toBe(true);
+      expect(cumpleModelo2026({ ...dosDecimales, [paso]: 2 })).toBe(true);
+      expect(cumpleModelo2026({ ...dosDecimales, [paso]: 3 })).toBe(false);
+    },
+  );
 
   it("el modo de empate no cuenta", () => {
     expect(cumpleModelo2026({ ...dosDecimales, empates: "HALF_EVEN" })).toBe(true);

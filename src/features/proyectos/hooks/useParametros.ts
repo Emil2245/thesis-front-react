@@ -2,7 +2,11 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { getValidado, putValidado } from "@/api/request";
 import { FAMILIAS_DE_COSTOS } from "@/api/invalidacion";
 import { qk } from "@/api/queryKeys";
-import type { ParametrosProyectoCiRequest, ParametrosProyectoEditarRequest } from "@/api/contract";
+import type {
+  ParametrosProyectoCiRequest,
+  ParametrosProyectoEditarRequest,
+  ParametrosProyectoResponse,
+} from "@/api/contract";
 import {
   parametrosProyectoCiSchema,
   parametrosProyectoSchema,
@@ -44,8 +48,13 @@ export function useGuardarParametrosCi(proyectoId: string) {
     mutationFn: (body: ParametrosProyectoCiRequest) =>
       putValidado(`/proyectos/${proyectoId}/ci`, parametrosProyectoCiSchema, body),
     onSuccess: async (ci) => {
-      // Lo guardado ya se ve aunque falle la recarga de abajo.
+      // Lo guardado ya se ve aunque falle la recarga de abajo. Los parámetros llevan también el CI, y
+      // enviar el anterior es un 400.
       qc.setQueryData(qk.parametrosProyectoCi(proyectoId), ci);
+      qc.setQueryData<ParametrosProyectoResponse>(
+        qk.parametrosProyecto(proyectoId),
+        (previo) => previo && { ...previo, porcentajeIndirecto: ci.porcentajeIndirecto },
+      );
       await Promise.all([
         ...FAMILIAS_DE_COSTOS.map((queryKey) => qc.invalidateQueries({ queryKey })),
         qc.invalidateQueries({ queryKey: qk.parametrosProyecto(proyectoId) }),

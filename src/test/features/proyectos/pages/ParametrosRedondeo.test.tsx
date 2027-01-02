@@ -212,7 +212,7 @@ describe("ParametrosPage — redondeo de los cálculos", () => {
       expect(estado).toHaveTextContent(CUMPLE);
 
       await elegir("Perfil de redondeo", "Personalizado");
-      await elegir("Costo directo", "4 decimales");
+      await elegir("Costo directo", "2 decimales");
       expect(estado).toHaveTextContent(CUMPLE);
       await elegir("Total de cada rubro", "3 decimales");
       expect(estado).toHaveTextContent(NO_CUMPLE);

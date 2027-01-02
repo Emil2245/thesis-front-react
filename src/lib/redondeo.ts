@@ -22,8 +22,8 @@ export const mismaRegla = (a: ReglaRedondeo, b: ReglaRedondeo): boolean =>
 
 /**
  * ¿Todos los importes calculados quedan con 2 decimales, como pide el modelo del SERCOP de 2026?
- * Subtotales y costo directo no cuentan: suman filas que ya van a 2, así que no pueden tener más
- * aunque se dejen sin redondear o a 5. El costo total suma el directo y el indirecto.
+ * Subtotales y costo directo suman filas que ya van a 2: sin redondear quedan igual, pero con 3 o
+ * más los documentos los imprimen con ceros (10.120). El costo total suma el directo y el indirecto.
  */
 export const cumpleModelo2026 = (regla: ReglaRedondeo): boolean =>
   [
@@ -32,6 +32,8 @@ export const cumpleModelo2026 = (regla: ReglaRedondeo): boolean =>
     regla.costoIndirecto,
     regla.precioUnitario,
     regla.renglon,
+    regla.subtotales ?? 2,
+    regla.costoDirecto ?? 2,
   ].every((decimales) => decimales === 2);
 
 /** El costo total es la suma del directo y el indirecto, sin redondeo propio: se muestra entero. */
