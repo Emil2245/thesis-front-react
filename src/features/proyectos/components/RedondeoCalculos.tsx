@@ -1,7 +1,6 @@
-import { useState } from "react";
-import { TriangleAlertIcon } from "lucide-react";
+import { useRef, useState } from "react";
 import type { CodigoPerfilRedondeo, ReglaRedondeo } from "@/api/contract";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { Label } from "@/components/ui/label";
@@ -12,10 +11,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { PASOS_REDONDEO, mismosPasos, type PasoRedondeo } from "@/lib/redondeo";
+import { PASOS_REDONDEO, cumpleModelo2026, mismosPasos, type PasoRedondeo } from "@/lib/redondeo";
 import { usePerfilesRedondeo } from "../hooks/useParametros";
 
 const PERSONALIZADO = "PERSONALIZADO";
+const DOS_DECIMALES: CodigoPerfilRedondeo = "COSTO_HORA_Y_CADA_COSTO_A_2";
 
 const EXPLICACION: Record<CodigoPerfilRedondeo | typeof PERSONALIZADO, string> = {
   CADA_COSTO_A_2:
@@ -47,10 +47,14 @@ export function RedondeoCalculos({
 }) {
   const perfiles = usePerfilesRedondeo();
   const [personalizar, setPersonalizar] = useState(false);
+  const estado = useRef<HTMLParagraphElement>(null);
 
   const perfilActual = perfiles.data?.find((p) => mismosPasos(p.reglaRedondeo, regla));
   const elegido = personalizar || !perfilActual ? PERSONALIZADO : perfilActual.codigo;
   const editable = perfiles.isSuccess && elegido === PERSONALIZADO;
+
+  const cumple = cumpleModelo2026(regla);
+  const hayDosDecimales = perfiles.data?.some((p) => p.codigo === DOS_DECIMALES);
 
   const elegirPerfil = (codigo: string) => {
     const perfil = perfiles.data?.find((p) => p.codigo === codigo);
@@ -154,15 +158,36 @@ export function RedondeoCalculos({
           </Select>
         </Field>
 
-        {regla.precioUnitario > 2 && (
-          <Alert role="status">
-            <TriangleAlertIcon />
-            <AlertDescription>
-              El formulario de licitación de obras del SERCOP de 2026 pide 2 decimales. Puedes
-              guardar esta regla, pero comprueba antes qué exige tu proceso.
-            </AlertDescription>
-          </Alert>
-        )}
+        <div className="space-y-2 border-t pt-4">
+          <p role="status" tabIndex={-1} ref={estado} className="text-sm font-medium">
+            Modelo SERCOP 2026 (dos decimales): esta regla {cumple ? "cumple" : "no cumple"}
+          </p>
+          {!cumple && (
+            <p className="text-sm text-muted-foreground">
+              El formulario de 2026 pide 2 decimales en todos los importes, y el perfil «Costo hora
+              y cada costo a 2» los da. Los procesos anteriores a diciembre de 2026 pueden conservar
+              su regla.
+            </p>
+          )}
+          <p className="text-sm text-muted-foreground">
+            Aquí solo cuenta la regla: si hay precios importados con más decimales, se avisa al
+            exportar.
+          </p>
+          {!cumple && hayDosDecimales && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                elegirPerfil(DOS_DECIMALES);
+                // El botón desaparece: el foco pasa al estado, que ya dice que cumple.
+                estado.current?.focus();
+              }}
+            >
+              Usar dos decimales
+            </Button>
+          )}
+        </div>
       </CardContent>
     </Card>
   );

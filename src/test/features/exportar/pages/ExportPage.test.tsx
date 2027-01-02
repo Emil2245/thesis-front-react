@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { API_BASE_URL } from "@/lib/env";
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { renderConProviders } from "@/test/render";
 import { server } from "@/test/server";
@@ -615,6 +615,49 @@ describe("ExportPage — presupuesto/APUs", () => {
       screen.getByText("El presupuesto cambió después de la última revisión del cronograma."),
     ).toBeInTheDocument();
     expect(screen.queryByText(/fingerprint/)).not.toBeInTheDocument();
+  });
+
+  it("los avisos de decimales dicen la causa y dónde se cambia, y no bloquean", async () => {
+    const warnings = ["decimales-por-regla", "decimales-por-insumos"].map((codigo) => ({
+      codigo,
+      mensaje: `interno ${codigo}`,
+      rubros: [],
+    }));
+    server.use(
+      http.get(`${API}/documentos/presupuesto/:id/preflight`, ({ params }) =>
+        HttpResponse.json({
+          ...presupuestoPreflight,
+          presupuestoId: params.id,
+          exportable: true,
+          bloqueos: [],
+          warnings,
+        }),
+      ),
+      http.get(`${API}/documentos/apus/:id/preflight`, ({ params }) =>
+        HttpResponse.json({
+          ...presupuestoPreflight,
+          presupuestoId: params.id,
+          documento: "apus",
+          opciones: { layout: "pestanas" },
+          exportable: true,
+          bloqueos: [],
+          warnings,
+        }),
+      ),
+    );
+    await setup({ exportable: true });
+    for (const nombre of ["presupuesto", "APUs"]) {
+      const aviso = (await screen.findByText(`Avisos de ${nombre}`)).closest<HTMLElement>(
+        "[data-slot=alert]",
+      )!;
+      expect(aviso).toHaveTextContent(/regla de redondeo.*Parámetros → Redondeo de los cálculos/);
+      expect(aviso).toHaveTextContent(/precios de insumos con más de 2 decimales.*en Insumos/);
+      expect(aviso).not.toHaveTextContent(/interno/);
+      expect(within(aviso).queryByRole("list")).not.toBeInTheDocument();
+      await waitFor(() =>
+        expect(screen.getByRole("button", { name: `Descargar ${nombre}` })).toBeEnabled(),
+      );
+    }
   });
 
   it("descarga la versión histórica y elimina opciones incompatibles al cambiar formato", async () => {

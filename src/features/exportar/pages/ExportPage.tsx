@@ -253,7 +253,7 @@ function DocumentoPresupuestario({
           <Alert className="bg-advertencia/15 text-advertencia-texto border-advertencia/30">
             <AlertTriangle className="size-4" />
             <AlertTitle className="min-w-0 [overflow-wrap:anywhere]">Avisos de {nombre}</AlertTitle>
-            <AlertDescription className="min-w-0 [overflow-wrap:anywhere] mt-2 text-advertencia-texto">
+            <AlertDescription className="min-w-0 [overflow-wrap:anywhere] space-y-2 mt-2 text-advertencia-texto">
               {preflight.warnings.map((warning) => (
                 <div key={warning.codigo}>
                   <p>{textoDeExportacion(warning.codigo, warning.mensaje)}</p>
