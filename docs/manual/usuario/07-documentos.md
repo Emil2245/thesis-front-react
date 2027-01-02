@@ -65,7 +65,13 @@ de la barra superior (§8.2). Por defecto es la **vigente** (§5.4).
 
 3. Pulsa **Descargar presupuesto**.
 
-**Al terminar:** se descarga el presupuesto de la versión elegida.
+**Al terminar:** se descarga el presupuesto de la versión elegida. Siempre incluye:
+
+- La columna **Peso relativo (%)**: qué parte del total representa cada rubro (su precio total
+  dividido para el total del presupuesto, por 100).
+- El **precio total de la oferta en números y en letras**, con 2 decimales y sin IVA.
+
+Las dos cosas las pide el modelo de licitación de obras del SERCOP de 2026 y no se pueden quitar.
 
 ---
 
@@ -133,6 +139,16 @@ problema, **apaga el botón** y te dice cuál es; no hay forma de forzarlo.
 
 3. Un **aviso amarillo** (**Avisos**) no bloquea: por ejemplo, avisa de que el cronograma está
    **desactualizado** (§6.6) y aun así deja descargar.
+
+   El presupuesto y los APUs avisan también cuando hay importes con más de 2 decimales, porque el
+   modelo del SERCOP de 2026 pide 2. Pueden salir los dos avisos a la vez:
+
+   | Causa                                                     | Dónde se cambia                                      |
+   | --------------------------------------------------------- | ---------------------------------------------------- |
+   | La regla de redondeo deja importes con más de 2 decimales | **Parámetros** → **Redondeo de los cálculos** (§2.4) |
+   | Hay tarifas o precios de insumos con más de 2 decimales   | El precio de cada uno, en **Insumos** (§3.2)         |
+
+   Si tu proceso es anterior a diciembre de 2026, puedes descargar sin cambiar nada.
 
 **Al terminar:** cuando arreglas el problema, el aviso desaparece solo y el botón se activa.
 

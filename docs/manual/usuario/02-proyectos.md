@@ -157,27 +157,35 @@ pantalla que más conviene revisar antes de empezar a armar precios.
 
    ![Parámetros del proyecto](../img/02-proyectos/08-parametros.png)
 
-2. Ajusta el grupo **Cálculo**. Los porcentajes se escriben como número, no como fracción: para
-   un 5 %, escribe `5`.
+   Las opciones van en tres bloques, según lo que cambian: **Cambian los precios**, **Cambian solo los
+   documentos** y **Cambia solo los APU nuevos**.
 
-   | Campo               | ¿Obligatorio? | Formato o valores                                  | Qué hace                                                                                      |
-   | ------------------- | ------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-   | % Herramienta menor | Sí            | Número entre 0 y el máximo que muestra la etiqueta | Recalcula la fila de Herramienta Menor de los APUs que no tengan un porcentaje propio         |
-   | % Indirectos        | No            | Número entre 0 y el máximo que muestra la etiqueta | Es el valor por defecto del proyecto: se aplica a todos los APUs que no tengan el suyo propio |
-   | IVA                 | Sí            | Número entre 0 y el máximo que muestra la etiqueta | Solo referencial; no entra en el costo total del APU                                          |
-   | Moneda              | Sí            | **USD**                                            | —                                                                                             |
+2. En **Cambian los precios**, ajusta el grupo **Cálculo**. Los porcentajes se escriben como número,
+   no como fracción: para un 5 %, escribe `5`.
 
-   > Junto a **% Indirectos** está el interruptor **Permitir CI individual por APU**. Mientras
-   > esté apagado, todos los APUs usan el porcentaje del proyecto y no pueden tener uno propio
-   > (§4.5). Si lo apagas, los APUs que tenían un porcentaje propio vuelven al del proyecto; la
-   > pantalla te dice cuántos tienen uno propio.
+   | Campo               | ¿Obligatorio? | Formato o valores                                  | Qué hace                                                                              |
+   | ------------------- | ------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------- |
+   | % Herramienta menor | Sí            | Número entre 0 y el máximo que muestra la etiqueta | Recalcula la fila de Herramienta Menor de los APUs que no tengan un porcentaje propio |
+   | IVA                 | Sí            | Número entre 0 y el máximo que muestra la etiqueta | Es referencial: sale en el resumen del presupuesto y no cambia los precios            |
+   | Moneda              | Sí            | **USD**                                            | No cambia los precios                                                                 |
 
    > Los máximos no son fijos: los define el administrador del sistema y la etiqueta de cada
    > campo te muestra el rango vigente, por ejemplo **% Herramienta menor (0–20 %)**. La
    > herramienta menor y los indirectos admiten hasta 4 decimales (por ejemplo **12.7998**); el IVA,
    > hasta 2.
 
-3. En **Redondeo de los cálculos**, elige el **Perfil de redondeo**. Debajo aparece qué hace y con
+3. En **Costos indirectos (CI)**, escribe el **% CI del proyecto** y pulsa **Guardar CI**: se guarda
+   aparte del resto. Se aplica a todos los APUs que no tengan un CI propio.
+
+   > Mientras **Permitir CI individual por APU** esté apagado, todos los APUs usan el porcentaje del
+   > proyecto y no pueden tener uno propio (§4.5). Si lo apagas, los que tenían uno vuelven al del
+   > proyecto; la pantalla te dice cuántos son. Si hay APUs con CI propio, antes de guardar el sistema
+   > pregunta **¿Qué hacer con los CI propios?**
+
+   > Si cambias el CI y pulsas **Guardar parámetros** sin haber pulsado **Guardar CI**, no se guarda
+   > nada: un aviso te lleva a ese botón. Guarda el CI o deshaz el cambio.
+
+4. En **Redondeo de los cálculos**, elige el **Perfil de redondeo**. Debajo aparece qué hace y con
    cuántos decimales queda cada paso:
 
    | Perfil                      | Qué hace                                                                                                |
@@ -193,32 +201,51 @@ pantalla que más conviene revisar antes de empezar a armar precios.
    En **Si la cifra termina justo en 5** eliges entre **Hacia arriba: 15.425 → 15.43** y **Al par:
    15.425 → 15.42**. Cambiar de perfil no cambia esta elección.
 
-   > Con el precio unitario a más de 2 decimales aparece un aviso: el formulario de licitación de
-   > obras del SERCOP de 2026 pide 2. Puedes guardar igualmente.
+   Debajo, la pantalla dice si la regla cumple el **modelo del SERCOP de 2026**, que pide 2 decimales
+   en todos los importes. **No cumplir no es un error**: la regla inicial, **Cada costo a 2**, no
+   cumple porque deja sin redondear el costo hora y el total de cada rubro.
 
-4. El grupo **Presentación** son seis interruptores que cambian cómo se imprime el APU:
-   **Mostrar secciones vacías**, **Sufijos de sección activos**, **Subtotales por sección**,
-   **Subtotales al pie**, **Nombre del proyecto en header** y **Enumerar APUs**.
+   - Si tu proceso usa el modelo de 2026, pulsa **Usar dos decimales**: elige el perfil **Costo hora y
+     cada costo a 2**, que se guarda con **Guardar parámetros**.
+   - Los procesos anteriores a diciembre de 2026 pueden conservar su regla.
+
+   > Este estado habla solo de la regla. Si hay precios importados con más de 2 decimales, el aviso
+   > sale al exportar (§7.4).
+
+5. En **Cambian solo los documentos**, el grupo **Presentación** decide cómo se imprimen los APUs:
+
+   | Opción                               | Qué hace                                                                             |
+   | ------------------------------------ | ------------------------------------------------------------------------------------ |
+   | Mostrar secciones vacías             | Imprime también los cuadros sin filas, como Transporte si no lo hay                  |
+   | Letra de cada sección (M, N, O, P)   | Escribe «EQUIPOS (M)» en vez de «EQUIPOS»                                            |
+   | Subtotales por sección               | Cierra cada cuadro con su subtotal                                                   |
+   | Subtotales al pie                    | Reúne los subtotales M, N, O y P antes del costo directo                             |
+   | Nombre del proyecto en el encabezado | El APU ya lo lleva arriba; esto lo repite debajo del año                             |
+   | Numerar los APU                      | Pone su número de orden delante del código, como «1 APU-001»                         |
+   | Mensaje al pie                       | Texto de hasta 200 caracteres al final de cada APU y del presupuesto. Vacío, no sale |
 
    > Cambian los **documentos que exportas**, no la pantalla del APU.
 
-5. En **Codificación**, elige cómo se asignan los códigos de los rubros:
+6. En **Cambia solo los APU nuevos**, el grupo **Codificación** tiene el campo **Código de los APU
+   nuevos**. Los códigos que ya existen no cambian.
 
-   | Valor        | Qué significa                         |
-   | ------------ | ------------------------------------- |
-   | Autogenerado | El sistema pone el código de cada APU |
-   | Manual       | Tú escribes el código de cada APU     |
+   | Valor        | Qué significa                                    |
+   | ------------ | ------------------------------------------------ |
+   | Autogenerado | El sistema pone el código de cada APU            |
+   | Manual       | Tú escribes el código al crear el APU desde cero |
 
-6. Pulsa **Guardar parámetros**. Si cambiaste el redondeo, el sistema pregunta **¿Cambiar el redondeo
+7. Pulsa **Guardar parámetros**. Si cambiaste el redondeo, el sistema pregunta **¿Cambiar el redondeo
    de los cálculos?**: pulsa **Cambiar y recalcular**, o **Cancelar** para no guardar nada.
 
 **Si algo sale mal**
 
 - _"Mínimo 0 %"_ o _"Máximo N %"_ → el valor está fuera del rango que permite el administrador.
   Corrígelo al rango que indica la etiqueta del campo.
+- _"Cambiaste los costos indirectos y no los has guardado"_ → pulsa **Guardar CI**, o vuelve a poner
+  el valor anterior, y repite **Guardar parámetros**.
 
 **Al terminar:** los parámetros quedan guardados **solo en este proyecto**; no afectan a tus
-otros proyectos. Si cambiaste el % de Herramienta Menor o el % de Indirectos, los APUs se
+otros proyectos. Si cambiaste el % de Herramienta menor o el % de CI, los APUs se
 recalculan de inmediato. Si cambiaste el redondeo, se recalculan los APUs, el presupuesto y el
 cronograma de **todas las versiones** del proyecto.
 
@@ -372,5 +399,5 @@ en la base del sistema hayan cambiado, y nada de lo que hagas en ella cambia el 
   campos del paso 1, más el **Estado** (Borrador · En proceso · Finalizado).
 - **Descuento global** y **subir un logo** no aparecen en la interfaz: el backend consolidado no expone
   esos contratos. Para ajustar costos, edita los precios de los insumos (§3.2).
-- Los seis interruptores del grupo **Presentación**, en los parámetros del proyecto (§2.4), cambian
+- Las opciones del grupo **Presentación**, en los parámetros del proyecto (§2.4), cambian
   los documentos exportados, pero **no la pantalla del APU**.
